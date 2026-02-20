@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, status
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -7,12 +7,13 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field
-from typing import List, Optional
+from typing import List, Optional, Dict
 import uuid
 from datetime import datetime, timedelta
 from passlib.context import CryptContext
 import jwt
-import base64
+import hashlib
+import secrets
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -26,6 +27,9 @@ db = client[os.environ.get('DB_NAME', 'onstreet_shopping')]
 SECRET_KEY = os.environ.get('SECRET_KEY', 'onstreet-shopping-secret-key-2024')
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_DAYS = 30
+
+# Stripe
+STRIPE_API_KEY = os.environ.get('STRIPE_API_KEY', '')
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 security = HTTPBearer()
@@ -43,12 +47,27 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+# ==================== CUSTOMER PACKAGES ====================
+CUSTOMER_PACKAGES = {
+    "100": {"customers": 100, "price": 15.00},
+    "200": {"customers": 200, "price": 30.00},
+    "300": {"customers": 300, "price": 45.00},
+    "400": {"customers": 400, "price": 60.00},
+    "500": {"customers": 500, "price": 75.00},
+    "600": {"customers": 600, "price": 90.00},
+    "700": {"customers": 700, "price": 105.00},
+    "800": {"customers": 800, "price": 120.00},
+    "900": {"customers": 900, "price": 135.00},
+    "1000": {"customers": 1000, "price": 150.00},
+}
+
 # ==================== MODELS ====================
 
 class UserCreate(BaseModel):
     phone: str
     first_name: str
     password: str
+    user_type: str = "individual"  # "individual" or "business"
 
 class UserLogin(BaseModel):
     phone: str
@@ -58,6 +77,7 @@ class User(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     phone: str
     first_name: str
+    user_type: str = "individual"
     wallet_balance: float = 0.0
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -65,6 +85,7 @@ class UserResponse(BaseModel):
     id: str
     phone: str
     first_name: str
+    user_type: str
     wallet_balance: float
     created_at: datetime
 
@@ -75,21 +96,41 @@ class TokenResponse(BaseModel):
 
 class Shop(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    owner_id: str
     name: str
-    description: str
-    categories: List[str]
-    promos: List[str]
-    address: str
-    latitude: float
-    longitude: float
-    storefront_photo: Optional[str] = None  # base64
-    interior_photo: Optional[str] = None  # base64
-    reward_amount: float
-    qr_code: str  # unique code for validation
+    description: str = ""
+    categories: List[str] = []
+    promos: List[str] = []
+    address: str = ""
+    latitude: float = 48.8566
+    longitude: float = 2.3522
+    storefront_photo: Optional[str] = None
+    interior_photo: Optional[str] = None
+    reward_amount: float = 0.15
     phone: Optional[str] = None
     email: Optional[str] = None
     opening_hours: Optional[str] = None
+    is_configured: bool = False
+    daily_qr_code: Optional[str] = None
+    daily_qr_date: Optional[str] = None
+    expected_customers: int = 0
+    remaining_customers: int = 0
     created_at: datetime = Field(default_factory=datetime.utcnow)
+
+class ShopUpdate(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    categories: Optional[List[str]] = None
+    promos: Optional[List[str]] = None
+    address: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    storefront_photo: Optional[str] = None
+    interior_photo: Optional[str] = None
+    reward_amount: Optional[float] = None
+    phone: Optional[str] = None
+    email: Optional[str] = None
+    opening_hours: Optional[str] = None
 
 class Visit(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
@@ -104,11 +145,27 @@ class ValidateVisitRequest(BaseModel):
 
 class Transaction(BaseModel):
     id: str
-    type: str  # "visit_reward"
+    type: str
     amount: float
     description: str
     shop_name: Optional[str] = None
     created_at: datetime
+
+class PaymentTransaction(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    shop_id: str
+    package_id: str
+    amount: float
+    currency: str = "eur"
+    session_id: str
+    payment_status: str = "pending"
+    customers_purchased: int = 0
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+class CheckoutRequest(BaseModel):
+    package_id: str
+    origin_url: str
 
 # ==================== HELPER FUNCTIONS ====================
 
@@ -124,6 +181,12 @@ def create_access_token(data: dict) -> str:
     to_encode.update({"exp": expire})
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
+
+def generate_daily_qr_code(shop_id: str) -> str:
+    """Generate a unique QR code for today"""
+    today = datetime.utcnow().strftime("%Y-%m-%d")
+    unique_string = f"{shop_id}-{today}-{secrets.token_hex(8)}"
+    return hashlib.sha256(unique_string.encode()).hexdigest()[:16].upper()
 
 async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)) -> dict:
     try:
@@ -156,12 +219,35 @@ async def register(user_data: UserCreate):
         "id": str(uuid.uuid4()),
         "phone": user_data.phone,
         "first_name": user_data.first_name,
+        "user_type": user_data.user_type,
         "password_hash": get_password_hash(user_data.password),
         "wallet_balance": 0.0,
         "created_at": datetime.utcnow()
     }
     
     await db.users.insert_one(user_dict)
+    
+    # If business, create an empty shop for them
+    if user_data.user_type == "business":
+        shop_dict = {
+            "id": str(uuid.uuid4()),
+            "owner_id": user_dict["id"],
+            "name": f"Commerce de {user_data.first_name}",
+            "description": "",
+            "categories": [],
+            "promos": [],
+            "address": "",
+            "latitude": 48.8566,
+            "longitude": 2.3522,
+            "reward_amount": 0.15,
+            "is_configured": False,
+            "daily_qr_code": None,
+            "daily_qr_date": None,
+            "expected_customers": 0,
+            "remaining_customers": 0,
+            "created_at": datetime.utcnow()
+        }
+        await db.shops.insert_one(shop_dict)
     
     # Create token
     access_token = create_access_token(data={"sub": user_dict["id"]})
@@ -172,6 +258,7 @@ async def register(user_data: UserCreate):
             id=user_dict["id"],
             phone=user_dict["phone"],
             first_name=user_dict["first_name"],
+            user_type=user_dict["user_type"],
             wallet_balance=user_dict["wallet_balance"],
             created_at=user_dict["created_at"]
         )
@@ -194,6 +281,7 @@ async def login(credentials: UserLogin):
             id=user["id"],
             phone=user["phone"],
             first_name=user["first_name"],
+            user_type=user.get("user_type", "individual"),
             wallet_balance=user["wallet_balance"],
             created_at=user["created_at"]
         )
@@ -205,32 +293,328 @@ async def get_me(current_user: dict = Depends(get_current_user)):
         id=current_user["id"],
         phone=current_user["phone"],
         first_name=current_user["first_name"],
+        user_type=current_user.get("user_type", "individual"),
         wallet_balance=current_user["wallet_balance"],
         created_at=current_user["created_at"]
     )
 
 # ==================== SHOP ENDPOINTS ====================
 
-@api_router.get("/shops", response_model=List[Shop])
+@api_router.get("/shops")
 async def get_shops():
-    shops = await db.shops.find().to_list(1000)
-    return [Shop(**shop) for shop in shops]
+    """Get all configured shops (for individuals)"""
+    shops = await db.shops.find({
+        "is_configured": True,
+        "remaining_customers": {"$gt": 0}
+    }).to_list(1000)
+    return shops
 
-@api_router.get("/shops/{shop_id}", response_model=Shop)
+@api_router.get("/shops/{shop_id}")
 async def get_shop(shop_id: str):
     shop = await db.shops.find_one({"id": shop_id})
     if not shop:
         raise HTTPException(status_code=404, detail="Commerce non trouvé")
-    return Shop(**shop)
+    return shop
+
+# ==================== BUSINESS ENDPOINTS ====================
+
+@api_router.get("/business/my-shop")
+async def get_my_shop(current_user: dict = Depends(get_current_user)):
+    """Get the current business user's shop"""
+    if current_user.get("user_type") != "business":
+        raise HTTPException(status_code=403, detail="Accès réservé aux commerces")
+    
+    shop = await db.shops.find_one({"owner_id": current_user["id"]})
+    if not shop:
+        raise HTTPException(status_code=404, detail="Commerce non trouvé")
+    return shop
+
+@api_router.put("/business/my-shop")
+async def update_my_shop(shop_update: ShopUpdate, current_user: dict = Depends(get_current_user)):
+    """Update the current business user's shop"""
+    if current_user.get("user_type") != "business":
+        raise HTTPException(status_code=403, detail="Accès réservé aux commerces")
+    
+    shop = await db.shops.find_one({"owner_id": current_user["id"]})
+    if not shop:
+        raise HTTPException(status_code=404, detail="Commerce non trouvé")
+    
+    update_data = {k: v for k, v in shop_update.dict().items() if v is not None}
+    
+    # Check if shop should be marked as configured
+    if update_data:
+        # Mark as configured if essential fields are filled
+        current_name = update_data.get("name", shop.get("name", ""))
+        current_address = update_data.get("address", shop.get("address", ""))
+        if current_name and current_address:
+            update_data["is_configured"] = True
+    
+    if update_data:
+        await db.shops.update_one(
+            {"id": shop["id"]},
+            {"$set": update_data}
+        )
+    
+    updated_shop = await db.shops.find_one({"id": shop["id"]})
+    return updated_shop
+
+@api_router.post("/business/generate-qr")
+async def generate_qr_code(current_user: dict = Depends(get_current_user)):
+    """Generate daily QR code for the business"""
+    if current_user.get("user_type") != "business":
+        raise HTTPException(status_code=403, detail="Accès réservé aux commerces")
+    
+    shop = await db.shops.find_one({"owner_id": current_user["id"]})
+    if not shop:
+        raise HTTPException(status_code=404, detail="Commerce non trouvé")
+    
+    if shop.get("remaining_customers", 0) <= 0:
+        raise HTTPException(status_code=400, detail="Vous devez acheter un forfait clients avant de générer un QR code")
+    
+    today = datetime.utcnow().strftime("%Y-%m-%d")
+    
+    # Generate new QR code
+    qr_code = generate_daily_qr_code(shop["id"])
+    
+    await db.shops.update_one(
+        {"id": shop["id"]},
+        {"$set": {
+            "daily_qr_code": qr_code,
+            "daily_qr_date": today
+        }}
+    )
+    
+    return {
+        "qr_code": qr_code,
+        "date": today,
+        "remaining_customers": shop.get("remaining_customers", 0)
+    }
+
+@api_router.get("/business/packages")
+async def get_packages():
+    """Get available customer packages"""
+    packages = []
+    for key, value in CUSTOMER_PACKAGES.items():
+        packages.append({
+            "id": key,
+            "customers": value["customers"],
+            "price": value["price"],
+            "price_per_customer": 0.15
+        })
+    return packages
+
+@api_router.get("/business/stats")
+async def get_business_stats(current_user: dict = Depends(get_current_user)):
+    """Get business statistics"""
+    if current_user.get("user_type") != "business":
+        raise HTTPException(status_code=403, detail="Accès réservé aux commerces")
+    
+    shop = await db.shops.find_one({"owner_id": current_user["id"]})
+    if not shop:
+        raise HTTPException(status_code=404, detail="Commerce non trouvé")
+    
+    # Count visits to this shop
+    total_visits = await db.visits.count_documents({"shop_id": shop["id"]})
+    
+    # Get today's visits
+    today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    today_visits = await db.visits.count_documents({
+        "shop_id": shop["id"],
+        "validated_at": {"$gte": today_start}
+    })
+    
+    return {
+        "total_visits": total_visits,
+        "today_visits": today_visits,
+        "remaining_customers": shop.get("remaining_customers", 0),
+        "expected_customers": shop.get("expected_customers", 0),
+        "is_qr_active": shop.get("daily_qr_date") == datetime.utcnow().strftime("%Y-%m-%d")
+    }
+
+# ==================== PAYMENT ENDPOINTS ====================
+
+@api_router.post("/business/checkout")
+async def create_checkout(request: Request, checkout_data: CheckoutRequest, current_user: dict = Depends(get_current_user)):
+    """Create a Stripe checkout session for customer package"""
+    if current_user.get("user_type") != "business":
+        raise HTTPException(status_code=403, detail="Accès réservé aux commerces")
+    
+    shop = await db.shops.find_one({"owner_id": current_user["id"]})
+    if not shop:
+        raise HTTPException(status_code=404, detail="Commerce non trouvé")
+    
+    if checkout_data.package_id not in CUSTOMER_PACKAGES:
+        raise HTTPException(status_code=400, detail="Forfait invalide")
+    
+    package = CUSTOMER_PACKAGES[checkout_data.package_id]
+    
+    try:
+        from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionRequest
+        
+        host_url = str(request.base_url).rstrip('/')
+        webhook_url = f"{host_url}/api/webhook/stripe"
+        
+        stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
+        
+        success_url = f"{checkout_data.origin_url}/business/payment-success?session_id={{CHECKOUT_SESSION_ID}}"
+        cancel_url = f"{checkout_data.origin_url}/business/packages"
+        
+        checkout_request = CheckoutSessionRequest(
+            amount=package["price"],
+            currency="eur",
+            success_url=success_url,
+            cancel_url=cancel_url,
+            metadata={
+                "user_id": current_user["id"],
+                "shop_id": shop["id"],
+                "package_id": checkout_data.package_id,
+                "customers": str(package["customers"])
+            }
+        )
+        
+        session = await stripe_checkout.create_checkout_session(checkout_request)
+        
+        # Create payment transaction record
+        payment_record = {
+            "id": str(uuid.uuid4()),
+            "user_id": current_user["id"],
+            "shop_id": shop["id"],
+            "package_id": checkout_data.package_id,
+            "amount": package["price"],
+            "currency": "eur",
+            "session_id": session.session_id,
+            "payment_status": "pending",
+            "customers_purchased": package["customers"],
+            "created_at": datetime.utcnow()
+        }
+        await db.payment_transactions.insert_one(payment_record)
+        
+        return {
+            "url": session.url,
+            "session_id": session.session_id
+        }
+        
+    except Exception as e:
+        logger.error(f"Stripe checkout error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Erreur de paiement: {str(e)}")
+
+@api_router.get("/business/payment-status/{session_id}")
+async def get_payment_status(session_id: str, request: Request, current_user: dict = Depends(get_current_user)):
+    """Check payment status and update shop if paid"""
+    if current_user.get("user_type") != "business":
+        raise HTTPException(status_code=403, detail="Accès réservé aux commerces")
+    
+    payment = await db.payment_transactions.find_one({"session_id": session_id})
+    if not payment:
+        raise HTTPException(status_code=404, detail="Transaction non trouvée")
+    
+    if payment["user_id"] != current_user["id"]:
+        raise HTTPException(status_code=403, detail="Accès non autorisé")
+    
+    # If already processed, return current status
+    if payment["payment_status"] == "paid":
+        return {"status": "paid", "message": "Paiement déjà traité"}
+    
+    try:
+        from emergentintegrations.payments.stripe.checkout import StripeCheckout
+        
+        host_url = str(request.base_url).rstrip('/')
+        webhook_url = f"{host_url}/api/webhook/stripe"
+        
+        stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
+        status = await stripe_checkout.get_checkout_status(session_id)
+        
+        if status.payment_status == "paid":
+            # Update payment record
+            await db.payment_transactions.update_one(
+                {"session_id": session_id},
+                {"$set": {"payment_status": "paid"}}
+            )
+            
+            # Update shop with new customer quota
+            shop = await db.shops.find_one({"id": payment["shop_id"]})
+            new_remaining = shop.get("remaining_customers", 0) + payment["customers_purchased"]
+            new_expected = shop.get("expected_customers", 0) + payment["customers_purchased"]
+            
+            await db.shops.update_one(
+                {"id": payment["shop_id"]},
+                {"$set": {
+                    "remaining_customers": new_remaining,
+                    "expected_customers": new_expected
+                }}
+            )
+            
+            logger.info(f"Payment successful for shop {payment['shop_id']}: +{payment['customers_purchased']} customers")
+            
+            return {"status": "paid", "message": "Paiement réussi", "customers_added": payment["customers_purchased"]}
+        
+        return {"status": status.payment_status, "message": "Paiement en attente"}
+        
+    except Exception as e:
+        logger.error(f"Payment status check error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Erreur de vérification: {str(e)}")
+
+@api_router.post("/webhook/stripe")
+async def stripe_webhook(request: Request):
+    """Handle Stripe webhooks"""
+    try:
+        from emergentintegrations.payments.stripe.checkout import StripeCheckout
+        
+        body = await request.body()
+        signature = request.headers.get("Stripe-Signature")
+        
+        host_url = str(request.base_url).rstrip('/')
+        webhook_url = f"{host_url}/api/webhook/stripe"
+        
+        stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
+        webhook_response = await stripe_checkout.handle_webhook(body, signature)
+        
+        if webhook_response.payment_status == "paid":
+            payment = await db.payment_transactions.find_one({"session_id": webhook_response.session_id})
+            if payment and payment["payment_status"] != "paid":
+                await db.payment_transactions.update_one(
+                    {"session_id": webhook_response.session_id},
+                    {"$set": {"payment_status": "paid"}}
+                )
+                
+                shop = await db.shops.find_one({"id": payment["shop_id"]})
+                if shop:
+                    new_remaining = shop.get("remaining_customers", 0) + payment["customers_purchased"]
+                    new_expected = shop.get("expected_customers", 0) + payment["customers_purchased"]
+                    
+                    await db.shops.update_one(
+                        {"id": payment["shop_id"]},
+                        {"$set": {
+                            "remaining_customers": new_remaining,
+                            "expected_customers": new_expected
+                        }}
+                    )
+        
+        return {"status": "ok"}
+        
+    except Exception as e:
+        logger.error(f"Webhook error: {str(e)}")
+        return {"status": "error", "message": str(e)}
 
 # ==================== VISIT ENDPOINTS ====================
 
 @api_router.post("/visits/validate", response_model=Visit)
 async def validate_visit(request: ValidateVisitRequest, current_user: dict = Depends(get_current_user)):
-    # Find shop by QR code
-    shop = await db.shops.find_one({"qr_code": request.qr_code})
+    if current_user.get("user_type") == "business":
+        raise HTTPException(status_code=403, detail="Les commerces ne peuvent pas valider de visites")
+    
+    # Find shop by daily QR code
+    today = datetime.utcnow().strftime("%Y-%m-%d")
+    shop = await db.shops.find_one({
+        "daily_qr_code": request.qr_code,
+        "daily_qr_date": today
+    })
+    
     if not shop:
-        raise HTTPException(status_code=404, detail="QR Code invalide - Commerce non trouvé")
+        raise HTTPException(status_code=404, detail="QR Code invalide ou expiré")
+    
+    if shop.get("remaining_customers", 0) <= 0:
+        raise HTTPException(status_code=400, detail="Ce commerce a atteint son quota de clients pour aujourd'hui")
     
     # Check if user already visited today
     today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
@@ -258,6 +642,12 @@ async def validate_visit(request: ValidateVisitRequest, current_user: dict = Dep
     await db.users.update_one(
         {"id": current_user["id"]},
         {"$set": {"wallet_balance": new_balance}}
+    )
+    
+    # Decrease shop's remaining customers
+    await db.shops.update_one(
+        {"id": shop["id"]},
+        {"$inc": {"remaining_customers": -1}}
     )
     
     logger.info(f"Visit validated: user {current_user['id']} at shop {shop['name']}, reward: {shop['reward_amount']}€")
@@ -296,147 +686,9 @@ async def get_wallet_transactions(current_user: dict = Depends(get_current_user)
 
 @api_router.post("/seed")
 async def seed_data():
-    """Seed the database with demo shops in Paris"""
-    
-    # Check if already seeded
-    existing_shops = await db.shops.count_documents({})
-    if existing_shops > 0:
-        return {"message": "Données déjà initialisées", "shops_count": existing_shops}
-    
-    demo_shops = [
-        {
-            "id": str(uuid.uuid4()),
-            "name": "Boulangerie Le Pain Doré",
-            "description": "Artisan boulanger depuis 1952. Pain au levain, croissants pur beurre et pâtisseries maison.",
-            "categories": ["Boulangerie", "Pâtisserie", "Viennoiseries"],
-            "promos": ["10% sur les pains spéciaux pour les clients On Street", "Café offert pour tout achat > 5€"],
-            "address": "15 Rue de Rivoli, 75001 Paris",
-            "latitude": 48.8566,
-            "longitude": 2.3522,
-            "reward_amount": 0.15,
-            "qr_code": "PAINORE001",
-            "phone": "01 42 33 44 55",
-            "email": "contact@paindore.fr",
-            "opening_hours": "6h30-20h, Fermé dimanche",
-            "created_at": datetime.utcnow()
-        },
-        {
-            "id": str(uuid.uuid4()),
-            "name": "Café Le Petit Parisien",
-            "description": "Café traditionnel parisien. Terrasse ensoleillée, café de spécialité et petite restauration.",
-            "categories": ["Café", "Restauration", "Bar"],
-            "promos": ["Café à 1€ pour les nouveaux clients On Street", "Happy Hour 17h-19h -20%"],
-            "address": "8 Place des Vosges, 75004 Paris",
-            "latitude": 48.8554,
-            "longitude": 2.3656,
-            "reward_amount": 0.10,
-            "qr_code": "PETITPAR002",
-            "phone": "01 48 87 63 33",
-            "email": "bonjour@petitparisien.fr",
-            "opening_hours": "7h-23h, 7j/7",
-            "created_at": datetime.utcnow()
-        },
-        {
-            "id": str(uuid.uuid4()),
-            "name": "Librairie Mots & Pages",
-            "description": "Librairie indépendante spécialisée en littérature française et internationale. Conseils personnalisés.",
-            "categories": ["Librairie", "Culture", "Papeterie"],
-            "promos": ["Marque-page artisanal offert", "5% sur votre premier achat"],
-            "address": "23 Boulevard Saint-Germain, 75005 Paris",
-            "latitude": 48.8495,
-            "longitude": 2.3467,
-            "reward_amount": 0.20,
-            "qr_code": "MOTSPAGES003",
-            "phone": "01 43 26 45 67",
-            "email": "libraire@motsetpages.fr",
-            "opening_hours": "10h-19h30, Fermé lundi",
-            "created_at": datetime.utcnow()
-        },
-        {
-            "id": str(uuid.uuid4()),
-            "name": "Fromagerie Le Bon Fromage",
-            "description": "Affineur fromager depuis 3 générations. Plus de 150 variétés de fromages français.",
-            "categories": ["Fromagerie", "Épicerie fine", "Vins"],
-            "promos": ["Dégustation gratuite", "Plateau apéro -15% le vendredi"],
-            "address": "42 Rue Montorgueil, 75002 Paris",
-            "latitude": 48.8644,
-            "longitude": 2.3471,
-            "reward_amount": 0.12,
-            "qr_code": "BONFROM004",
-            "phone": "01 42 36 78 90",
-            "email": "contact@lebonfromage.fr",
-            "opening_hours": "9h-20h, Fermé dimanche après-midi",
-            "created_at": datetime.utcnow()
-        },
-        {
-            "id": str(uuid.uuid4()),
-            "name": "Fleuriste Les Fleurs de Paris",
-            "description": "Créations florales sur mesure. Fleurs fraîches, plantes d'intérieur et compositions événementielles.",
-            "categories": ["Fleuriste", "Décoration", "Cadeaux"],
-            "promos": ["Rose offerte pour toute visite", "Livraison gratuite dans le 1er arrondissement"],
-            "address": "5 Rue du Faubourg Saint-Honoré, 75008 Paris",
-            "latitude": 48.8686,
-            "longitude": 2.3185,
-            "reward_amount": 0.08,
-            "qr_code": "FLEURSPARIS005",
-            "phone": "01 45 62 18 27",
-            "email": "bouquets@fleursdeparis.fr",
-            "opening_hours": "8h-19h, Dimanche 9h-13h",
-            "created_at": datetime.utcnow()
-        },
-        {
-            "id": str(uuid.uuid4()),
-            "name": "Épicerie Bio Terre Verte",
-            "description": "Produits biologiques et locaux. Fruits, légumes, épicerie sèche et produits d'hygiène naturels.",
-            "categories": ["Bio", "Épicerie", "Fruits et Légumes"],
-            "promos": ["Sac réutilisable offert", "10% sur les fruits et légumes le mercredi"],
-            "address": "18 Rue des Martyrs, 75009 Paris",
-            "latitude": 48.8789,
-            "longitude": 2.3394,
-            "reward_amount": 0.10,
-            "qr_code": "TERREVERTE006",
-            "phone": "01 48 74 52 63",
-            "email": "info@terreverte-bio.fr",
-            "opening_hours": "8h30-20h, 7j/7",
-            "created_at": datetime.utcnow()
-        },
-        {
-            "id": str(uuid.uuid4()),
-            "name": "Boutique Mode Chic Parisien",
-            "description": "Prêt-à-porter femme et homme. Marques françaises et créateurs indépendants.",
-            "categories": ["Mode", "Vêtements", "Accessoires"],
-            "promos": ["-20% sur la nouvelle collection pour les clients On Street", "Retouches offertes"],
-            "address": "67 Avenue des Champs-Élysées, 75008 Paris",
-            "latitude": 48.8708,
-            "longitude": 2.3045,
-            "reward_amount": 0.25,
-            "qr_code": "CHICPARIS007",
-            "phone": "01 53 75 42 10",
-            "email": "style@chicparisien.fr",
-            "opening_hours": "10h-20h, Dimanche 11h-19h",
-            "created_at": datetime.utcnow()
-        },
-        {
-            "id": str(uuid.uuid4()),
-            "name": "Chocolaterie Cacao Royal",
-            "description": "Maître chocolatier. Chocolats fins, bonbons pralinés et créations saisonnières.",
-            "categories": ["Chocolaterie", "Confiserie", "Cadeaux"],
-            "promos": ["Chocolat découverte offert", "Boîte cadeau -10% pour les clients fidèles"],
-            "address": "31 Rue du Bac, 75007 Paris",
-            "latitude": 48.8556,
-            "longitude": 2.3258,
-            "reward_amount": 0.15,
-            "qr_code": "CACAOROYAL008",
-            "phone": "01 45 48 75 31",
-            "email": "gourmand@cacaoroyal.fr",
-            "opening_hours": "10h-19h, Fermé lundi",
-            "created_at": datetime.utcnow()
-        }
-    ]
-    
-    await db.shops.insert_many(demo_shops)
-    
-    return {"message": "Données de démonstration créées", "shops_count": len(demo_shops)}
+    """Seed the database with demo shops"""
+    # This is now mainly for testing - businesses will create their own shops
+    return {"message": "Les commerces sont maintenant créés par les utilisateurs business"}
 
 # ==================== HEALTH CHECK ====================
 
