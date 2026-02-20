@@ -30,6 +30,8 @@ class BackendTester:
     def __init__(self):
         self.auth_token = None
         self.user_data = None
+        self.business_auth_token = None
+        self.business_user_data = None
         self.test_results = {}
         
     def log_test(self, test_name, success, message="", data=None):
