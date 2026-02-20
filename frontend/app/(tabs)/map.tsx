@@ -497,16 +497,24 @@ export default function MapScreen() {
     );
   };
 
+  const toggleDistance = (d: string) => {
+    setSelectedDistances(prev => 
+      prev.includes(d) ? prev.filter(x => x !== d) : [...prev, d]
+    );
+  };
+
   const clearFilters = () => {
+    setProductSearch('');
     setSelectedCategories([]);
-    setSelectedEvents([]);
-    setSelectedGenders([]);
-    setSelectedSizes([]);
-    setSelectedAges([]);
     setSelectedBudgets([]);
-    setSelectedWeather([]);
-    setSelectedBehavioral([]);
+    setSelectedEvents([]);
     setBrandSearch('');
+    setSelectedSizes([]);
+    setSelectedDistances([]);
+    setSelectedBehavioral([]);
+    setSelectedWeather([]);
+    setSelectedAges([]);
+    setSelectedGenders([]);
   };
 
   // Generate map HTML
