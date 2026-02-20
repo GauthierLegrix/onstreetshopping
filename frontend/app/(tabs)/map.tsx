@@ -24,7 +24,18 @@ import { shopAPI, walletAPI } from '../../lib/api';
 import { useAuthStore } from '../../lib/authStore';
 import { useSavedSearchStore, SavedSearch } from '../../lib/savedSearchStore';
 import { COLORS, SHADOWS } from '../../lib/theme';
-import { SHOP_CATEGORIES, CATEGORY_ICONS, GENDERS, SIZES, AGES } from '../../lib/categories';
+import { 
+  SHOP_CATEGORIES, 
+  CATEGORY_ICONS, 
+  GENDERS, 
+  SIZES, 
+  AGES, 
+  EVENTS, 
+  BUDGETS, 
+  WEATHER, 
+  BEHAVIORAL,
+  CRITERIA_ICONS
+} from '../../lib/categories';
 
 interface Shop {
   id: string;
@@ -50,9 +61,13 @@ interface CitySuggestion {
 interface ExtractedCriteria {
   city: string | null;
   categories: string[];
+  events: string[];
   genders: string[];
   sizes: string[];
   ages: string[];
+  budgets: string[];
+  weather: string[];
+  behavioral: string[];
   brand: string | null;
 }
 
