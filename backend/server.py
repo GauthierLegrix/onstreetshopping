@@ -1195,37 +1195,32 @@ async def validate_visit(request: ValidateVisitRequest, current_user: dict = Dep
         else:
             raise HTTPException(status_code=400, detail="Vous avez déjà validé votre visite dans ce commerce aujourd'hui")
     
-    # Get user criteria for matching
+    # Get user criteria for scoring
     user_criteria = request.user_criteria or {}
     
-    # Get shop criteria
-    shop_criteria = {
-        "categories": shop.get("categories", []),
-        "genders": shop.get("genders", []),
-        "sizes": shop.get("sizes", []),
-        "ages": shop.get("ages", []),
-        "brands": shop.get("brands", [])
-    }
+    # Calculate visitor score using new business model
+    score_result = calculate_visitor_score(user_criteria, shop)
+    score = score_result["score"]
     
-    # Count matching criteria
-    criteria_match_count = count_matching_criteria(user_criteria, shop_criteria)
+    # Calculate price based on score and shop category
+    price_result = calculate_visit_price(score, shop.get("categories", []))
     
-    # Get primary category for pricing (use first category or default)
-    primary_category = shop.get("categories", [""])[0] if shop.get("categories") else ""
+    # Visitor gets 80% of the merchant price
+    reward_amount = price_result["visitor_reward"]
+    merchant_cost = price_result["merchant_price"]
     
-    # Calculate reward
-    reward_amount = calculate_reward(primary_category, criteria_match_count, is_purchase)
-    
-    # Create visit
+    # Create visit record with detailed scoring info
     visit_data = {
         "id": str(uuid.uuid4()),
         "user_id": current_user["id"],
         "shop_id": shop["id"],
         "shop_name": shop["name"],
         "reward_amount": reward_amount,
+        "merchant_cost": merchant_cost,
+        "score": score,
+        "score_breakdown": score_result["breakdown"],
+        "coefficient": price_result["coefficient"],
         "is_purchase": is_purchase,
-        "criteria_matched": criteria_match_count,
-        "category": primary_category,
         "validated_at": datetime.utcnow()
     }
     
@@ -1247,21 +1242,31 @@ async def validate_visit(request: ValidateVisitRequest, current_user: dict = Dep
     
     await db.shops.update_one({"id": shop["id"]}, update_data)
     
-    reward_type = "Achat" if is_purchase else (
-        "3 critères" if criteria_match_count >= 3 else (
-            "1 critère" if criteria_match_count >= 1 else "Lambda"
-        )
-    )
+    # Determine reward quality based on score
+    if score >= 80:
+        reward_type = "Visiteur Premium"
+    elif score >= 50:
+        reward_type = "Visiteur Qualifié"
+    elif score >= 20:
+        reward_type = "Visiteur Intéressé"
+    else:
+        reward_type = "Visiteur Lambda"
     
-    logger.info(f"Visit validated: user {current_user['id']} at shop {shop['name']}, reward: {reward_amount}€ ({reward_type})")
+    if is_purchase:
+        reward_type = "Achat - " + reward_type
+    
+    logger.info(f"Visit validated: user {current_user['id']} at shop {shop['name']}, score: {score}/100, reward: {reward_amount}€ ({reward_type})")
     
     return {
         "id": visit_data["id"],
         "shop_name": shop["name"],
         "reward_amount": reward_amount,
+        "merchant_cost": merchant_cost,
+        "score": score,
+        "score_breakdown": score_result["breakdown"],
+        "coefficient": price_result["coefficient"],
         "reward_type": reward_type,
         "is_purchase": is_purchase,
-        "criteria_matched": criteria_match_count,
         "new_balance": new_balance
     }
 
