@@ -484,6 +484,74 @@ export default function ShopConfigScreen() {
             )}
           </View>
 
+          {/* Événements */}
+          <View style={styles.inputGroup}>
+            {renderMultiSelectButton('Événements', selectedEvents, () => setShowMultiPicker('event'))}
+            {selectedEvents.length > 0 && (
+              <View style={styles.tagsContainer}>
+                {selectedEvents.map((e, index) => (
+                  <View key={index} style={styles.tag}>
+                    <Text style={styles.tagText}>{e}</Text>
+                    <TouchableOpacity onPress={() => toggleEvent(e)}>
+                      <Ionicons name="close-circle" size={18} color={COLORS.white} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+
+          {/* Budget */}
+          <View style={styles.inputGroup}>
+            {renderMultiSelectButton('Budget', selectedBudgets, () => setShowMultiPicker('budget'))}
+            {selectedBudgets.length > 0 && (
+              <View style={styles.tagsContainer}>
+                {selectedBudgets.map((b, index) => (
+                  <View key={index} style={styles.tag}>
+                    <Text style={styles.tagText}>{b}</Text>
+                    <TouchableOpacity onPress={() => toggleBudget(b)}>
+                      <Ionicons name="close-circle" size={18} color={COLORS.white} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+
+          {/* Météo */}
+          <View style={styles.inputGroup}>
+            {renderMultiSelectButton('Météo', selectedWeather, () => setShowMultiPicker('weather'))}
+            {selectedWeather.length > 0 && (
+              <View style={styles.tagsContainer}>
+                {selectedWeather.map((w, index) => (
+                  <View key={index} style={styles.tag}>
+                    <Text style={styles.tagText}>{w}</Text>
+                    <TouchableOpacity onPress={() => toggleWeather(w)}>
+                      <Ionicons name="close-circle" size={18} color={COLORS.white} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+
+          {/* Comportement client */}
+          <View style={styles.inputGroup}>
+            {renderMultiSelectButton('Comportement client', selectedBehavioral, () => setShowMultiPicker('behavioral'))}
+            {selectedBehavioral.length > 0 && (
+              <View style={styles.tagsContainer}>
+                {selectedBehavioral.map((b, index) => (
+                  <View key={index} style={styles.tag}>
+                    <Text style={styles.tagText}>{b}</Text>
+                    <TouchableOpacity onPress={() => toggleBehavioral(b)}>
+                      <Ionicons name="close-circle" size={18} color={COLORS.white} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+
           {/* Marques */}
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Marques (séparées par des virgules)</Text>
