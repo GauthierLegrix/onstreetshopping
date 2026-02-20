@@ -421,9 +421,21 @@ export default function ShopConfigScreen() {
             <TextInput style={[styles.input, styles.textArea]} value={description} onChangeText={setDescription} placeholder="Décrivez votre commerce..." placeholderTextColor={COLORS.textLight} multiline numberOfLines={4} />
           </View>
 
-          <Text style={styles.sectionTitle}>Catégories & Filtres</Text>
+          <Text style={styles.sectionTitle}>Critères de ciblage</Text>
 
-          {/* Categories */}
+          {/* 1. Produit (champ libre) */}
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Produits (séparés par des virgules)</Text>
+            <TextInput 
+              style={styles.input} 
+              value={products} 
+              onChangeText={setProducts} 
+              placeholder="Ex: Robe, Sac à main, Chaussures de sport..." 
+              placeholderTextColor={COLORS.textLight} 
+            />
+          </View>
+
+          {/* 2. Catégorie / Sous-catégorie */}
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Catégories</Text>
             <TouchableOpacity style={styles.multiSelectButton} onPress={() => setShowCategoryPicker(true)}>
@@ -448,75 +460,7 @@ export default function ShopConfigScreen() {
             )}
           </View>
 
-          {/* Genre */}
-          <View style={styles.inputGroup}>
-            {renderMultiSelectButton('Genre', selectedGenders, () => setShowMultiPicker('gender'))}
-            {selectedGenders.length > 0 && (
-              <View style={styles.tagsContainer}>
-                {selectedGenders.map((g, index) => (
-                  <View key={index} style={styles.tag}>
-                    <Text style={styles.tagText}>{g}</Text>
-                    <TouchableOpacity onPress={() => toggleGender(g)}>
-                      <Ionicons name="close-circle" size={18} color={COLORS.white} />
-                    </TouchableOpacity>
-                  </View>
-                ))}
-              </View>
-            )}
-          </View>
-
-          {/* Taille */}
-          <View style={styles.inputGroup}>
-            {renderMultiSelectButton('Taille', selectedSizes, () => setShowMultiPicker('size'))}
-            {selectedSizes.length > 0 && (
-              <View style={styles.tagsContainer}>
-                {selectedSizes.map((s, index) => (
-                  <View key={index} style={styles.tag}>
-                    <Text style={styles.tagText}>{s}</Text>
-                    <TouchableOpacity onPress={() => toggleSize(s)}>
-                      <Ionicons name="close-circle" size={18} color={COLORS.white} />
-                    </TouchableOpacity>
-                  </View>
-                ))}
-              </View>
-            )}
-          </View>
-
-          {/* Âge */}
-          <View style={styles.inputGroup}>
-            {renderMultiSelectButton('Âge', selectedAges, () => setShowMultiPicker('age'))}
-            {selectedAges.length > 0 && (
-              <View style={styles.tagsContainer}>
-                {selectedAges.map((a, index) => (
-                  <View key={index} style={styles.tag}>
-                    <Text style={styles.tagText}>{a}</Text>
-                    <TouchableOpacity onPress={() => toggleAge(a)}>
-                      <Ionicons name="close-circle" size={18} color={COLORS.white} />
-                    </TouchableOpacity>
-                  </View>
-                ))}
-              </View>
-            )}
-          </View>
-
-          {/* Événements */}
-          <View style={styles.inputGroup}>
-            {renderMultiSelectButton('Événements', selectedEvents, () => setShowMultiPicker('event'))}
-            {selectedEvents.length > 0 && (
-              <View style={styles.tagsContainer}>
-                {selectedEvents.map((e, index) => (
-                  <View key={index} style={styles.tag}>
-                    <Text style={styles.tagText}>{e}</Text>
-                    <TouchableOpacity onPress={() => toggleEvent(e)}>
-                      <Ionicons name="close-circle" size={18} color={COLORS.white} />
-                    </TouchableOpacity>
-                  </View>
-                ))}
-              </View>
-            )}
-          </View>
-
-          {/* Budget */}
+          {/* 3. Budget */}
           <View style={styles.inputGroup}>
             {renderMultiSelectButton('Budget', selectedBudgets, () => setShowMultiPicker('budget'))}
             {selectedBudgets.length > 0 && (
@@ -533,15 +477,15 @@ export default function ShopConfigScreen() {
             )}
           </View>
 
-          {/* Météo */}
+          {/* 4. Événement / Occasion */}
           <View style={styles.inputGroup}>
-            {renderMultiSelectButton('Météo', selectedWeather, () => setShowMultiPicker('weather'))}
-            {selectedWeather.length > 0 && (
+            {renderMultiSelectButton('Événement / Occasion', selectedEvents, () => setShowMultiPicker('event'))}
+            {selectedEvents.length > 0 && (
               <View style={styles.tagsContainer}>
-                {selectedWeather.map((w, index) => (
+                {selectedEvents.map((e, index) => (
                   <View key={index} style={styles.tag}>
-                    <Text style={styles.tagText}>{w}</Text>
-                    <TouchableOpacity onPress={() => toggleWeather(w)}>
+                    <Text style={styles.tagText}>{e}</Text>
+                    <TouchableOpacity onPress={() => toggleEvent(e)}>
                       <Ionicons name="close-circle" size={18} color={COLORS.white} />
                     </TouchableOpacity>
                   </View>
@@ -550,7 +494,53 @@ export default function ShopConfigScreen() {
             )}
           </View>
 
-          {/* Comportement client */}
+          {/* 5. Marque (champ libre) */}
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Marques (séparées par des virgules)</Text>
+            <TextInput 
+              style={styles.input} 
+              value={brands} 
+              onChangeText={setBrands} 
+              placeholder="Ex: Nike, Adidas, Zara..." 
+              placeholderTextColor={COLORS.textLight} 
+            />
+          </View>
+
+          {/* 6. Taille */}
+          <View style={styles.inputGroup}>
+            {renderMultiSelectButton('Taille', selectedSizes, () => setShowMultiPicker('size'))}
+            {selectedSizes.length > 0 && (
+              <View style={styles.tagsContainer}>
+                {selectedSizes.map((s, index) => (
+                  <View key={index} style={styles.tag}>
+                    <Text style={styles.tagText}>{s}</Text>
+                    <TouchableOpacity onPress={() => toggleSize(s)}>
+                      <Ionicons name="close-circle" size={18} color={COLORS.white} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+
+          {/* 7. Distance */}
+          <View style={styles.inputGroup}>
+            {renderMultiSelectButton('Distance', selectedDistances, () => setShowMultiPicker('distance'))}
+            {selectedDistances.length > 0 && (
+              <View style={styles.tagsContainer}>
+                {selectedDistances.map((d, index) => (
+                  <View key={index} style={styles.tag}>
+                    <Text style={styles.tagText}>{d}</Text>
+                    <TouchableOpacity onPress={() => toggleDistance(d)}>
+                      <Ionicons name="close-circle" size={18} color={COLORS.white} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+
+          {/* 8. Comportement */}
           <View style={styles.inputGroup}>
             {renderMultiSelectButton('Comportement client', selectedBehavioral, () => setShowMultiPicker('behavioral'))}
             {selectedBehavioral.length > 0 && (
@@ -567,17 +557,55 @@ export default function ShopConfigScreen() {
             )}
           </View>
 
-          {/* Marques */}
+          {/* 9. Météo */}
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Marques (séparées par des virgules)</Text>
-            <TextInput 
-              style={styles.input} 
-              value={brands} 
-              onChangeText={setBrands} 
-              placeholder="Ex: Nike, Adidas, Zara, H&M" 
-              placeholderTextColor={COLORS.textLight} 
-            />
-            <Text style={styles.hint}>Entrez les marques que vous proposez</Text>
+            {renderMultiSelectButton('Météo', selectedWeather, () => setShowMultiPicker('weather'))}
+            {selectedWeather.length > 0 && (
+              <View style={styles.tagsContainer}>
+                {selectedWeather.map((w, index) => (
+                  <View key={index} style={styles.tag}>
+                    <Text style={styles.tagText}>{w}</Text>
+                    <TouchableOpacity onPress={() => toggleWeather(w)}>
+                      <Ionicons name="close-circle" size={18} color={COLORS.white} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+
+          {/* 10. Âge */}
+          <View style={styles.inputGroup}>
+            {renderMultiSelectButton('Âge', selectedAges, () => setShowMultiPicker('age'))}
+            {selectedAges.length > 0 && (
+              <View style={styles.tagsContainer}>
+                {selectedAges.map((a, index) => (
+                  <View key={index} style={styles.tag}>
+                    <Text style={styles.tagText}>{a}</Text>
+                    <TouchableOpacity onPress={() => toggleAge(a)}>
+                      <Ionicons name="close-circle" size={18} color={COLORS.white} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+
+          {/* 11. Genre */}
+          <View style={styles.inputGroup}>
+            {renderMultiSelectButton('Genre', selectedGenders, () => setShowMultiPicker('gender'))}
+            {selectedGenders.length > 0 && (
+              <View style={styles.tagsContainer}>
+                {selectedGenders.map((g, index) => (
+                  <View key={index} style={styles.tag}>
+                    <Text style={styles.tagText}>{g}</Text>
+                    <TouchableOpacity onPress={() => toggleGender(g)}>
+                      <Ionicons name="close-circle" size={18} color={COLORS.white} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            )}
           </View>
 
           <Text style={styles.sectionTitle}>Limite de visiteurs</Text>
