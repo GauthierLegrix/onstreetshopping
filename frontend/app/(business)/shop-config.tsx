@@ -273,6 +273,14 @@ export default function ShopConfigScreen() {
     );
   };
 
+  const toggleDistance = (distance: string) => {
+    setSelectedDistances(prev => 
+      prev.includes(distance) 
+        ? prev.filter(d => d !== distance)
+        : [...prev, distance]
+    );
+  };
+
   const toggleBehavioral = (behavioral: string) => {
     setSelectedBehavioral(prev => 
       prev.includes(behavioral) 
