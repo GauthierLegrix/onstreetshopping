@@ -153,7 +153,7 @@ export default function PackagesScreen() {
             </View>
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Prix par visiteur</Text>
-              <Text style={styles.summaryValue}>0,15 €</Text>
+              <Text style={styles.summaryValue}>0,10 €</Text>
             </View>
             <View style={[styles.summaryRow, styles.summaryTotal]}>
               <Text style={styles.summaryTotalLabel}>Total à payer</Text>
