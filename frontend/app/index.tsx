@@ -10,7 +10,6 @@ export default function WelcomeScreen() {
   const { isAuthenticated, isLoading, user } = useAuthStore();
 
   useEffect(() => {
-    // Redirect if already authenticated
     if (!isLoading && isAuthenticated) {
       if (user?.user_type === 'business') {
         router.replace('/(business)/dashboard');
@@ -41,25 +40,25 @@ export default function WelcomeScreen() {
         Gagnez de l'argent en visitant les commerces partenaires
       </Text>
 
-      {/* Features */}
+      {/* Features - Updated */}
       <View style={styles.featuresContainer}>
         <View style={styles.featureItem}>
           <View style={styles.featureIcon}>
-            <Ionicons name="map" size={24} color={COLORS.primary} />
+            <Ionicons name="storefront" size={24} color={COLORS.primary} />
           </View>
-          <Text style={styles.featureText}>Découvrez les commerces près de vous</Text>
+          <Text style={styles.featureText}>Rentrez dans un commerce</Text>
         </View>
         <View style={styles.featureItem}>
           <View style={styles.featureIcon}>
             <Ionicons name="qr-code" size={24} color={COLORS.primary} />
           </View>
-          <Text style={styles.featureText}>Scannez le QR code en boutique</Text>
+          <Text style={styles.featureText}>Scannez le QR Code</Text>
         </View>
         <View style={styles.featureItem}>
           <View style={styles.featureIcon}>
-            <Ionicons name="wallet" size={24} color={COLORS.primary} />
+            <Ionicons name="cash" size={24} color={COLORS.primary} />
           </View>
-          <Text style={styles.featureText}>Gagnez 0,10€ par visite validée</Text>
+          <Text style={styles.featureText}>Gagnez de l'argent</Text>
         </View>
       </View>
 

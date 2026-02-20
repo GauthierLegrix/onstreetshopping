@@ -10,6 +10,7 @@ import {
   Alert,
   ActivityIndicator,
   ScrollView,
+  Image,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -68,11 +69,13 @@ export default function LoginScreen() {
             <Ionicons name="arrow-back" size={24} color={COLORS.text} />
           </TouchableOpacity>
 
-          {/* Header */}
+          {/* Header with Logo */}
           <View style={styles.header}>
-            <View style={styles.logoSmall}>
-              <Ionicons name="walk" size={40} color={COLORS.white} />
-            </View>
+            <Image
+              source={require('../../assets/images/logo.png')}
+              style={styles.logoImage}
+              resizeMode="contain"
+            />
             <Text style={styles.title}>Connexion</Text>
             <Text style={styles.subtitle}>
               Connectez-vous pour accéder à votre compte
@@ -162,18 +165,14 @@ const styles = StyleSheet.create({
   },
   header: {
     alignItems: 'center',
-    marginTop: 24,
-    marginBottom: 48,
+    marginTop: 16,
+    marginBottom: 40,
   },
-  logoSmall: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: COLORS.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 24,
-    ...SHADOWS.medium,
+  logoImage: {
+    width: 100,
+    height: 100,
+    borderRadius: 12,
+    marginBottom: 20,
   },
   title: {
     fontSize: 28,

@@ -10,6 +10,7 @@ import {
   Alert,
   ActivityIndicator,
   ScrollView,
+  Image,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -81,11 +82,13 @@ export default function RegisterScreen() {
             <Ionicons name="arrow-back" size={24} color={COLORS.text} />
           </TouchableOpacity>
 
-          {/* Header */}
+          {/* Header with Logo */}
           <View style={styles.header}>
-            <View style={styles.logoSmall}>
-              <Ionicons name="walk" size={40} color={COLORS.white} />
-            </View>
+            <Image
+              source={require('../../assets/images/logo.png')}
+              style={styles.logoImage}
+              resizeMode="contain"
+            />
             <Text style={styles.title}>Créer un compte</Text>
             <Text style={styles.subtitle}>
               Rejoignez On Street Shopping
@@ -246,18 +249,14 @@ const styles = StyleSheet.create({
   },
   header: {
     alignItems: 'center',
-    marginTop: 16,
-    marginBottom: 32,
-  },
-  logoSmall: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: COLORS.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
+    marginTop: 8,
     marginBottom: 24,
-    ...SHADOWS.medium,
+  },
+  logoImage: {
+    width: 100,
+    height: 100,
+    borderRadius: 12,
+    marginBottom: 16,
   },
   title: {
     fontSize: 28,
