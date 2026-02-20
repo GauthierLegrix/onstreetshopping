@@ -47,21 +47,30 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-# ==================== CUSTOMER PACKAGES ====================
-CUSTOMER_PACKAGES = {
-    "100": {"customers": 100, "price": 15.00},
-    "200": {"customers": 200, "price": 30.00},
-    "300": {"customers": 300, "price": 45.00},
-    "400": {"customers": 400, "price": 60.00},
-    "500": {"customers": 500, "price": 75.00},
-    "600": {"customers": 600, "price": 90.00},
-    "700": {"customers": 700, "price": 105.00},
-    "800": {"customers": 800, "price": 120.00},
-    "900": {"customers": 900, "price": 135.00},
-    "1000": {"customers": 1000, "price": 150.00},
+# ==================== VISITOR PACKAGES ====================
+VISITOR_PACKAGES = {
+    "100": {"visitors": 100, "price": 15.00},
+    "200": {"visitors": 200, "price": 30.00},
+    "300": {"visitors": 300, "price": 45.00},
+    "400": {"visitors": 400, "price": 60.00},
+    "500": {"visitors": 500, "price": 75.00},
+    "600": {"visitors": 600, "price": 90.00},
+    "700": {"visitors": 700, "price": 105.00},
+    "800": {"visitors": 800, "price": 120.00},
+    "900": {"visitors": 900, "price": 135.00},
+    "1000": {"visitors": 1000, "price": 150.00},
 }
 
 # ==================== MODELS ====================
+
+class OpeningHours(BaseModel):
+    monday: Optional[Dict[str, str]] = None  # {"open": "09:00", "close": "18:00"} or None if closed
+    tuesday: Optional[Dict[str, str]] = None
+    wednesday: Optional[Dict[str, str]] = None
+    thursday: Optional[Dict[str, str]] = None
+    friday: Optional[Dict[str, str]] = None
+    saturday: Optional[Dict[str, str]] = None
+    sunday: Optional[Dict[str, str]] = None
 
 class UserCreate(BaseModel):
     phone: str
@@ -109,12 +118,15 @@ class Shop(BaseModel):
     reward_amount: float = 0.15
     phone: Optional[str] = None
     email: Optional[str] = None
-    opening_hours: Optional[str] = None
+    opening_hours: Optional[Dict] = None  # Structured opening hours
+    daily_visitor_limit: int = 0  # Max visitors per day (0 = unlimited within package)
     is_configured: bool = False
     daily_qr_code: Optional[str] = None
     daily_qr_date: Optional[str] = None
-    expected_customers: int = 0
-    remaining_customers: int = 0
+    expected_visitors: int = 0
+    remaining_visitors: int = 0
+    today_visitors: int = 0  # Counter for today's visitors
+    today_date: Optional[str] = None  # Track which day the counter is for
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 class ShopUpdate(BaseModel):
@@ -130,7 +142,8 @@ class ShopUpdate(BaseModel):
     reward_amount: Optional[float] = None
     phone: Optional[str] = None
     email: Optional[str] = None
-    opening_hours: Optional[str] = None
+    opening_hours: Optional[Dict] = None
+    daily_visitor_limit: Optional[int] = None
 
 class Visit(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
@@ -160,14 +173,23 @@ class PaymentTransaction(BaseModel):
     currency: str = "eur"
     session_id: str
     payment_status: str = "pending"
-    customers_purchased: int = 0
+    visitors_purchased: int = 0
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 class CheckoutRequest(BaseModel):
     package_id: str
-    origin_url: str
 
 # ==================== HELPER FUNCTIONS ====================
+
+def serialize_doc(doc):
+    """Remove MongoDB _id from document"""
+    if doc and "_id" in doc:
+        del doc["_id"]
+    return doc
+
+def serialize_docs(docs):
+    """Remove MongoDB _id from list of documents"""
+    return [serialize_doc(doc) for doc in docs]
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     return pwd_context.verify(plain_password, hashed_password)
@@ -187,16 +209,6 @@ def generate_daily_qr_code(shop_id: str) -> str:
     today = datetime.utcnow().strftime("%Y-%m-%d")
     unique_string = f"{shop_id}-{today}-{secrets.token_hex(8)}"
     return hashlib.sha256(unique_string.encode()).hexdigest()[:16].upper()
-
-def serialize_doc(doc):
-    """Remove MongoDB _id from document"""
-    if doc and "_id" in doc:
-        del doc["_id"]
-    return doc
-
-def serialize_docs(docs):
-    """Remove MongoDB _id from list of documents"""
-    return [serialize_doc(doc) for doc in docs]
 
 async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)) -> dict:
     try:
@@ -250,11 +262,15 @@ async def register(user_data: UserCreate):
             "latitude": 48.8566,
             "longitude": 2.3522,
             "reward_amount": 0.15,
+            "opening_hours": None,
+            "daily_visitor_limit": 0,
             "is_configured": False,
             "daily_qr_code": None,
             "daily_qr_date": None,
-            "expected_customers": 0,
-            "remaining_customers": 0,
+            "expected_visitors": 0,
+            "remaining_visitors": 0,
+            "today_visitors": 0,
+            "today_date": None,
             "created_at": datetime.utcnow()
         }
         await db.shops.insert_one(shop_dict)
@@ -315,7 +331,7 @@ async def get_shops():
     """Get all configured shops (for individuals)"""
     shops = await db.shops.find({
         "is_configured": True,
-        "remaining_customers": {"$gt": 0}
+        "remaining_visitors": {"$gt": 0}
     }).to_list(1000)
     return serialize_docs(shops)
 
@@ -378,10 +394,17 @@ async def generate_qr_code(current_user: dict = Depends(get_current_user)):
     if not shop:
         raise HTTPException(status_code=404, detail="Commerce non trouvé")
     
-    if shop.get("remaining_customers", 0) <= 0:
-        raise HTTPException(status_code=400, detail="Vous devez acheter un forfait clients avant de générer un QR code")
+    if shop.get("remaining_visitors", 0) <= 0:
+        raise HTTPException(status_code=400, detail="Vous devez acheter un forfait visiteurs avant de générer un QR code")
     
     today = datetime.utcnow().strftime("%Y-%m-%d")
+    
+    # Reset daily counter if new day
+    if shop.get("today_date") != today:
+        await db.shops.update_one(
+            {"id": shop["id"]},
+            {"$set": {"today_visitors": 0, "today_date": today}}
+        )
     
     # Generate new QR code
     qr_code = generate_daily_qr_code(shop["id"])
@@ -397,19 +420,21 @@ async def generate_qr_code(current_user: dict = Depends(get_current_user)):
     return {
         "qr_code": qr_code,
         "date": today,
-        "remaining_customers": shop.get("remaining_customers", 0)
+        "remaining_visitors": shop.get("remaining_visitors", 0),
+        "today_visitors": shop.get("today_visitors", 0),
+        "daily_visitor_limit": shop.get("daily_visitor_limit", 0)
     }
 
 @api_router.get("/business/packages")
 async def get_packages():
-    """Get available customer packages"""
+    """Get available visitor packages"""
     packages = []
-    for key, value in CUSTOMER_PACKAGES.items():
+    for key, value in VISITOR_PACKAGES.items():
         packages.append({
             "id": key,
-            "customers": value["customers"],
+            "visitors": value["visitors"],
             "price": value["price"],
-            "price_per_customer": 0.15
+            "price_per_visitor": 0.15
         })
     return packages
 
@@ -427,25 +452,23 @@ async def get_business_stats(current_user: dict = Depends(get_current_user)):
     total_visits = await db.visits.count_documents({"shop_id": shop["id"]})
     
     # Get today's visits
-    today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
-    today_visits = await db.visits.count_documents({
-        "shop_id": shop["id"],
-        "validated_at": {"$gte": today_start}
-    })
+    today = datetime.utcnow().strftime("%Y-%m-%d")
+    today_visitors = shop.get("today_visitors", 0) if shop.get("today_date") == today else 0
     
     return {
         "total_visits": total_visits,
-        "today_visits": today_visits,
-        "remaining_customers": shop.get("remaining_customers", 0),
-        "expected_customers": shop.get("expected_customers", 0),
-        "is_qr_active": shop.get("daily_qr_date") == datetime.utcnow().strftime("%Y-%m-%d")
+        "today_visitors": today_visitors,
+        "remaining_visitors": shop.get("remaining_visitors", 0),
+        "expected_visitors": shop.get("expected_visitors", 0),
+        "daily_visitor_limit": shop.get("daily_visitor_limit", 0),
+        "is_qr_active": shop.get("daily_qr_date") == today
     }
 
 # ==================== PAYMENT ENDPOINTS ====================
 
 @api_router.post("/business/checkout")
 async def create_checkout(request: Request, checkout_data: CheckoutRequest, current_user: dict = Depends(get_current_user)):
-    """Create a Stripe checkout session for customer package"""
+    """Create a Stripe checkout session for visitor package"""
     if current_user.get("user_type") != "business":
         raise HTTPException(status_code=403, detail="Accès réservé aux commerces")
     
@@ -453,21 +476,23 @@ async def create_checkout(request: Request, checkout_data: CheckoutRequest, curr
     if not shop:
         raise HTTPException(status_code=404, detail="Commerce non trouvé")
     
-    if checkout_data.package_id not in CUSTOMER_PACKAGES:
+    if checkout_data.package_id not in VISITOR_PACKAGES:
         raise HTTPException(status_code=400, detail="Forfait invalide")
     
-    package = CUSTOMER_PACKAGES[checkout_data.package_id]
+    package = VISITOR_PACKAGES[checkout_data.package_id]
     
     try:
         from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionRequest
         
+        # Get the origin URL from request headers
+        origin = request.headers.get('origin', 'https://local-commerce-15.preview.emergentagent.com')
         host_url = str(request.base_url).rstrip('/')
         webhook_url = f"{host_url}/api/webhook/stripe"
         
         stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
         
-        success_url = f"{checkout_data.origin_url}/business/payment-success?session_id={{CHECKOUT_SESSION_ID}}"
-        cancel_url = f"{checkout_data.origin_url}/business/packages"
+        success_url = f"{origin}/(business)/payment-success?session_id={{CHECKOUT_SESSION_ID}}"
+        cancel_url = f"{origin}/(business)/packages"
         
         checkout_request = CheckoutSessionRequest(
             amount=package["price"],
@@ -478,7 +503,7 @@ async def create_checkout(request: Request, checkout_data: CheckoutRequest, curr
                 "user_id": current_user["id"],
                 "shop_id": shop["id"],
                 "package_id": checkout_data.package_id,
-                "customers": str(package["customers"])
+                "visitors": str(package["visitors"])
             }
         )
         
@@ -494,7 +519,7 @@ async def create_checkout(request: Request, checkout_data: CheckoutRequest, curr
             "currency": "eur",
             "session_id": session.session_id,
             "payment_status": "pending",
-            "customers_purchased": package["customers"],
+            "visitors_purchased": package["visitors"],
             "created_at": datetime.utcnow()
         }
         await db.payment_transactions.insert_one(payment_record)
@@ -541,22 +566,22 @@ async def get_payment_status(session_id: str, request: Request, current_user: di
                 {"$set": {"payment_status": "paid"}}
             )
             
-            # Update shop with new customer quota
+            # Update shop with new visitor quota
             shop = await db.shops.find_one({"id": payment["shop_id"]})
-            new_remaining = shop.get("remaining_customers", 0) + payment["customers_purchased"]
-            new_expected = shop.get("expected_customers", 0) + payment["customers_purchased"]
+            new_remaining = shop.get("remaining_visitors", 0) + payment["visitors_purchased"]
+            new_expected = shop.get("expected_visitors", 0) + payment["visitors_purchased"]
             
             await db.shops.update_one(
                 {"id": payment["shop_id"]},
                 {"$set": {
-                    "remaining_customers": new_remaining,
-                    "expected_customers": new_expected
+                    "remaining_visitors": new_remaining,
+                    "expected_visitors": new_expected
                 }}
             )
             
-            logger.info(f"Payment successful for shop {payment['shop_id']}: +{payment['customers_purchased']} customers")
+            logger.info(f"Payment successful for shop {payment['shop_id']}: +{payment['visitors_purchased']} visitors")
             
-            return {"status": "paid", "message": "Paiement réussi", "customers_added": payment["customers_purchased"]}
+            return {"status": "paid", "message": "Paiement réussi", "visitors_added": payment["visitors_purchased"]}
         
         return {"status": status.payment_status, "message": "Paiement en attente"}
         
@@ -589,14 +614,14 @@ async def stripe_webhook(request: Request):
                 
                 shop = await db.shops.find_one({"id": payment["shop_id"]})
                 if shop:
-                    new_remaining = shop.get("remaining_customers", 0) + payment["customers_purchased"]
-                    new_expected = shop.get("expected_customers", 0) + payment["customers_purchased"]
+                    new_remaining = shop.get("remaining_visitors", 0) + payment["visitors_purchased"]
+                    new_expected = shop.get("expected_visitors", 0) + payment["visitors_purchased"]
                     
                     await db.shops.update_one(
                         {"id": payment["shop_id"]},
                         {"$set": {
-                            "remaining_customers": new_remaining,
-                            "expected_customers": new_expected
+                            "remaining_visitors": new_remaining,
+                            "expected_visitors": new_expected
                         }}
                     )
         
@@ -623,8 +648,15 @@ async def validate_visit(request: ValidateVisitRequest, current_user: dict = Dep
     if not shop:
         raise HTTPException(status_code=404, detail="QR Code invalide ou expiré")
     
-    if shop.get("remaining_customers", 0) <= 0:
-        raise HTTPException(status_code=400, detail="Ce commerce a atteint son quota de clients pour aujourd'hui")
+    if shop.get("remaining_visitors", 0) <= 0:
+        raise HTTPException(status_code=400, detail="Ce commerce a épuisé son forfait visiteurs")
+    
+    # Check daily limit
+    daily_limit = shop.get("daily_visitor_limit", 0)
+    today_visitors = shop.get("today_visitors", 0) if shop.get("today_date") == today else 0
+    
+    if daily_limit > 0 and today_visitors >= daily_limit:
+        raise HTTPException(status_code=400, detail="Ce commerce a atteint sa limite de visiteurs pour aujourd'hui")
     
     # Check if user already visited today
     today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
@@ -654,11 +686,14 @@ async def validate_visit(request: ValidateVisitRequest, current_user: dict = Dep
         {"$set": {"wallet_balance": new_balance}}
     )
     
-    # Decrease shop's remaining customers
-    await db.shops.update_one(
-        {"id": shop["id"]},
-        {"$inc": {"remaining_customers": -1}}
-    )
+    # Update shop counters
+    update_data = {"$inc": {"remaining_visitors": -1}}
+    if shop.get("today_date") == today:
+        update_data["$inc"]["today_visitors"] = 1
+    else:
+        update_data["$set"] = {"today_visitors": 1, "today_date": today}
+    
+    await db.shops.update_one({"id": shop["id"]}, update_data)
     
     logger.info(f"Visit validated: user {current_user['id']} at shop {shop['name']}, reward: {shop['reward_amount']}€")
     
@@ -697,7 +732,6 @@ async def get_wallet_transactions(current_user: dict = Depends(get_current_user)
 @api_router.post("/seed")
 async def seed_data():
     """Seed the database with demo shops"""
-    # This is now mainly for testing - businesses will create their own shops
     return {"message": "Les commerces sont maintenant créés par les utilisateurs business"}
 
 # ==================== HEALTH CHECK ====================
