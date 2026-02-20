@@ -317,14 +317,14 @@ async def get_shops():
         "is_configured": True,
         "remaining_customers": {"$gt": 0}
     }).to_list(1000)
-    return shops
+    return serialize_docs(shops)
 
 @api_router.get("/shops/{shop_id}")
 async def get_shop(shop_id: str):
     shop = await db.shops.find_one({"id": shop_id})
     if not shop:
         raise HTTPException(status_code=404, detail="Commerce non trouvé")
-    return shop
+    return serialize_doc(shop)
 
 # ==================== BUSINESS ENDPOINTS ====================
 
@@ -337,7 +337,7 @@ async def get_my_shop(current_user: dict = Depends(get_current_user)):
     shop = await db.shops.find_one({"owner_id": current_user["id"]})
     if not shop:
         raise HTTPException(status_code=404, detail="Commerce non trouvé")
-    return shop
+    return serialize_doc(shop)
 
 @api_router.put("/business/my-shop")
 async def update_my_shop(shop_update: ShopUpdate, current_user: dict = Depends(get_current_user)):
@@ -366,7 +366,7 @@ async def update_my_shop(shop_update: ShopUpdate, current_user: dict = Depends(g
         )
     
     updated_shop = await db.shops.find_one({"id": shop["id"]})
-    return updated_shop
+    return serialize_doc(updated_shop)
 
 @api_router.post("/business/generate-qr")
 async def generate_qr_code(current_user: dict = Depends(get_current_user)):
