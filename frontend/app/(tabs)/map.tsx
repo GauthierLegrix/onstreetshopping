@@ -34,6 +34,7 @@ import {
   BUDGETS, 
   WEATHER, 
   BEHAVIORAL,
+  DISTANCES,
   CRITERIA_ICONS
 } from '../../lib/categories';
 
