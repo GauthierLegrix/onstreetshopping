@@ -410,6 +410,12 @@ export default function MapScreen() {
     );
   };
 
+  const toggleEvent = (e: string) => {
+    setSelectedEvents(prev => 
+      prev.includes(e) ? prev.filter(x => x !== e) : [...prev, e]
+    );
+  };
+
   const toggleGender = (g: string) => {
     setSelectedGenders(prev => 
       prev.includes(g) ? prev.filter(x => x !== g) : [...prev, g]
@@ -428,11 +434,33 @@ export default function MapScreen() {
     );
   };
 
+  const toggleBudget = (b: string) => {
+    setSelectedBudgets(prev => 
+      prev.includes(b) ? prev.filter(x => x !== b) : [...prev, b]
+    );
+  };
+
+  const toggleWeather = (w: string) => {
+    setSelectedWeather(prev => 
+      prev.includes(w) ? prev.filter(x => x !== w) : [...prev, w]
+    );
+  };
+
+  const toggleBehavioral = (b: string) => {
+    setSelectedBehavioral(prev => 
+      prev.includes(b) ? prev.filter(x => x !== b) : [...prev, b]
+    );
+  };
+
   const clearFilters = () => {
     setSelectedCategories([]);
+    setSelectedEvents([]);
     setSelectedGenders([]);
     setSelectedSizes([]);
     setSelectedAges([]);
+    setSelectedBudgets([]);
+    setSelectedWeather([]);
+    setSelectedBehavioral([]);
     setBrandSearch('');
   };
 
