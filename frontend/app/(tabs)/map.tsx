@@ -615,7 +615,7 @@ export default function MapScreen() {
     router.push(`/shop/${shopId}`);
   };
 
-  const activeFiltersCount = selectedCategories.length + selectedGenders.length + selectedSizes.length + selectedAges.length + (brandSearch.trim() ? 1 : 0);
+  const activeFiltersCount = selectedCategories.length + selectedEvents.length + selectedGenders.length + selectedSizes.length + selectedAges.length + selectedBudgets.length + selectedWeather.length + selectedBehavioral.length + (brandSearch.trim() ? 1 : 0);
 
   if (isLoading) {
     return (
