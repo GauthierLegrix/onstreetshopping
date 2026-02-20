@@ -794,44 +794,70 @@ export default function MapScreen() {
               <Text style={styles.transcriptionText}>"{voiceTranscription}"</Text>
               
               {extractedCriteria && (
-                <View style={styles.extractedCriteria}>
-                  {extractedCriteria.city && (
-                    <View style={styles.criteriaRow}>
-                      <Ionicons name="location" size={18} color={COLORS.primary} />
-                      <Text style={styles.criteriaText}>Ville : {extractedCriteria.city}</Text>
-                    </View>
-                  )}
-                  {extractedCriteria.categories.length > 0 && (
-                    <View style={styles.criteriaRow}>
-                      <Ionicons name="pricetag" size={18} color={COLORS.primary} />
-                      <Text style={styles.criteriaText}>Catégories : {extractedCriteria.categories.join(', ')}</Text>
-                    </View>
-                  )}
-                  {extractedCriteria.genders.length > 0 && (
-                    <View style={styles.criteriaRow}>
-                      <Ionicons name="people" size={18} color={COLORS.primary} />
-                      <Text style={styles.criteriaText}>Genre : {extractedCriteria.genders.join(', ')}</Text>
-                    </View>
-                  )}
-                  {extractedCriteria.sizes.length > 0 && (
-                    <View style={styles.criteriaRow}>
-                      <Ionicons name="resize" size={18} color={COLORS.primary} />
-                      <Text style={styles.criteriaText}>Taille : {extractedCriteria.sizes.join(', ')}</Text>
-                    </View>
-                  )}
-                  {extractedCriteria.ages.length > 0 && (
-                    <View style={styles.criteriaRow}>
-                      <Ionicons name="calendar" size={18} color={COLORS.primary} />
-                      <Text style={styles.criteriaText}>Âge : {extractedCriteria.ages.join(', ')}</Text>
-                    </View>
-                  )}
-                  {extractedCriteria.brand && (
-                    <View style={styles.criteriaRow}>
-                      <Ionicons name="ribbon" size={18} color={COLORS.primary} />
-                      <Text style={styles.criteriaText}>Marque : {extractedCriteria.brand}</Text>
-                    </View>
-                  )}
-                </View>
+                <ScrollView style={{ maxHeight: 250 }}>
+                  <View style={styles.extractedCriteria}>
+                    {extractedCriteria.city && (
+                      <View style={styles.criteriaRow}>
+                        <Ionicons name="location" size={18} color={COLORS.primary} />
+                        <Text style={styles.criteriaText}>Ville : {extractedCriteria.city}</Text>
+                      </View>
+                    )}
+                    {extractedCriteria.categories.length > 0 && (
+                      <View style={styles.criteriaRow}>
+                        <Ionicons name="storefront" size={18} color={COLORS.primary} />
+                        <Text style={styles.criteriaText}>Catégories : {extractedCriteria.categories.join(', ')}</Text>
+                      </View>
+                    )}
+                    {extractedCriteria.events.length > 0 && (
+                      <View style={styles.criteriaRow}>
+                        <Ionicons name="calendar" size={18} color={COLORS.primary} />
+                        <Text style={styles.criteriaText}>Événements : {extractedCriteria.events.join(', ')}</Text>
+                      </View>
+                    )}
+                    {extractedCriteria.genders.length > 0 && (
+                      <View style={styles.criteriaRow}>
+                        <Ionicons name="person" size={18} color={COLORS.primary} />
+                        <Text style={styles.criteriaText}>Genre : {extractedCriteria.genders.join(', ')}</Text>
+                      </View>
+                    )}
+                    {extractedCriteria.sizes.length > 0 && (
+                      <View style={styles.criteriaRow}>
+                        <Ionicons name="resize" size={18} color={COLORS.primary} />
+                        <Text style={styles.criteriaText}>Taille : {extractedCriteria.sizes.join(', ')}</Text>
+                      </View>
+                    )}
+                    {extractedCriteria.ages.length > 0 && (
+                      <View style={styles.criteriaRow}>
+                        <Ionicons name="people" size={18} color={COLORS.primary} />
+                        <Text style={styles.criteriaText}>Âge : {extractedCriteria.ages.join(', ')}</Text>
+                      </View>
+                    )}
+                    {extractedCriteria.budgets.length > 0 && (
+                      <View style={styles.criteriaRow}>
+                        <Ionicons name="cash" size={18} color={COLORS.primary} />
+                        <Text style={styles.criteriaText}>Budget : {extractedCriteria.budgets.join(', ')}</Text>
+                      </View>
+                    )}
+                    {extractedCriteria.weather.length > 0 && (
+                      <View style={styles.criteriaRow}>
+                        <Ionicons name="cloud" size={18} color={COLORS.primary} />
+                        <Text style={styles.criteriaText}>Météo : {extractedCriteria.weather.join(', ')}</Text>
+                      </View>
+                    )}
+                    {extractedCriteria.behavioral.length > 0 && (
+                      <View style={styles.criteriaRow}>
+                        <Ionicons name="walk" size={18} color={COLORS.primary} />
+                        <Text style={styles.criteriaText}>Comportement : {extractedCriteria.behavioral.join(', ')}</Text>
+                      </View>
+                    )}
+                    {extractedCriteria.brand && (
+                      <View style={styles.criteriaRow}>
+                        <Ionicons name="pricetag" size={18} color={COLORS.primary} />
+                        <Text style={styles.criteriaText}>Marque : {extractedCriteria.brand}</Text>
+                      </View>
+                    )}
+                  </View>
+                </ScrollView>
               )}
               
               <View style={styles.voiceConfirmButtons}>
