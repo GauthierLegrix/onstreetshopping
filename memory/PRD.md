@@ -26,6 +26,46 @@ Application mobile permettant aux piétons de trouver des commerces partenaires 
 - Achat de forfaits visiteurs via Stripe
 - Statistiques
 
+## Business Model
+
+### Formule de prix
+**Prix = Score × Coefficient**
+- Le visiteur reçoit **80%** du prix payé par le commerçant
+- La plateforme garde **20%**
+
+### Score d'intention (sur 100 points)
+| Critère | Points Max | Description |
+|---------|------------|-------------|
+| Produit | 30 | Intention déclarée précise, matching sémantique |
+| Catégorie | 20 | Matching univers ou sous-catégorie |
+| Budget | 15 | Compatibilité budget déclaré avec gamme commerce |
+| Événement | 10 | Noël, mariage, naissance, urgence, etc. |
+| Marque | 8 | Matching marque exacte ou concurrente |
+| Taille | 7 | Matching taille précise (mode, chaussures) |
+| Météo | 5 | Pertinence météo ou contexte immédiat |
+| Comportement | 3 | Flâneur, pressé, touriste, intention shopping |
+| Âge | 1 | Compatibilité tranche d'âge |
+| Genre | 1 | Compatibilité genre produit |
+
+### Coefficients par type de commerce
+- Prêt-à-porter : 0.01
+- Bijouterie / Joaillerie : 0.03
+- Agence immobilière : 0.06
+- (Liste complète dans `/app/backend/scoring_config.py`)
+
+### Exemple de calcul
+```
+Visiteur cherche: "robe noire mariage", Budget 100-300€, Taille M, Événement Mariage, Marque Versace
+Score obtenu: 82/100
+
+Commerce: Prêt-à-porter femme (coefficient 0.01)
+
+Calcul: 82 × 0.01 = 0.82€
+→ Commerçant paie: 0.82€
+→ Visiteur reçoit: 0.66€ (80%)
+→ Platform fee: 0.16€ (20%)
+```
+
 ## Critères de Filtrage (ORDRE OFFICIEL)
 
 ### 1. Produit (champ libre)
