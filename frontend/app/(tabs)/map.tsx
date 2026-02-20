@@ -123,6 +123,26 @@ export default function MapScreen() {
   // Saved searches
   const [showSavedSearches, setShowSavedSearches] = useState(false);
 
+  // Global search criteria store
+  const { setCriteria } = useSearchCriteriaStore();
+
+  // Sync local filter state with global store for scan
+  useEffect(() => {
+    setCriteria({
+      product: productSearch,
+      categories: selectedCategories,
+      budgets: selectedBudgets,
+      events: selectedEvents,
+      brands: brandSearch ? [brandSearch] : [],
+      sizes: selectedSizes,
+      distances: selectedDistances,
+      behavioral: selectedBehavioral,
+      weather: selectedWeather,
+      ages: selectedAges,
+      genders: selectedGenders,
+    });
+  }, [productSearch, selectedCategories, selectedBudgets, selectedEvents, brandSearch, selectedSizes, selectedDistances, selectedBehavioral, selectedWeather, selectedAges, selectedGenders]);
+
   // Fetch user location
   const getUserLocation = async () => {
     try {
