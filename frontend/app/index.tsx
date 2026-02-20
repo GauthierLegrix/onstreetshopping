@@ -1,9 +1,9 @@
 import React, { useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useAuthStore } from '@/src/store/authStore';
+import { useAuthStore } from './_lib/authStore';
 import { Ionicons } from '@expo/vector-icons';
-import { seedAPI } from '@/src/services/api';
+import { seedAPI } from './_lib/api';
 
 export default function WelcomeScreen() {
   const router = useRouter();

@@ -13,7 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { WebView } from 'react-native-webview';
-import { shopAPI } from '@/src/services/api';
+import { shopAPI } from '../_lib/api';
 
 interface Shop {
   id: string;
