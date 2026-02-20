@@ -86,17 +86,53 @@ class User(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     phone: str
     first_name: str
+    last_name: str = ""
     user_type: str = "individual"
     wallet_balance: float = 0.0
+    address: str = ""
+    iban: str = ""
+    bic: str = ""
+    lydia_id: str = ""
+    id_card_front: Optional[str] = None  # Base64 image
+    id_card_back: Optional[str] = None  # Base64 image
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 class UserResponse(BaseModel):
     id: str
     phone: str
     first_name: str
+    last_name: Optional[str] = ""
     user_type: str
     wallet_balance: float
+    address: Optional[str] = ""
+    iban: Optional[str] = ""
+    bic: Optional[str] = ""
+    lydia_id: Optional[str] = ""
+    id_card_front: Optional[str] = None
+    id_card_back: Optional[str] = None
     created_at: datetime
+
+class UserProfileUpdate(BaseModel):
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    address: Optional[str] = None
+    iban: Optional[str] = None
+    bic: Optional[str] = None
+    lydia_id: Optional[str] = None
+    id_card_front: Optional[str] = None
+    id_card_back: Optional[str] = None
+
+class WithdrawalRequest(BaseModel):
+    amount: float
+    method: str  # "bank_transfer", "western_union", "lydia"
+
+class Withdrawal(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    amount: float
+    method: str
+    status: str = "pending"  # pending, processing, completed, rejected
+    created_at: datetime = Field(default_factory=datetime.utcnow)
 
 class TokenResponse(BaseModel):
     access_token: str
