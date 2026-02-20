@@ -363,10 +363,94 @@ async def get_me(current_user: dict = Depends(get_current_user)):
         id=current_user["id"],
         phone=current_user["phone"],
         first_name=current_user["first_name"],
+        last_name=current_user.get("last_name", ""),
         user_type=current_user.get("user_type", "individual"),
         wallet_balance=current_user["wallet_balance"],
+        address=current_user.get("address", ""),
+        iban=current_user.get("iban", ""),
+        bic=current_user.get("bic", ""),
+        lydia_id=current_user.get("lydia_id", ""),
+        id_card_front=current_user.get("id_card_front"),
+        id_card_back=current_user.get("id_card_back"),
         created_at=current_user["created_at"]
     )
+
+@api_router.put("/auth/profile")
+async def update_profile(profile: UserProfileUpdate, current_user: dict = Depends(get_current_user)):
+    """Update user profile"""
+    update_data = {}
+    if profile.first_name is not None:
+        update_data["first_name"] = profile.first_name
+    if profile.last_name is not None:
+        update_data["last_name"] = profile.last_name
+    if profile.address is not None:
+        update_data["address"] = profile.address
+    if profile.iban is not None:
+        update_data["iban"] = profile.iban
+    if profile.bic is not None:
+        update_data["bic"] = profile.bic
+    if profile.lydia_id is not None:
+        update_data["lydia_id"] = profile.lydia_id
+    if profile.id_card_front is not None:
+        update_data["id_card_front"] = profile.id_card_front
+    if profile.id_card_back is not None:
+        update_data["id_card_back"] = profile.id_card_back
+    
+    if update_data:
+        await db.users.update_one({"id": current_user["id"]}, {"$set": update_data})
+    
+    updated_user = await db.users.find_one({"id": current_user["id"]})
+    return serialize_doc(updated_user)
+
+@api_router.post("/wallet/withdraw")
+async def request_withdrawal(request: WithdrawalRequest, current_user: dict = Depends(get_current_user)):
+    """Request a withdrawal from wallet"""
+    MIN_WITHDRAWAL = 20.0
+    
+    if request.amount < MIN_WITHDRAWAL:
+        raise HTTPException(status_code=400, detail=f"Le montant minimum de retrait est de {MIN_WITHDRAWAL}€")
+    
+    if current_user["wallet_balance"] < request.amount:
+        raise HTTPException(status_code=400, detail="Solde insuffisant")
+    
+    if request.method not in ["bank_transfer", "western_union", "lydia"]:
+        raise HTTPException(status_code=400, detail="Méthode de retrait invalide")
+    
+    # Check required info based on method
+    if request.method == "bank_transfer":
+        if not current_user.get("iban") or not current_user.get("bic"):
+            raise HTTPException(status_code=400, detail="Veuillez d'abord renseigner votre IBAN et BIC dans votre profil")
+    elif request.method == "lydia":
+        if not current_user.get("lydia_id"):
+            raise HTTPException(status_code=400, detail="Veuillez d'abord renseigner votre identifiant Lydia dans votre profil")
+    
+    # Create withdrawal request
+    withdrawal = Withdrawal(
+        user_id=current_user["id"],
+        amount=request.amount,
+        method=request.method,
+        status="pending"
+    )
+    
+    await db.withdrawals.insert_one(withdrawal.model_dump())
+    
+    # Deduct from wallet
+    await db.users.update_one(
+        {"id": current_user["id"]},
+        {"$inc": {"wallet_balance": -request.amount}}
+    )
+    
+    return {
+        "success": True,
+        "message": f"Demande de retrait de {request.amount}€ enregistrée. Vous recevrez votre argent sous 3-5 jours ouvrés.",
+        "withdrawal_id": withdrawal.id
+    }
+
+@api_router.get("/wallet/withdrawals")
+async def get_withdrawals(current_user: dict = Depends(get_current_user)):
+    """Get user's withdrawal history"""
+    withdrawals = await db.withdrawals.find({"user_id": current_user["id"]}).sort("created_at", -1).to_list(100)
+    return serialize_docs(withdrawals)
 
 # ==================== SHOP ENDPOINTS ====================
 
