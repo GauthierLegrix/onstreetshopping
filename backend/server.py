@@ -1099,11 +1099,29 @@ async def get_wallet_transactions(current_user: dict = Depends(get_current_user)
 
 # ==================== VOICE SEARCH ENDPOINT ====================
 
-# Available criteria for matching
+# Available criteria for matching (updated with new criteria)
 AVAILABLE_CATEGORIES = list(CATEGORY_PRICING.keys())
-AVAILABLE_GENDERS = ["Homme", "Femme", "Mixte", "Enfant", "Bébé"]
-AVAILABLE_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "34", "36", "38", "40", "42", "44", "46", "48"]
-AVAILABLE_AGES = ["Bébé (0-2 ans)", "Enfant (3-12 ans)", "Ado (13-17 ans)", "Adulte (18-60 ans)", "Senior (60+ ans)"]
+AVAILABLE_EVENTS = [
+    "Mariage", "Anniversaire", "Baptême", "Soirée", "Rentrée scolaire",
+    "Naissance", "Noël", "Soldes", "Saint-Valentin", "Fête des mères",
+    "Été", "Hiver", "Cadeau dernière minute", "Besoin immédiat"
+]
+AVAILABLE_DISTANCES = ["0 – 50 m (1mn)", "50 – 150 m (3mn)", "150 – 300 m (6mn)", "300 – 500 m (10mn)"]
+AVAILABLE_AGES = [
+    "0 – 12 mois", "0 - 1 an", "1 - 2 ans", "3 - 5 ans", "6 - 8 ans", "9 - 11 ans",
+    "12 - 14 ans", "15 - 17 ans", "18 – 24 ans", "25 – 34 ans", "35 – 44 ans",
+    "45 – 54 ans", "55 – 64 ans", "65+ ans"
+]
+AVAILABLE_BUDGETS = ["< 20 €", "20 – 50 €", "50 – 100 €", "100 – 300 €", "300 – 1 000 €", "> 1 000 €"]
+AVAILABLE_GENDERS = ["Femme", "Homme", "Non genré", "Mixte"]
+AVAILABLE_WEATHER = ["Pluie", "Froid", "Canicule", "Vent", "Soleil", "Jour", "Nuit", "Neige"]
+AVAILABLE_BEHAVIORAL = ["Touriste", "Habitué", "Première fois", "Pressé", "Flâneur", "En pause déjeuner"]
+AVAILABLE_SIZES = [
+    "XXS", "XS", "S", "M", "L", "XL", "XXL", "3XL+",
+    "32", "34", "36", "38", "40", "42", "44", "46", "48+",
+    "W28", "W30", "W32", "W34", "W36", "W38+",
+    "85A", "85B", "85C", "90A", "90B", "90C", "95A", "95B", "95C"
+]
 
 @api_router.post("/voice/analyze")
 async def analyze_voice_search(file: UploadFile = File(...)):
@@ -1135,19 +1153,23 @@ async def analyze_voice_search(file: UploadFile = File(...)):
             logger.info(f"Transcribed text: {transcribed_text}")
             
             # Analyze with GPT to extract criteria
-            analysis_prompt = f"""Tu es un assistant qui analyse une requête vocale pour une application de shopping.
+            analysis_prompt = f"""Tu es un assistant qui analyse une requête vocale pour une application de shopping en France.
 L'utilisateur a dit: "{transcribed_text}"
 
 Extrais les critères de recherche suivants (retourne uniquement un JSON valide):
 - city: nom de la ville française mentionnée (ou null)
-- categories: liste des catégories parmi {json.dumps(AVAILABLE_CATEGORIES[:20], ensure_ascii=False)}... (ou liste vide)
-- genders: liste des genres parmi {AVAILABLE_GENDERS} (ou liste vide)
-- sizes: liste des tailles parmi {AVAILABLE_SIZES} (ou liste vide)
-- ages: liste des âges parmi {AVAILABLE_AGES} (ou liste vide)
+- categories: liste des catégories parmi {json.dumps(AVAILABLE_CATEGORIES[:15], ensure_ascii=False)}... (ou liste vide)
+- events: liste des événements parmi {json.dumps(AVAILABLE_EVENTS, ensure_ascii=False)} (ou liste vide)
+- genders: liste des genres parmi {json.dumps(AVAILABLE_GENDERS, ensure_ascii=False)} (ou liste vide)
+- sizes: liste des tailles parmi {json.dumps(AVAILABLE_SIZES[:10], ensure_ascii=False)}... (ou liste vide)
+- ages: liste des âges parmi {json.dumps(AVAILABLE_AGES[:5], ensure_ascii=False)}... (ou liste vide)
+- budgets: liste des budgets parmi {json.dumps(AVAILABLE_BUDGETS, ensure_ascii=False)} (ou liste vide)
+- weather: liste des conditions météo parmi {json.dumps(AVAILABLE_WEATHER, ensure_ascii=False)} (ou liste vide)
+- behavioral: liste des comportements parmi {json.dumps(AVAILABLE_BEHAVIORAL, ensure_ascii=False)} (ou liste vide)
 - brand: marque mentionnée (ou null)
 
 Réponds UNIQUEMENT avec le JSON, sans texte supplémentaire.
-Exemple: {{"city": "Paris", "categories": ["Chaussures"], "genders": ["Homme"], "sizes": ["42"], "ages": [], "brand": "Nike"}}
+Exemple: {{"city": "Lyon", "categories": ["Chaussures"], "events": ["Mariage"], "genders": ["Femme"], "sizes": ["38"], "ages": ["25 – 34 ans"], "budgets": ["50 – 100 €"], "weather": [], "behavioral": ["Touriste"], "brand": "Nike"}}
 """
             
             analysis_response = await chat(
@@ -1169,11 +1191,32 @@ Exemple: {{"city": "Paris", "categories": ["Chaussures"], "genders": ["Homme"], 
                     criteria = {
                         "city": None,
                         "categories": [],
+                        "events": [],
                         "genders": [],
                         "sizes": [],
                         "ages": [],
+                        "budgets": [],
+                        "weather": [],
+                        "behavioral": [],
                         "brand": None
                     }
+            
+            # Ensure all expected fields are present
+            default_criteria = {
+                "city": None,
+                "categories": [],
+                "events": [],
+                "genders": [],
+                "sizes": [],
+                "ages": [],
+                "budgets": [],
+                "weather": [],
+                "behavioral": [],
+                "brand": None
+            }
+            for key, default_val in default_criteria.items():
+                if key not in criteria:
+                    criteria[key] = default_val
             
             logger.info(f"Extracted criteria: {criteria}")
             
