@@ -1097,6 +1097,103 @@ async def get_wallet_transactions(current_user: dict = Depends(get_current_user)
     
     return transactions
 
+# ==================== VOICE SEARCH ENDPOINT ====================
+
+# Available criteria for matching
+AVAILABLE_CATEGORIES = list(CATEGORY_PRICING.keys())
+AVAILABLE_GENDERS = ["Homme", "Femme", "Mixte", "Enfant", "Bébé"]
+AVAILABLE_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "34", "36", "38", "40", "42", "44", "46", "48"]
+AVAILABLE_AGES = ["Bébé (0-2 ans)", "Enfant (3-12 ans)", "Ado (13-17 ans)", "Adulte (18-60 ans)", "Senior (60+ ans)"]
+
+@api_router.post("/voice/analyze")
+async def analyze_voice_search(file: UploadFile = File(...)):
+    """Analyze voice input to extract search criteria"""
+    try:
+        from emergentintegrations.llm.openai import OpenAISpeechToText, chat
+        
+        if not EMERGENT_LLM_KEY:
+            raise HTTPException(status_code=500, detail="API key not configured")
+        
+        # Save uploaded file temporarily
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as temp_file:
+            content = await file.read()
+            temp_file.write(content)
+            temp_path = temp_file.name
+        
+        try:
+            # Transcribe audio
+            stt = OpenAISpeechToText(api_key=EMERGENT_LLM_KEY)
+            with open(temp_path, "rb") as audio_file:
+                transcription = await stt.transcribe(
+                    file=audio_file,
+                    model="whisper-1",
+                    language="fr",
+                    response_format="json"
+                )
+            
+            transcribed_text = transcription.text
+            logger.info(f"Transcribed text: {transcribed_text}")
+            
+            # Analyze with GPT to extract criteria
+            analysis_prompt = f"""Tu es un assistant qui analyse une requête vocale pour une application de shopping.
+L'utilisateur a dit: "{transcribed_text}"
+
+Extrais les critères de recherche suivants (retourne uniquement un JSON valide):
+- city: nom de la ville française mentionnée (ou null)
+- categories: liste des catégories parmi {json.dumps(AVAILABLE_CATEGORIES[:20], ensure_ascii=False)}... (ou liste vide)
+- genders: liste des genres parmi {AVAILABLE_GENDERS} (ou liste vide)
+- sizes: liste des tailles parmi {AVAILABLE_SIZES} (ou liste vide)
+- ages: liste des âges parmi {AVAILABLE_AGES} (ou liste vide)
+- brand: marque mentionnée (ou null)
+
+Réponds UNIQUEMENT avec le JSON, sans texte supplémentaire.
+Exemple: {{"city": "Paris", "categories": ["Chaussures"], "genders": ["Homme"], "sizes": ["42"], "ages": [], "brand": "Nike"}}
+"""
+            
+            analysis_response = await chat(
+                api_key=EMERGENT_LLM_KEY,
+                prompt=analysis_prompt,
+                model="gpt-4o-mini"
+            )
+            
+            # Parse the JSON response
+            try:
+                criteria = json.loads(analysis_response)
+            except json.JSONDecodeError:
+                # Try to extract JSON from response
+                import re
+                json_match = re.search(r'\{.*\}', analysis_response, re.DOTALL)
+                if json_match:
+                    criteria = json.loads(json_match.group())
+                else:
+                    criteria = {
+                        "city": None,
+                        "categories": [],
+                        "genders": [],
+                        "sizes": [],
+                        "ages": [],
+                        "brand": None
+                    }
+            
+            logger.info(f"Extracted criteria: {criteria}")
+            
+            return {
+                "transcription": transcribed_text,
+                "criteria": criteria,
+                "success": True
+            }
+            
+        finally:
+            # Clean up temp file
+            os.unlink(temp_path)
+            
+    except ImportError as e:
+        logger.error(f"Import error: {e}")
+        raise HTTPException(status_code=500, detail="Voice service not available")
+    except Exception as e:
+        logger.error(f"Voice analysis error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 # ==================== SEED DATA ENDPOINT ====================
 
 @api_router.post("/seed")
