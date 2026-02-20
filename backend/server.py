@@ -169,6 +169,12 @@ def count_matching_criteria(user_criteria: dict, shop_criteria: dict) -> int:
     if any(c in shop_cats for c in user_cats):
         match_count += 1
     
+    # Check events
+    user_events = user_criteria.get("events", [])
+    shop_events = shop_criteria.get("events", [])
+    if any(e in shop_events for e in user_events):
+        match_count += 1
+    
     # Check genders
     user_genders = user_criteria.get("genders", [])
     shop_genders = shop_criteria.get("genders", [])
@@ -185,6 +191,24 @@ def count_matching_criteria(user_criteria: dict, shop_criteria: dict) -> int:
     user_ages = user_criteria.get("ages", [])
     shop_ages = shop_criteria.get("ages", [])
     if any(a in shop_ages for a in user_ages):
+        match_count += 1
+    
+    # Check budgets
+    user_budgets = user_criteria.get("budgets", [])
+    shop_budgets = shop_criteria.get("budgets", [])
+    if any(b in shop_budgets for b in user_budgets):
+        match_count += 1
+    
+    # Check weather
+    user_weather = user_criteria.get("weather", [])
+    shop_weather = shop_criteria.get("weather", [])
+    if any(w in shop_weather for w in user_weather):
+        match_count += 1
+    
+    # Check behavioral
+    user_behavioral = user_criteria.get("behavioral", [])
+    shop_behavioral = shop_criteria.get("behavioral", [])
+    if any(b in shop_behavioral for b in user_behavioral):
         match_count += 1
     
     # Check brands (case-insensitive partial match)
