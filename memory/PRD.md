@@ -1,0 +1,124 @@
+# On Street Shopping - Product Requirements Document
+
+## Vue d'ensemble
+Application mobile permettant aux piétons de trouver des commerces partenaires via une carte, de les visiter et de scanner un QR code pour recevoir une récompense monétaire.
+
+## Types d'utilisateurs
+- **Particuliers (Visiteurs)**: Recherchent des commerces, scannent des QR codes, reçoivent des récompenses
+- **Commerces**: Configurent leur boutique, génèrent des QR codes, achètent des forfaits visiteurs
+
+## Fonctionnalités Principales
+
+### Pour les Visiteurs
+- Inscription/Connexion
+- Carte interactive avec commerces partenaires
+- Recherche vocale avec OpenAI Whisper + GPT-4o-mini
+- Filtres avancés (critères complets)
+- Recherches sauvegardées
+- Scanner QR code (visite / achat)
+- Portefeuille avec retraits (min 20€)
+- Profil avec IBAN, BIC, Lydia
+
+### Pour les Commerces
+- Configuration de boutique
+- Tags avec critères de ciblage
+- Génération de QR codes (visite + achat)
+- Achat de forfaits visiteurs via Stripe
+- Statistiques
+
+## Critères de Filtrage (COMPLETS)
+
+### Événements
+Mariage, Anniversaire, Baptême, Soirée, Rentrée scolaire, Naissance, Noël, Soldes, Saint-Valentin, Fête des mères, Été, Hiver, Cadeau dernière minute, Besoin immédiat
+
+### Distance
+0–50m (1mn), 50–150m (3mn), 150–300m (6mn), 300–500m (10mn)
+
+### Âge
+0–12 mois, 0-1 an, 1-2 ans, 3-5 ans, 6-8 ans, 9-11 ans, 12-14 ans, 15-17 ans, 18–24 ans, 25–34 ans, 35–44 ans, 45–54 ans, 55–64 ans, 65+ ans
+
+### Budget
+< 20€, 20–50€, 50–100€, 100–300€, 300–1000€, > 1000€
+
+### Genre
+Femme, Homme, Non genré, Mixte
+
+### Météo
+Pluie, Froid, Canicule, Vent, Soleil, Jour, Nuit, Neige
+
+### Comportement
+Touriste, Habitué, Première fois, Pressé, Flâneur, En pause déjeuner
+
+### Tailles
+Tailles standards (XXS à 3XL+), Numériques EU (32-48+), Tour de taille (W28-W38+), Bonnets (85A-95C)
+
+## Architecture Technique
+
+### Frontend
+- React Native / Expo
+- Expo Router
+- Zustand (state management)
+- Leaflet (carte web)
+
+### Backend
+- FastAPI
+- MongoDB
+- emergentintegrations (OpenAI, Stripe)
+
+### Intégrations
+- OpenAI Whisper (transcription vocale)
+- OpenAI GPT-4o-mini (extraction de critères)
+- Stripe (paiements)
+
+## État d'avancement
+
+### ✅ Implémenté (20 février 2026)
+- [x] Inscription/Connexion (particuliers et commerces)
+- [x] Carte interactive avec commerces
+- [x] Page profil enrichie (IBAN, BIC, adresse, pièce d'identité)
+- [x] Configuration boutique avec TOUS les critères
+- [x] Endpoint recherche vocale `/api/voice/analyze`
+- [x] Filtres avancés dans la modal (8 catégories)
+- [x] Système de QR codes (visite + achat)
+- [x] Paiements Stripe pour forfaits
+- [x] Système de retrait (minimum 20€)
+
+### 🔄 En cours / À tester
+- [ ] Test complet de la recherche vocale sur mobile
+- [ ] Test des filtres sur l'app mobile
+
+### 📋 À faire (Backlog)
+- [ ] UI recherches sauvegardées
+- [ ] Tarification dynamique basée sur critères
+- [ ] Notifications push
+
+## Endpoints API Principaux
+- `POST /api/auth/register` - Inscription
+- `POST /api/auth/login` - Connexion
+- `GET /api/shops` - Liste des commerces
+- `POST /api/voice/analyze` - Analyse vocale
+- `PUT /api/business/my-shop` - Mise à jour boutique
+- `POST /api/visits/validate` - Validation visite
+- `POST /api/wallet/withdraw` - Demande de retrait
+- `POST /api/business/checkout` - Paiement Stripe
+
+## Modèle Shop (MongoDB)
+```json
+{
+  "id": "uuid",
+  "owner_id": "uuid",
+  "name": "string",
+  "categories": ["string"],
+  "events": ["string"],
+  "genders": ["string"],
+  "sizes": ["string"],
+  "ages": ["string"],
+  "budgets": ["string"],
+  "weather": ["string"],
+  "behavioral": ["string"],
+  "brands": ["string"],
+  "address": "string",
+  "latitude": "float",
+  "longitude": "float"
+}
+```
