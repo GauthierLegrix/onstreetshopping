@@ -169,6 +169,13 @@ export default function MapScreen() {
       );
     }
     
+    // Filter by events
+    if (selectedEvents.length > 0) {
+      filtered = filtered.filter(shop => 
+        (shop as any).events?.some((e: string) => selectedEvents.includes(e))
+      );
+    }
+    
     // Filter by genders
     if (selectedGenders.length > 0) {
       filtered = filtered.filter(shop => 
@@ -190,6 +197,27 @@ export default function MapScreen() {
       );
     }
     
+    // Filter by budgets
+    if (selectedBudgets.length > 0) {
+      filtered = filtered.filter(shop => 
+        (shop as any).budgets?.some((b: string) => selectedBudgets.includes(b))
+      );
+    }
+    
+    // Filter by weather
+    if (selectedWeather.length > 0) {
+      filtered = filtered.filter(shop => 
+        (shop as any).weather?.some((w: string) => selectedWeather.includes(w))
+      );
+    }
+    
+    // Filter by behavioral
+    if (selectedBehavioral.length > 0) {
+      filtered = filtered.filter(shop => 
+        (shop as any).behavioral?.some((b: string) => selectedBehavioral.includes(b))
+      );
+    }
+    
     // Filter by brand
     if (brandSearch.trim()) {
       const searchLower = brandSearch.toLowerCase();
@@ -201,7 +229,10 @@ export default function MapScreen() {
     setFilteredShops(filtered);
     
     // Auto-save search if we have meaningful filters
-    if (selectedCity && (selectedCategories.length > 0 || selectedGenders.length > 0 || selectedSizes.length > 0 || selectedAges.length > 0 || brandSearch.trim())) {
+    const hasFilters = selectedCategories.length > 0 || selectedEvents.length > 0 || selectedGenders.length > 0 || 
+                       selectedSizes.length > 0 || selectedAges.length > 0 || selectedBudgets.length > 0 ||
+                       selectedWeather.length > 0 || selectedBehavioral.length > 0 || brandSearch.trim();
+    if (selectedCity && hasFilters) {
       addSearch({
         city: selectedCity.name,
         cityCoordinates: selectedCity.coordinates,
@@ -212,7 +243,7 @@ export default function MapScreen() {
         brand: brandSearch,
       });
     }
-  }, [shops, selectedCategories, selectedGenders, selectedSizes, selectedAges, brandSearch]);
+  }, [shops, selectedCategories, selectedEvents, selectedGenders, selectedSizes, selectedAges, selectedBudgets, selectedWeather, selectedBehavioral, brandSearch]);
 
   // City search with French API
   const searchCity = useCallback(async (query: string) => {
