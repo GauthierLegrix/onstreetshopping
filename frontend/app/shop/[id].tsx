@@ -189,14 +189,16 @@ export default function ShopDetailScreen() {
             </View>
           </View>
 
-          {shop.opening_hours && (
+          {shop.opening_hours && Object.keys(shop.opening_hours).length > 0 && (
             <View style={styles.contactItem}>
               <View style={styles.contactIcon}>
                 <Ionicons name="time" size={20} color={COLORS.primary} />
               </View>
               <View style={styles.contactContent}>
                 <Text style={styles.contactLabel}>Horaires</Text>
-                <Text style={styles.contactValue}>{shop.opening_hours}</Text>
+                {formatOpeningHours(shop.opening_hours).map((line, index) => (
+                  <Text key={index} style={styles.contactValue}>{line}</Text>
+                ))}
               </View>
             </View>
           )}
