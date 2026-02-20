@@ -115,11 +115,6 @@ export default function ScanScreen() {
       );
     }
   };
-          }
-        }]
-      );
-    }
-  };
 
   if (!permission) {
     return (
