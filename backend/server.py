@@ -188,6 +188,16 @@ def generate_daily_qr_code(shop_id: str) -> str:
     unique_string = f"{shop_id}-{today}-{secrets.token_hex(8)}"
     return hashlib.sha256(unique_string.encode()).hexdigest()[:16].upper()
 
+def serialize_doc(doc):
+    """Remove MongoDB _id from document"""
+    if doc and "_id" in doc:
+        del doc["_id"]
+    return doc
+
+def serialize_docs(docs):
+    """Remove MongoDB _id from list of documents"""
+    return [serialize_doc(doc) for doc in docs]
+
 async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)) -> dict:
     try:
         token = credentials.credentials
