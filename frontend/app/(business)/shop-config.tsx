@@ -18,7 +18,19 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { businessAPI } from '../../lib/api';
 import { COLORS, SHADOWS } from '../../lib/theme';
-import { SHOP_CATEGORIES, CATEGORY_ICONS, GENDERS, SIZES, AGES } from '../../lib/categories';
+import { 
+  SHOP_CATEGORIES, 
+  CATEGORY_ICONS, 
+  GENDERS, 
+  SIZES, 
+  AGES,
+  EVENTS,
+  BUDGETS,
+  WEATHER,
+  BEHAVIORAL,
+  SIZE_GROUPS,
+  CRITERIA_ICONS
+} from '../../lib/categories';
 
 const DAYS = [
   { key: 'monday', label: 'Lundi' },
@@ -57,9 +69,13 @@ export default function ShopConfigScreen() {
   const [latitude, setLatitude] = useState(48.8566);
   const [longitude, setLongitude] = useState(2.3522);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedEvents, setSelectedEvents] = useState<string[]>([]);
   const [selectedGenders, setSelectedGenders] = useState<string[]>([]);
   const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
   const [selectedAges, setSelectedAges] = useState<string[]>([]);
+  const [selectedBudgets, setSelectedBudgets] = useState<string[]>([]);
+  const [selectedWeather, setSelectedWeather] = useState<string[]>([]);
+  const [selectedBehavioral, setSelectedBehavioral] = useState<string[]>([]);
   const [brands, setBrands] = useState('');
   const [promos, setPromos] = useState('');
   const [phone, setPhone] = useState('');
@@ -90,7 +106,7 @@ export default function ShopConfigScreen() {
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
 
   // Multi-select picker
-  const [showMultiPicker, setShowMultiPicker] = useState<'gender' | 'size' | 'age' | null>(null);
+  const [showMultiPicker, setShowMultiPicker] = useState<'event' | 'gender' | 'size' | 'age' | 'budget' | 'weather' | 'behavioral' | null>(null);
 
   useEffect(() => {
     const fetchShop = async () => {
