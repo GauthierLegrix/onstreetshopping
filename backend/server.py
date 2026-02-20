@@ -1167,7 +1167,7 @@ AVAILABLE_SIZES = [
 async def analyze_voice_search(file: UploadFile = File(...)):
     """Analyze voice input to extract search criteria"""
     try:
-        from emergentintegrations.llm.openai import OpenAISpeechToText, chat
+        from emergentintegrations.llm.openai import OpenAISpeechToText, LlmChat, UserMessage
         
         if not EMERGENT_LLM_KEY:
             raise HTTPException(status_code=500, detail="API key not configured")
@@ -1192,7 +1192,7 @@ async def analyze_voice_search(file: UploadFile = File(...)):
             transcribed_text = transcription.text
             logger.info(f"Transcribed text: {transcribed_text}")
             
-            # Analyze with GPT to extract criteria
+            # Analyze with GPT to extract criteria using LlmChat
             analysis_prompt = f"""Tu es un assistant qui analyse une requête vocale pour une application de shopping en France.
 L'utilisateur a dit: "{transcribed_text}"
 
@@ -1212,11 +1212,10 @@ Réponds UNIQUEMENT avec le JSON, sans texte supplémentaire.
 Exemple: {{"city": "Lyon", "categories": ["Chaussures"], "events": ["Mariage"], "genders": ["Femme"], "sizes": ["38"], "ages": ["25 – 34 ans"], "budgets": ["50 – 100 €"], "weather": [], "behavioral": ["Touriste"], "brand": "Nike"}}
 """
             
-            analysis_response = await chat(
-                api_key=EMERGENT_LLM_KEY,
-                prompt=analysis_prompt,
-                model="gpt-4o-mini"
-            )
+            # Use LlmChat for chat completion
+            llm_chat = LlmChat(api_key=EMERGENT_LLM_KEY, model="gpt-4o-mini")
+            response = await llm_chat.chat(messages=[UserMessage(content=analysis_prompt)])
+            analysis_response = response.content
             
             # Parse the JSON response
             try:
