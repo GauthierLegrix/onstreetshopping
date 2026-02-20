@@ -694,7 +694,41 @@ async def generate_qr_code(current_user: dict = Depends(get_current_user)):
         "date": today,
         "remaining_visitors": shop.get("remaining_visitors", 0),
         "today_visitors": shop.get("today_visitors", 0),
-        "daily_visitor_limit": shop.get("daily_visitor_limit", 0)
+        "daily_visitor_limit": shop.get("daily_visitor_limit", 0),
+        "type": "visit"
+    }
+
+@api_router.post("/business/generate-purchase-qr")
+async def generate_purchase_qr(current_user: dict = Depends(get_current_user)):
+    """Generate a new purchase QR code (for when customer makes a purchase)"""
+    if current_user.get("user_type") != "business":
+        raise HTTPException(status_code=403, detail="Accès réservé aux commerces")
+    
+    shop = await db.shops.find_one({"owner_id": current_user["id"]})
+    if not shop:
+        raise HTTPException(status_code=404, detail="Commerce non trouvé")
+    
+    if shop.get("remaining_visitors", 0) <= 0:
+        raise HTTPException(status_code=400, detail="Vous n'avez plus de visiteurs disponibles. Achetez un forfait.")
+    
+    today = datetime.utcnow().strftime("%Y-%m-%d")
+    
+    # Generate purchase QR code (different prefix to distinguish from visit QR)
+    purchase_qr = "ACH-" + generate_daily_qr_code(shop["id"] + "-purchase")
+    
+    await db.shops.update_one(
+        {"id": shop["id"]},
+        {"$set": {
+            "purchase_qr_code": purchase_qr,
+            "purchase_qr_date": today
+        }}
+    )
+    
+    return {
+        "qr_code": purchase_qr,
+        "date": today,
+        "remaining_visitors": shop.get("remaining_visitors", 0),
+        "type": "purchase"
     }
 
 @api_router.get("/business/packages")
