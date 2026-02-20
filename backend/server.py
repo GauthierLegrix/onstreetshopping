@@ -294,9 +294,14 @@ class Shop(BaseModel):
     name: str
     description: str = ""
     categories: List[str] = []
-    genders: List[str] = []  # Homme, Femme, Mixte, Enfant, Bébé
-    sizes: List[str] = []  # XS, S, M, L, XL, XXL, etc.
-    ages: List[str] = []  # Bébé, Enfant, Ado, Adulte, Senior
+    # New enriched criteria
+    events: List[str] = []  # Mariage, Anniversaire, Noël, etc.
+    genders: List[str] = []  # Femme, Homme, Non genré, Mixte
+    sizes: List[str] = []  # XXS to 3XL+, numeric sizes, waist sizes, bra sizes
+    ages: List[str] = []  # 0-12 mois to 65+ ans
+    budgets: List[str] = []  # < 20 € to > 1 000 €
+    weather: List[str] = []  # Pluie, Froid, Canicule, etc.
+    behavioral: List[str] = []  # Touriste, Habitué, Pressé, etc.
     brands: List[str] = []  # Marques vendues
     promos: List[str] = []
     address: str = ""
@@ -312,6 +317,8 @@ class Shop(BaseModel):
     is_configured: bool = False
     daily_qr_code: Optional[str] = None
     daily_qr_date: Optional[str] = None
+    purchase_qr_code: Optional[str] = None
+    purchase_qr_date: Optional[str] = None
     expected_visitors: int = 0
     remaining_visitors: int = 0
     today_visitors: int = 0  # Counter for today's visitors
@@ -322,9 +329,13 @@ class ShopUpdate(BaseModel):
     name: Optional[str] = None
     description: Optional[str] = None
     categories: Optional[List[str]] = None
+    events: Optional[List[str]] = None
     genders: Optional[List[str]] = None
     sizes: Optional[List[str]] = None
     ages: Optional[List[str]] = None
+    budgets: Optional[List[str]] = None
+    weather: Optional[List[str]] = None
+    behavioral: Optional[List[str]] = None
     brands: Optional[List[str]] = None
     promos: Optional[List[str]] = None
     address: Optional[str] = None
