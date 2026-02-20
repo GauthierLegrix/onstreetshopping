@@ -1270,6 +1270,50 @@ async def validate_visit(request: ValidateVisitRequest, current_user: dict = Dep
         "new_balance": new_balance
     }
 
+
+class EstimateRewardRequest(BaseModel):
+    shop_id: str
+    user_criteria: Dict
+
+
+@api_router.post("/visits/estimate")
+async def estimate_visit_reward(request: EstimateRewardRequest, current_user: dict = Depends(get_current_user)):
+    """
+    Estimate the reward a visitor would receive for visiting a shop
+    based on their current criteria.
+    """
+    shop = await db.shops.find_one({"id": request.shop_id})
+    if not shop:
+        raise HTTPException(status_code=404, detail="Commerce non trouvé")
+    
+    # Calculate visitor score
+    score_result = calculate_visitor_score(request.user_criteria, shop)
+    
+    # Calculate price
+    price_result = calculate_visit_price(score_result["score"], shop.get("categories", []))
+    
+    return {
+        "shop_name": shop["name"],
+        "score": score_result["score"],
+        "max_score": 100,
+        "score_breakdown": score_result["breakdown"],
+        "coefficient": price_result["coefficient"],
+        "merchant_price": price_result["merchant_price"],
+        "visitor_reward": price_result["visitor_reward"],
+        "reward_percentage": price_result["reward_percentage"]
+    }
+
+
+@api_router.get("/pricing/coefficients")
+async def get_pricing_coefficients():
+    """Get all commerce type coefficients for display"""
+    return {
+        "coefficients": COMMERCE_COEFFICIENTS,
+        "scoring_criteria": SCORING_CRITERIA,
+        "visitor_percentage": VISITOR_REWARD_PERCENTAGE * 100
+    }
+
+
 @api_router.get("/visits/history", response_model=List[Visit])
 async def get_visit_history(current_user: dict = Depends(get_current_user)):
     visits = await db.visits.find({"user_id": current_user["id"]}).sort("validated_at", -1).to_list(1000)
