@@ -21,11 +21,12 @@ api.interceptors.request.use((config) => {
 
 // Auth APIs
 export const authAPI = {
-  register: async (phone: string, firstName: string, password: string) => {
+  register: async (phone: string, firstName: string, password: string, userType: string = 'individual') => {
     const response = await api.post('/auth/register', {
       phone,
       first_name: firstName,
       password,
+      user_type: userType,
     });
     return response.data;
   },
@@ -76,6 +77,47 @@ export const walletAPI = {
 
   getTransactions: async () => {
     const response = await api.get('/wallet/transactions');
+    return response.data;
+  },
+};
+
+// Business APIs
+export const businessAPI = {
+  getMyShop: async () => {
+    const response = await api.get('/business/my-shop');
+    return response.data;
+  },
+
+  updateMyShop: async (data: any) => {
+    const response = await api.put('/business/my-shop', data);
+    return response.data;
+  },
+
+  generateQR: async () => {
+    const response = await api.post('/business/generate-qr');
+    return response.data;
+  },
+
+  getPackages: async () => {
+    const response = await api.get('/business/packages');
+    return response.data;
+  },
+
+  getStats: async () => {
+    const response = await api.get('/business/stats');
+    return response.data;
+  },
+
+  createCheckout: async (packageId: string, originUrl: string) => {
+    const response = await api.post('/business/checkout', {
+      package_id: packageId,
+      origin_url: originUrl,
+    });
+    return response.data;
+  },
+
+  getPaymentStatus: async (sessionId: string) => {
+    const response = await api.get(`/business/payment-status/${sessionId}`);
     return response.data;
   },
 };

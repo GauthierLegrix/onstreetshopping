@@ -7,6 +7,7 @@ interface User {
   id: string;
   phone: string;
   first_name: string;
+  user_type: string;
   wallet_balance: number;
   created_at: string;
 }
@@ -20,6 +21,7 @@ interface AuthState {
   logout: () => Promise<void>;
   loadAuth: () => Promise<void>;
   updateWalletBalance: (newBalance: number) => void;
+  updateUser: (user: User) => void;
 }
 
 // Storage helper for cross-platform support
@@ -88,5 +90,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ user: updatedUser });
       storage.setItem('user', JSON.stringify(updatedUser));
     }
+  },
+
+  updateUser: (user: User) => {
+    set({ user });
+    storage.setItem('user', JSON.stringify(user));
   }
 }));
