@@ -12,8 +12,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { visitAPI, authAPI } from '../../src/services/api';
-import { useAuthStore } from '../../src/store/authStore';
+import { visitAPI, authAPI } from '@/src/services/api';
+import { useAuthStore } from '@/src/store/authStore';
 
 const { width, height } = Dimensions.get('window');
 
