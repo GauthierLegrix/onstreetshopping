@@ -724,6 +724,7 @@ export default function ShopConfigScreen() {
                    showMultiPicker === 'event' ? 'Sélectionner les événements' :
                    showMultiPicker === 'budget' ? 'Sélectionner les budgets' :
                    showMultiPicker === 'weather' ? 'Sélectionner les conditions météo' :
+                   showMultiPicker === 'distance' ? 'Sélectionner la distance' :
                    'Sélectionner le comportement client'}
                 </Text>
                 <TouchableOpacity onPress={() => setShowMultiPicker(null)}>
@@ -738,6 +739,7 @@ export default function ShopConfigScreen() {
                     showMultiPicker === 'event' ? EVENTS :
                     showMultiPicker === 'budget' ? BUDGETS :
                     showMultiPicker === 'weather' ? WEATHER :
+                    showMultiPicker === 'distance' ? DISTANCES :
                     BEHAVIORAL).map((option) => {
                     const isSelected = showMultiPicker === 'gender' ? selectedGenders.includes(option) :
                                        showMultiPicker === 'size' ? selectedSizes.includes(option) :
@@ -745,6 +747,7 @@ export default function ShopConfigScreen() {
                                        showMultiPicker === 'event' ? selectedEvents.includes(option) :
                                        showMultiPicker === 'budget' ? selectedBudgets.includes(option) :
                                        showMultiPicker === 'weather' ? selectedWeather.includes(option) :
+                                       showMultiPicker === 'distance' ? selectedDistances.includes(option) :
                                        selectedBehavioral.includes(option);
                     const onToggle = showMultiPicker === 'gender' ? () => toggleGender(option) :
                                      showMultiPicker === 'size' ? () => toggleSize(option) :
@@ -752,6 +755,7 @@ export default function ShopConfigScreen() {
                                      showMultiPicker === 'event' ? () => toggleEvent(option) :
                                      showMultiPicker === 'budget' ? () => toggleBudget(option) :
                                      showMultiPicker === 'weather' ? () => toggleWeather(option) :
+                                     showMultiPicker === 'distance' ? () => toggleDistance(option) :
                                      () => toggleBehavioral(option);
                     return (
                       <TouchableOpacity
