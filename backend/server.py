@@ -49,16 +49,16 @@ logger = logging.getLogger(__name__)
 
 # ==================== VISITOR PACKAGES ====================
 VISITOR_PACKAGES = {
-    "100": {"visitors": 100, "price": 15.00},
-    "200": {"visitors": 200, "price": 30.00},
-    "300": {"visitors": 300, "price": 45.00},
-    "400": {"visitors": 400, "price": 60.00},
-    "500": {"visitors": 500, "price": 75.00},
-    "600": {"visitors": 600, "price": 90.00},
-    "700": {"visitors": 700, "price": 105.00},
-    "800": {"visitors": 800, "price": 120.00},
-    "900": {"visitors": 900, "price": 135.00},
-    "1000": {"visitors": 1000, "price": 150.00},
+    "100": {"visitors": 100, "price": 10.00},
+    "200": {"visitors": 200, "price": 20.00},
+    "300": {"visitors": 300, "price": 30.00},
+    "400": {"visitors": 400, "price": 40.00},
+    "500": {"visitors": 500, "price": 50.00},
+    "600": {"visitors": 600, "price": 60.00},
+    "700": {"visitors": 700, "price": 70.00},
+    "800": {"visitors": 800, "price": 80.00},
+    "900": {"visitors": 900, "price": 90.00},
+    "1000": {"visitors": 1000, "price": 100.00},
 }
 
 # ==================== MODELS ====================
