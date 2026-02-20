@@ -61,6 +61,150 @@ VISITOR_PACKAGES = {
     "1000": {"visitors": 1000, "price": 100.00},
 }
 
+# ==================== CATEGORY PRICING ====================
+# Lambda = basic visit, 1_critere = 1 criterion match, 3_criteres = 3+ criteria match, Achat = purchase
+CATEGORY_PRICING = {
+    "Prêt-à-porter femme": {"lambda": 0.1, "one_criterion": 0.3, "three_criteria": 0.5, "purchase": 1.0},
+    "Prêt-à-porter homme": {"lambda": 0.1, "one_criterion": 0.3, "three_criteria": 0.5, "purchase": 1.0},
+    "Prêt-à-porter enfant": {"lambda": 0.1, "one_criterion": 0.3, "three_criteria": 0.5, "purchase": 1.0},
+    "Chaussures": {"lambda": 0.12, "one_criterion": 0.35, "three_criteria": 0.6, "purchase": 1.2},
+    "Maroquinerie": {"lambda": 0.15, "one_criterion": 0.4, "three_criteria": 0.7, "purchase": 1.5},
+    "Bijouterie / Joaillerie": {"lambda": 0.25, "one_criterion": 0.7, "three_criteria": 1.2, "purchase": 3.0},
+    "Horlogerie": {"lambda": 0.25, "one_criterion": 0.7, "three_criteria": 1.2, "purchase": 3.0},
+    "Accessoires de mode": {"lambda": 0.1, "one_criterion": 0.3, "three_criteria": 0.5, "purchase": 1.0},
+    "Lingerie": {"lambda": 0.12, "one_criterion": 0.35, "three_criteria": 0.6, "purchase": 1.2},
+    "Friperie / Seconde main": {"lambda": 0.08, "one_criterion": 0.2, "three_criteria": 0.35, "purchase": 0.7},
+    "Restaurant traditionnel": {"lambda": 0.12, "one_criterion": 0.3, "three_criteria": 0.5, "purchase": 1.0},
+    "Restaurant gastronomique": {"lambda": 0.2, "one_criterion": 0.6, "three_criteria": 1.0, "purchase": 2.5},
+    "Brasserie": {"lambda": 0.12, "one_criterion": 0.3, "three_criteria": 0.5, "purchase": 1.0},
+    "Fast-food": {"lambda": 0.08, "one_criterion": 0.2, "three_criteria": 0.35, "purchase": 0.7},
+    "Street food": {"lambda": 0.08, "one_criterion": 0.2, "three_criteria": 0.35, "purchase": 0.7},
+    "Pizzeria": {"lambda": 0.1, "one_criterion": 0.25, "three_criteria": 0.45, "purchase": 0.9},
+    "Restaurant asiatique": {"lambda": 0.1, "one_criterion": 0.25, "three_criteria": 0.45, "purchase": 0.9},
+    "Restaurant italien": {"lambda": 0.12, "one_criterion": 0.3, "three_criteria": 0.5, "purchase": 1.0},
+    "Restaurant végétarien / vegan": {"lambda": 0.12, "one_criterion": 0.3, "three_criteria": 0.5, "purchase": 1.0},
+    "Boulangerie": {"lambda": 0.05, "one_criterion": 0.15, "three_criteria": 0.25, "purchase": 0.5},
+    "Pâtisserie": {"lambda": 0.08, "one_criterion": 0.2, "three_criteria": 0.35, "purchase": 0.7},
+    "Chocolaterie": {"lambda": 0.1, "one_criterion": 0.25, "three_criteria": 0.45, "purchase": 0.9},
+    "Fromagerie": {"lambda": 0.08, "one_criterion": 0.2, "three_criteria": 0.35, "purchase": 0.7},
+    "Boucherie / Charcuterie": {"lambda": 0.08, "one_criterion": 0.2, "three_criteria": 0.35, "purchase": 0.7},
+    "Poissonnerie": {"lambda": 0.08, "one_criterion": 0.2, "three_criteria": 0.35, "purchase": 0.7},
+    "Primeur": {"lambda": 0.05, "one_criterion": 0.15, "three_criteria": 0.25, "purchase": 0.5},
+    "Épicerie fine": {"lambda": 0.12, "one_criterion": 0.3, "three_criteria": 0.5, "purchase": 1.0},
+    "Supérette": {"lambda": 0.05, "one_criterion": 0.15, "three_criteria": 0.25, "purchase": 0.5},
+    "Caviste": {"lambda": 0.12, "one_criterion": 0.3, "three_criteria": 0.5, "purchase": 1.2},
+    "Salon de thé": {"lambda": 0.08, "one_criterion": 0.2, "three_criteria": 0.35, "purchase": 0.7},
+    "Café / Bar": {"lambda": 0.08, "one_criterion": 0.2, "three_criteria": 0.35, "purchase": 0.7},
+    "Coiffeur": {"lambda": 0.12, "one_criterion": 0.3, "three_criteria": 0.5, "purchase": 1.5},
+    "Barbier": {"lambda": 0.1, "one_criterion": 0.25, "three_criteria": 0.45, "purchase": 1.2},
+    "Institut de beauté": {"lambda": 0.15, "one_criterion": 0.4, "three_criteria": 0.7, "purchase": 2.0},
+    "Onglerie": {"lambda": 0.1, "one_criterion": 0.25, "three_criteria": 0.45, "purchase": 1.2},
+    "Spa": {"lambda": 0.2, "one_criterion": 0.6, "three_criteria": 1.0, "purchase": 3.0},
+    "Parfumerie": {"lambda": 0.12, "one_criterion": 0.35, "three_criteria": 0.6, "purchase": 1.5},
+    "Boutique cosmétique": {"lambda": 0.12, "one_criterion": 0.35, "three_criteria": 0.6, "purchase": 1.2},
+    "Centre de massage": {"lambda": 0.15, "one_criterion": 0.4, "three_criteria": 0.7, "purchase": 2.0},
+    "Esthétique médicale": {"lambda": 0.25, "one_criterion": 0.7, "three_criteria": 1.2, "purchase": 4.0},
+    "Magasin de décoration": {"lambda": 0.12, "one_criterion": 0.35, "three_criteria": 0.6, "purchase": 1.2},
+    "Mobilier": {"lambda": 0.2, "one_criterion": 0.6, "three_criteria": 1.0, "purchase": 3.0},
+    "Literie": {"lambda": 0.2, "one_criterion": 0.6, "three_criteria": 1.0, "purchase": 3.0},
+    "Arts de la table": {"lambda": 0.12, "one_criterion": 0.35, "three_criteria": 0.6, "purchase": 1.2},
+    "Fleuriste": {"lambda": 0.08, "one_criterion": 0.2, "three_criteria": 0.35, "purchase": 0.7},
+    "Jardinerie urbaine": {"lambda": 0.1, "one_criterion": 0.25, "three_criteria": 0.45, "purchase": 1.0},
+    "Antiquaire": {"lambda": 0.2, "one_criterion": 0.6, "three_criteria": 1.0, "purchase": 3.0},
+    "Brocante": {"lambda": 0.12, "one_criterion": 0.3, "three_criteria": 0.5, "purchase": 1.2},
+    "Téléphonie mobile": {"lambda": 0.15, "one_criterion": 0.4, "three_criteria": 0.7, "purchase": 2.0},
+    "Informatique": {"lambda": 0.15, "one_criterion": 0.4, "three_criteria": 0.7, "purchase": 2.5},
+    "Électronique": {"lambda": 0.15, "one_criterion": 0.4, "three_criteria": 0.7, "purchase": 2.0},
+    "Réparation smartphones": {"lambda": 0.12, "one_criterion": 0.3, "three_criteria": 0.5, "purchase": 1.5},
+    "Jeux vidéo": {"lambda": 0.12, "one_criterion": 0.3, "three_criteria": 0.5, "purchase": 1.2},
+    "Photographie": {"lambda": 0.15, "one_criterion": 0.4, "three_criteria": 0.7, "purchase": 2.0},
+    "Librairie": {"lambda": 0.08, "one_criterion": 0.2, "three_criteria": 0.35, "purchase": 0.7},
+    "Papeterie": {"lambda": 0.05, "one_criterion": 0.15, "three_criteria": 0.25, "purchase": 0.5},
+    "Presse / Tabac": {"lambda": 0.05, "one_criterion": 0.15, "three_criteria": 0.25, "purchase": 0.5},
+    "Disquaire": {"lambda": 0.08, "one_criterion": 0.2, "three_criteria": 0.35, "purchase": 0.7},
+    "Magasin de jouets": {"lambda": 0.1, "one_criterion": 0.25, "three_criteria": 0.45, "purchase": 1.0},
+    "Articles de sport": {"lambda": 0.12, "one_criterion": 0.35, "three_criteria": 0.6, "purchase": 1.5},
+    "Galerie d'art": {"lambda": 0.25, "one_criterion": 0.7, "three_criteria": 1.2, "purchase": 4.0},
+    "Magasin d'instruments de musique": {"lambda": 0.15, "one_criterion": 0.4, "three_criteria": 0.7, "purchase": 2.5},
+    "Banque": {"lambda": 0.2, "one_criterion": 0.6, "three_criteria": 1.0, "purchase": 5.0},
+    "Assurance": {"lambda": 0.2, "one_criterion": 0.6, "three_criteria": 1.0, "purchase": 5.0},
+    "Agence immobilière": {"lambda": 0.25, "one_criterion": 0.7, "three_criteria": 1.2, "purchase": 8.0},
+    "Agence de voyage": {"lambda": 0.2, "one_criterion": 0.6, "three_criteria": 1.0, "purchase": 4.0},
+    "Bureau de poste": {"lambda": 0.05, "one_criterion": 0.15, "three_criteria": 0.25, "purchase": 0.5},
+    "Pressing": {"lambda": 0.08, "one_criterion": 0.2, "three_criteria": 0.35, "purchase": 0.7},
+    "Cordonnier": {"lambda": 0.08, "one_criterion": 0.2, "three_criteria": 0.35, "purchase": 0.7},
+    "Retoucherie": {"lambda": 0.08, "one_criterion": 0.2, "three_criteria": 0.35, "purchase": 0.7},
+    "Reproduction de clés": {"lambda": 0.08, "one_criterion": 0.2, "three_criteria": 0.35, "purchase": 0.7},
+    "Opticien": {"lambda": 0.15, "one_criterion": 0.4, "three_criteria": 0.7, "purchase": 2.5},
+    "Pharmacie": {"lambda": 0.08, "one_criterion": 0.2, "three_criteria": 0.35, "purchase": 1.0},
+    "Cabinet médical": {"lambda": 0.2, "one_criterion": 0.6, "three_criteria": 1.0, "purchase": 6.0},
+    "Cabinet dentaire": {"lambda": 0.2, "one_criterion": 0.6, "three_criteria": 1.0, "purchase": 8.0},
+    "Auto-école": {"lambda": 0.15, "one_criterion": 0.4, "three_criteria": 0.7, "purchase": 4.0},
+    "Location de vélos": {"lambda": 0.1, "one_criterion": 0.25, "three_criteria": 0.45, "purchase": 1.5},
+    "Location de voitures": {"lambda": 0.2, "one_criterion": 0.6, "three_criteria": 1.0, "purchase": 5.0},
+    "Vente / réparation de vélos": {"lambda": 0.12, "one_criterion": 0.35, "three_criteria": 0.6, "purchase": 1.5},
+    "Parking": {"lambda": 0.05, "one_criterion": 0.15, "three_criteria": 0.25, "purchase": 0.5},
+    "Animalerie": {"lambda": 0.1, "one_criterion": 0.25, "three_criteria": 0.45, "purchase": 1.2},
+    "Toilettage pour animaux": {"lambda": 0.12, "one_criterion": 0.35, "three_criteria": 0.6, "purchase": 1.5},
+}
+
+DEFAULT_PRICING = {"lambda": 0.1, "one_criterion": 0.3, "three_criteria": 0.5, "purchase": 1.0}
+
+def get_pricing_for_category(category: str) -> dict:
+    """Get pricing for a category"""
+    return CATEGORY_PRICING.get(category, DEFAULT_PRICING)
+
+def count_matching_criteria(user_criteria: dict, shop_criteria: dict) -> int:
+    """Count how many criteria match between user and shop"""
+    match_count = 0
+    
+    # Check categories
+    user_cats = user_criteria.get("categories", [])
+    shop_cats = shop_criteria.get("categories", [])
+    if any(c in shop_cats for c in user_cats):
+        match_count += 1
+    
+    # Check genders
+    user_genders = user_criteria.get("genders", [])
+    shop_genders = shop_criteria.get("genders", [])
+    if any(g in shop_genders for g in user_genders):
+        match_count += 1
+    
+    # Check sizes
+    user_sizes = user_criteria.get("sizes", [])
+    shop_sizes = shop_criteria.get("sizes", [])
+    if any(s in shop_sizes for s in user_sizes):
+        match_count += 1
+    
+    # Check ages
+    user_ages = user_criteria.get("ages", [])
+    shop_ages = shop_criteria.get("ages", [])
+    if any(a in shop_ages for a in user_ages):
+        match_count += 1
+    
+    # Check brands (case-insensitive partial match)
+    user_brands = [b.lower() for b in user_criteria.get("brands", [])]
+    shop_brands = [b.lower() for b in shop_criteria.get("brands", [])]
+    if any(any(ub in sb or sb in ub for sb in shop_brands) for ub in user_brands):
+        match_count += 1
+    
+    return match_count
+
+def calculate_reward(category: str, criteria_match_count: int, is_purchase: bool) -> float:
+    """Calculate reward based on category and criteria match"""
+    pricing = get_pricing_for_category(category)
+    
+    if is_purchase:
+        return pricing["purchase"]
+    
+    if criteria_match_count >= 3:
+        return pricing["three_criteria"]
+    
+    if criteria_match_count >= 1:
+        return pricing["one_criterion"]
+    
+    return pricing["lambda"]
+
 # ==================== MODELS ====================
 
 class OpeningHours(BaseModel):
