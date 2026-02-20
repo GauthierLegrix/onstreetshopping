@@ -109,6 +109,10 @@ class Shop(BaseModel):
     name: str
     description: str = ""
     categories: List[str] = []
+    genders: List[str] = []  # Homme, Femme, Mixte, Enfant, Bébé
+    sizes: List[str] = []  # XS, S, M, L, XL, XXL, etc.
+    ages: List[str] = []  # Bébé, Enfant, Ado, Adulte, Senior
+    brands: List[str] = []  # Marques vendues
     promos: List[str] = []
     address: str = ""
     latitude: float = 48.8566
