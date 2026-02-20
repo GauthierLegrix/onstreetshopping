@@ -110,7 +110,7 @@ export default function PackagesScreen() {
 
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
         <Text style={styles.subtitle}>
-          Choisissez le nombre de visiteurs que vous souhaitez recevoir. Chaque visiteur qui scanne votre QR code vous coûte 0,15€.
+          Choisissez le nombre de visiteurs que vous souhaitez recevoir. Chaque visiteur qui scanne votre QR code vous coûte 0,10€.
         </Text>
 
         <View style={styles.packagesGrid}>
