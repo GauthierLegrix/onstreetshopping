@@ -102,16 +102,18 @@ export default function MapScreen() {
   const [voiceTranscription, setVoiceTranscription] = useState('');
   const [extractedCriteria, setExtractedCriteria] = useState<ExtractedCriteria | null>(null);
   
-  // Filter state
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  const [selectedEvents, setSelectedEvents] = useState<string[]>([]);
-  const [selectedGenders, setSelectedGenders] = useState<string[]>([]);
-  const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
-  const [selectedAges, setSelectedAges] = useState<string[]>([]);
-  const [selectedBudgets, setSelectedBudgets] = useState<string[]>([]);
-  const [selectedWeather, setSelectedWeather] = useState<string[]>([]);
-  const [selectedBehavioral, setSelectedBehavioral] = useState<string[]>([]);
-  const [brandSearch, setBrandSearch] = useState('');
+  // Filter state - ordered as requested
+  const [productSearch, setProductSearch] = useState('');  // Produit (champ libre)
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);  // Catégorie
+  const [selectedBudgets, setSelectedBudgets] = useState<string[]>([]);  // Budget
+  const [selectedEvents, setSelectedEvents] = useState<string[]>([]);  // Événement
+  const [brandSearch, setBrandSearch] = useState('');  // Marque (champ libre)
+  const [selectedSizes, setSelectedSizes] = useState<string[]>([]);  // Taille
+  const [selectedDistances, setSelectedDistances] = useState<string[]>([]);  // Distance
+  const [selectedBehavioral, setSelectedBehavioral] = useState<string[]>([]);  // Comportement
+  const [selectedWeather, setSelectedWeather] = useState<string[]>([]);  // Météo
+  const [selectedAges, setSelectedAges] = useState<string[]>([]);  // Âge
+  const [selectedGenders, setSelectedGenders] = useState<string[]>([]);  // Genre
   const [showFilters, setShowFilters] = useState(false);
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
   const [expandedFilter, setExpandedFilter] = useState<string | null>(null);
