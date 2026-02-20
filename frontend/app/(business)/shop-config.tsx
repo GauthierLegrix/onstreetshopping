@@ -109,7 +109,7 @@ export default function ShopConfigScreen() {
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
 
   // Multi-select picker
-  const [showMultiPicker, setShowMultiPicker] = useState<'event' | 'gender' | 'size' | 'age' | 'budget' | 'weather' | 'behavioral' | null>(null);
+  const [showMultiPicker, setShowMultiPicker] = useState<'event' | 'gender' | 'size' | 'age' | 'budget' | 'weather' | 'behavioral' | 'distance' | null>(null);
 
   useEffect(() => {
     const fetchShop = async () => {
