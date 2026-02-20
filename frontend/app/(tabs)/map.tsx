@@ -8,7 +8,7 @@ import {
   TextInput,
   Dimensions,
   Modal,
-  FlatList,
+  ScrollView,
   KeyboardAvoidingView,
   Platform,
   Keyboard,
@@ -21,12 +21,17 @@ import * as Location from 'expo-location';
 import { shopAPI, walletAPI } from '../../lib/api';
 import { useAuthStore } from '../../lib/authStore';
 import { COLORS, SHADOWS } from '../../lib/theme';
+import { SHOP_CATEGORIES, CATEGORY_ICONS, GENDERS, SIZES, AGES } from '../../lib/categories';
 
 interface Shop {
   id: string;
   name: string;
   description: string;
   categories: string[];
+  genders?: string[];
+  sizes?: string[];
+  ages?: string[];
+  brands?: string[];
   address: string;
   latitude: number;
   longitude: number;
@@ -38,11 +43,6 @@ interface CitySuggestion {
   postcode: string;
   coordinates: [number, number];
 }
-
-const CATEGORIES = ['Tous', 'Restaurant', 'Mode', 'Beauté', 'Alimentation', 'Services', 'Loisirs'];
-const GENDERS = ['Tous', 'Homme', 'Femme', 'Mixte', 'Enfant'];
-const SIZES = ['Toutes', 'XS', 'S', 'M', 'L', 'XL', 'XXL'];
-const AGES = ['Tous', 'Bébé', 'Enfant', 'Ado', 'Adulte', 'Senior'];
 
 const { width, height } = Dimensions.get('window');
 
@@ -67,10 +67,12 @@ export default function MapScreen() {
   
   // Filter state
   const [showFilters, setShowFilters] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState('Tous');
-  const [selectedGender, setSelectedGender] = useState('Tous');
-  const [selectedSize, setSelectedSize] = useState('Toutes');
-  const [selectedAge, setSelectedAge] = useState('Tous');
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedGenders, setSelectedGenders] = useState<string[]>([]);
+  const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
+  const [selectedAges, setSelectedAges] = useState<string[]>([]);
+  const [brandSearch, setBrandSearch] = useState('');
+  const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
 
   // Fetch user location
   const getUserLocation = async () => {
@@ -115,14 +117,44 @@ export default function MapScreen() {
   useEffect(() => {
     let filtered = [...shops];
     
-    if (selectedCategory !== 'Tous') {
+    // Filter by categories
+    if (selectedCategories.length > 0) {
       filtered = filtered.filter(shop => 
-        shop.categories?.some(cat => cat.toLowerCase().includes(selectedCategory.toLowerCase()))
+        shop.categories?.some(cat => selectedCategories.includes(cat))
+      );
+    }
+    
+    // Filter by genders
+    if (selectedGenders.length > 0) {
+      filtered = filtered.filter(shop => 
+        shop.genders?.some(g => selectedGenders.includes(g))
+      );
+    }
+    
+    // Filter by sizes
+    if (selectedSizes.length > 0) {
+      filtered = filtered.filter(shop => 
+        shop.sizes?.some(s => selectedSizes.includes(s))
+      );
+    }
+    
+    // Filter by ages
+    if (selectedAges.length > 0) {
+      filtered = filtered.filter(shop => 
+        shop.ages?.some(a => selectedAges.includes(a))
+      );
+    }
+    
+    // Filter by brand
+    if (brandSearch.trim()) {
+      const searchLower = brandSearch.toLowerCase();
+      filtered = filtered.filter(shop => 
+        shop.brands?.some(b => b.toLowerCase().includes(searchLower))
       );
     }
     
     setFilteredShops(filtered);
-  }, [shops, selectedCategory, selectedGender, selectedSize, selectedAge]);
+  }, [shops, selectedCategories, selectedGenders, selectedSizes, selectedAges, brandSearch]);
 
   // City search with French API
   const searchCity = useCallback(async (query: string) => {
@@ -181,6 +213,38 @@ export default function MapScreen() {
         true;
       `);
     }
+  };
+
+  const toggleCategory = (cat: string) => {
+    setSelectedCategories(prev => 
+      prev.includes(cat) ? prev.filter(c => c !== cat) : [...prev, cat]
+    );
+  };
+
+  const toggleGender = (g: string) => {
+    setSelectedGenders(prev => 
+      prev.includes(g) ? prev.filter(x => x !== g) : [...prev, g]
+    );
+  };
+
+  const toggleSize = (s: string) => {
+    setSelectedSizes(prev => 
+      prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s]
+    );
+  };
+
+  const toggleAge = (a: string) => {
+    setSelectedAges(prev => 
+      prev.includes(a) ? prev.filter(x => x !== a) : [...prev, a]
+    );
+  };
+
+  const clearFilters = () => {
+    setSelectedCategories([]);
+    setSelectedGenders([]);
+    setSelectedSizes([]);
+    setSelectedAges([]);
+    setBrandSearch('');
   };
 
   // Generate map HTML
@@ -292,12 +356,7 @@ export default function MapScreen() {
     router.push(`/shop/${shopId}`);
   };
 
-  const activeFiltersCount = [
-    selectedCategory !== 'Tous',
-    selectedGender !== 'Tous',
-    selectedSize !== 'Toutes',
-    selectedAge !== 'Tous'
-  ].filter(Boolean).length;
+  const activeFiltersCount = selectedCategories.length + selectedGenders.length + selectedSizes.length + selectedAges.length + (brandSearch.trim() ? 1 : 0);
 
   if (isLoading) {
     return (
@@ -420,37 +479,104 @@ export default function MapScreen() {
                 </TouchableOpacity>
               </View>
 
-              <FlatList
-                data={[
-                  { title: 'Catégorie', options: CATEGORIES, selected: selectedCategory, setSelected: setSelectedCategory },
-                  { title: 'Genre', options: GENDERS, selected: selectedGender, setSelected: setSelectedGender },
-                  { title: 'Taille', options: SIZES, selected: selectedSize, setSelected: setSelectedSize },
-                  { title: 'Âge', options: AGES, selected: selectedAge, setSelected: setSelectedAge },
-                ]}
-                keyExtractor={(item) => item.title}
-                renderItem={({ item }) => (
-                  <View style={styles.filterSection}>
-                    <Text style={styles.filterSectionTitle}>{item.title}</Text>
-                    <View style={styles.filterOptions}>
-                      {item.options.map((option) => (
-                        <TouchableOpacity
-                          key={option}
-                          style={[styles.filterOption, item.selected === option && styles.filterOptionActive]}
-                          onPress={() => item.setSelected(option)}
-                        >
-                          <Text style={[styles.filterOptionText, item.selected === option && styles.filterOptionTextActive]}>
-                            {option}
-                          </Text>
-                        </TouchableOpacity>
-                      ))}
-                    </View>
+              <ScrollView style={styles.filterScroll}>
+                {/* Categories */}
+                <Text style={styles.filterSectionTitle}>Catégories</Text>
+                {Object.entries(SHOP_CATEGORIES).map(([parentCat, subCats]) => (
+                  <View key={parentCat}>
+                    <TouchableOpacity 
+                      style={styles.parentCategoryRow}
+                      onPress={() => setExpandedCategory(expandedCategory === parentCat ? null : parentCat)}
+                    >
+                      <View style={styles.parentCategoryLeft}>
+                        <Ionicons name={CATEGORY_ICONS[parentCat] as any || 'storefront'} size={18} color={COLORS.primary} />
+                        <Text style={styles.parentCategoryText}>{parentCat}</Text>
+                      </View>
+                      <Ionicons 
+                        name={expandedCategory === parentCat ? 'chevron-up' : 'chevron-down'} 
+                        size={18} 
+                        color={COLORS.textSecondary} 
+                      />
+                    </TouchableOpacity>
+                    {expandedCategory === parentCat && (
+                      <View style={styles.subCategoriesWrap}>
+                        {subCats.map((subCat) => (
+                          <TouchableOpacity
+                            key={subCat}
+                            style={[styles.filterChip, selectedCategories.includes(subCat) && styles.filterChipActive]}
+                            onPress={() => toggleCategory(subCat)}
+                          >
+                            <Text style={[styles.filterChipText, selectedCategories.includes(subCat) && styles.filterChipTextActive]}>
+                              {subCat}
+                            </Text>
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                    )}
                   </View>
-                )}
-              />
+                ))}
 
-              <TouchableOpacity style={styles.applyButton} onPress={() => setShowFilters(false)}>
-                <Text style={styles.applyButtonText}>Appliquer les filtres</Text>
-              </TouchableOpacity>
+                {/* Genre */}
+                <Text style={styles.filterSectionTitle}>Genre</Text>
+                <View style={styles.filterChipsRow}>
+                  {GENDERS.map((g) => (
+                    <TouchableOpacity
+                      key={g}
+                      style={[styles.filterChip, selectedGenders.includes(g) && styles.filterChipActive]}
+                      onPress={() => toggleGender(g)}
+                    >
+                      <Text style={[styles.filterChipText, selectedGenders.includes(g) && styles.filterChipTextActive]}>{g}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+                {/* Taille */}
+                <Text style={styles.filterSectionTitle}>Taille</Text>
+                <View style={styles.filterChipsRow}>
+                  {SIZES.map((s) => (
+                    <TouchableOpacity
+                      key={s}
+                      style={[styles.filterChip, selectedSizes.includes(s) && styles.filterChipActive]}
+                      onPress={() => toggleSize(s)}
+                    >
+                      <Text style={[styles.filterChipText, selectedSizes.includes(s) && styles.filterChipTextActive]}>{s}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+                {/* Âge */}
+                <Text style={styles.filterSectionTitle}>Âge</Text>
+                <View style={styles.filterChipsRow}>
+                  {AGES.map((a) => (
+                    <TouchableOpacity
+                      key={a}
+                      style={[styles.filterChip, selectedAges.includes(a) && styles.filterChipActive]}
+                      onPress={() => toggleAge(a)}
+                    >
+                      <Text style={[styles.filterChipText, selectedAges.includes(a) && styles.filterChipTextActive]}>{a}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+                {/* Marque */}
+                <Text style={styles.filterSectionTitle}>Marque</Text>
+                <TextInput
+                  style={styles.brandInput}
+                  placeholder="Rechercher une marque..."
+                  placeholderTextColor={COLORS.textLight}
+                  value={brandSearch}
+                  onChangeText={setBrandSearch}
+                />
+              </ScrollView>
+
+              <View style={styles.modalFooter}>
+                <TouchableOpacity style={styles.clearButton} onPress={clearFilters}>
+                  <Text style={styles.clearButtonText}>Réinitialiser</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.applyButton} onPress={() => setShowFilters(false)}>
+                  <Text style={styles.applyButtonText}>Appliquer ({filteredShops.length})</Text>
+                </TouchableOpacity>
+              </View>
             </View>
           </View>
         </Modal>
@@ -489,16 +615,24 @@ const styles = StyleSheet.create({
   resultsBar: { backgroundColor: COLORS.white, paddingVertical: 10, paddingHorizontal: 16, borderTopWidth: 1, borderTopColor: COLORS.border },
   resultsText: { fontSize: 13, color: COLORS.textSecondary, textAlign: 'center' },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
-  modalContent: { backgroundColor: COLORS.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '80%', paddingBottom: 32 },
+  modalContent: { backgroundColor: COLORS.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '85%' },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   modalTitle: { fontSize: 20, fontWeight: '600', color: COLORS.text },
-  filterSection: { padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight },
-  filterSectionTitle: { fontSize: 16, fontWeight: '600', color: COLORS.text, marginBottom: 12 },
-  filterOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  filterOption: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, backgroundColor: COLORS.backgroundSecondary, borderWidth: 1, borderColor: COLORS.border },
-  filterOptionActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-  filterOptionText: { fontSize: 14, color: COLORS.text },
-  filterOptionTextActive: { color: COLORS.white },
-  applyButton: { marginHorizontal: 16, marginTop: 16, backgroundColor: COLORS.primary, paddingVertical: 16, borderRadius: 12, alignItems: 'center' },
-  applyButtonText: { fontSize: 16, fontWeight: '600', color: COLORS.white },
+  filterScroll: { maxHeight: 450, paddingHorizontal: 16 },
+  filterSectionTitle: { fontSize: 16, fontWeight: '600', color: COLORS.text, marginTop: 20, marginBottom: 12 },
+  parentCategoryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight },
+  parentCategoryLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  parentCategoryText: { fontSize: 15, fontWeight: '500', color: COLORS.text },
+  subCategoriesWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 12, paddingLeft: 28 },
+  filterChipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  filterChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: COLORS.backgroundSecondary, borderWidth: 1, borderColor: COLORS.border },
+  filterChipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+  filterChipText: { fontSize: 13, color: COLORS.text },
+  filterChipTextActive: { color: COLORS.white, fontWeight: '500' },
+  brandInput: { backgroundColor: COLORS.backgroundSecondary, borderRadius: 12, padding: 14, fontSize: 15, color: COLORS.text, borderWidth: 1, borderColor: COLORS.border },
+  modalFooter: { flexDirection: 'row', padding: 16, gap: 12, borderTopWidth: 1, borderTopColor: COLORS.border },
+  clearButton: { flex: 1, paddingVertical: 14, borderRadius: 12, backgroundColor: COLORS.backgroundSecondary, alignItems: 'center' },
+  clearButtonText: { fontSize: 15, fontWeight: '600', color: COLORS.textSecondary },
+  applyButton: { flex: 2, paddingVertical: 14, borderRadius: 12, backgroundColor: COLORS.primary, alignItems: 'center' },
+  applyButtonText: { fontSize: 15, fontWeight: '600', color: COLORS.white },
 });
