@@ -24,7 +24,9 @@ export default function ScanScreen() {
   const [permission, requestPermission] = useCameraPermissions();
   const [scanned, setScanned] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
-  const alertShownRef = useRef(false);
+  const [cameraActive, setCameraActive] = useState(true);
+  const lastScannedRef = useRef<string>('');
+  const processingRef = useRef(false);
 
   useEffect(() => {
     if (!permission?.granted) {
@@ -32,19 +34,16 @@ export default function ScanScreen() {
     }
   }, []);
 
-  // Reset alert ref when scanned changes
-  useEffect(() => {
-    if (!scanned) {
-      alertShownRef.current = false;
-    }
-  }, [scanned]);
-
   const handleBarCodeScanned = async ({ type, data }: { type: string; data: string }) => {
-    if (scanned || isProcessing || alertShownRef.current) return;
+    // Prevent multiple scans of same QR code
+    if (processingRef.current || !cameraActive) return;
+    if (lastScannedRef.current === data) return;
     
+    processingRef.current = true;
+    lastScannedRef.current = data;
     setScanned(true);
     setIsProcessing(true);
-    alertShownRef.current = true;
+    setCameraActive(false);
 
     try {
       // Convert criteria to API format
@@ -82,22 +81,40 @@ export default function ScanScreen() {
         [{ 
           text: 'Super !', 
           onPress: () => { 
-            setScanned(false);
-            alertShownRef.current = false;
+            // Reset for next scan
+            setTimeout(() => {
+              setScanned(false);
+              lastScannedRef.current = '';
+              processingRef.current = false;
+              setCameraActive(true);
+            }, 500);
           } 
-        }]
+        }],
+        { cancelable: false }
       );
     } catch (error: any) {
       setIsProcessing(false);
       const message = error.response?.data?.detail || 'Erreur lors de la validation';
+      
       Alert.alert(
         'Erreur', 
         message, 
         [{ 
           text: 'OK', 
           onPress: () => {
-            setScanned(false);
-            alertShownRef.current = false;
+            // Reset for next scan after delay
+            setTimeout(() => {
+              setScanned(false);
+              lastScannedRef.current = '';
+              processingRef.current = false;
+              setCameraActive(true);
+            }, 1000);
+          }
+        }],
+        { cancelable: false }
+      );
+    }
+  };
           }
         }]
       );
