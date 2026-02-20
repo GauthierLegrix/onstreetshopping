@@ -115,7 +115,7 @@ class Shop(BaseModel):
     longitude: float = 2.3522
     storefront_photo: Optional[str] = None
     interior_photo: Optional[str] = None
-    reward_amount: float = 0.15
+    reward_amount: float = 0.10
     phone: Optional[str] = None
     email: Optional[str] = None
     opening_hours: Optional[Dict] = None  # Structured opening hours
