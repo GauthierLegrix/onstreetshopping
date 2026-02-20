@@ -14,6 +14,11 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { shopAPI } from '../../lib/api';
 import { COLORS, SHADOWS } from '../../lib/theme';
 
+interface OpeningHoursDay {
+  open: string;
+  close: string;
+}
+
 interface Shop {
   id: string;
   name: string;
@@ -27,8 +32,36 @@ interface Shop {
   qr_code: string;
   phone?: string;
   email?: string;
-  opening_hours?: string;
+  opening_hours?: Record<string, OpeningHoursDay | null>;
 }
+
+const DAYS_LABELS: Record<string, string> = {
+  monday: 'Lundi',
+  tuesday: 'Mardi',
+  wednesday: 'Mercredi',
+  thursday: 'Jeudi',
+  friday: 'Vendredi',
+  saturday: 'Samedi',
+  sunday: 'Dimanche',
+};
+
+const formatOpeningHours = (hours: Record<string, OpeningHoursDay | null> | undefined): string[] => {
+  if (!hours) return [];
+  
+  const result: string[] = [];
+  const daysOrder = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+  
+  for (const day of daysOrder) {
+    const dayHours = hours[day];
+    if (dayHours) {
+      result.push(`${DAYS_LABELS[day]}: ${dayHours.open} - ${dayHours.close}`);
+    } else {
+      result.push(`${DAYS_LABELS[day]}: Fermé`);
+    }
+  }
+  
+  return result;
+};
 
 export default function ShopDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
