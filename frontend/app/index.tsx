@@ -1,23 +1,24 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuthStore } from '../lib/authStore';
 import { Ionicons } from '@expo/vector-icons';
-import { seedAPI } from '../lib/api';
+import { COLORS, SHADOWS } from '../lib/theme';
 
 export default function WelcomeScreen() {
   const router = useRouter();
-  const { isAuthenticated, isLoading } = useAuthStore();
+  const { isAuthenticated, isLoading, user } = useAuthStore();
 
   useEffect(() => {
-    // Seed demo data on first load
-    seedAPI.seed().catch(() => {});
-    
     // Redirect if already authenticated
     if (!isLoading && isAuthenticated) {
-      router.replace('/(tabs)/map');
+      if (user?.user_type === 'business') {
+        router.replace('/(business)/dashboard');
+      } else {
+        router.replace('/(tabs)/map');
+      }
     }
-  }, [isAuthenticated, isLoading]);
+  }, [isAuthenticated, isLoading, user]);
 
   const handleGetStarted = () => {
     router.push('/(auth)/login');
@@ -28,7 +29,7 @@ export default function WelcomeScreen() {
       {/* Pedestrian Logo */}
       <View style={styles.logoContainer}>
         <View style={styles.logoCircle}>
-          <Ionicons name="walk" size={80} color="#FFFFFF" />
+          <Ionicons name="walk" size={80} color={COLORS.white} />
         </View>
       </View>
 
@@ -42,19 +43,19 @@ export default function WelcomeScreen() {
       <View style={styles.featuresContainer}>
         <View style={styles.featureItem}>
           <View style={styles.featureIcon}>
-            <Ionicons name="map" size={24} color="#00C853" />
+            <Ionicons name="map" size={24} color={COLORS.primary} />
           </View>
           <Text style={styles.featureText}>Découvrez les commerces près de vous</Text>
         </View>
         <View style={styles.featureItem}>
           <View style={styles.featureIcon}>
-            <Ionicons name="qr-code" size={24} color="#00C853" />
+            <Ionicons name="qr-code" size={24} color={COLORS.primary} />
           </View>
           <Text style={styles.featureText}>Scannez le QR code en boutique</Text>
         </View>
         <View style={styles.featureItem}>
           <View style={styles.featureIcon}>
-            <Ionicons name="wallet" size={24} color="#00C853" />
+            <Ionicons name="wallet" size={24} color={COLORS.primary} />
           </View>
           <Text style={styles.featureText}>Accumulez vos gains dans votre portefeuille</Text>
         </View>
@@ -63,7 +64,7 @@ export default function WelcomeScreen() {
       {/* CTA Button */}
       <TouchableOpacity style={styles.ctaButton} onPress={handleGetStarted}>
         <Text style={styles.ctaText}>Commencer</Text>
-        <Ionicons name="arrow-forward" size={20} color="#0A0A0A" />
+        <Ionicons name="arrow-forward" size={20} color={COLORS.white} />
       </TouchableOpacity>
     </View>
   );
@@ -72,7 +73,7 @@ export default function WelcomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0A0A0A',
+    backgroundColor: COLORS.background,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 24,
@@ -84,25 +85,21 @@ const styles = StyleSheet.create({
     width: 140,
     height: 140,
     borderRadius: 70,
-    backgroundColor: '#00C853',
+    backgroundColor: COLORS.primary,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#00C853',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.5,
-    shadowRadius: 20,
-    elevation: 10,
+    ...SHADOWS.large,
   },
   appName: {
     fontSize: 32,
     fontWeight: 'bold',
-    color: '#FFFFFF',
+    color: COLORS.text,
     marginBottom: 8,
     textAlign: 'center',
   },
   tagline: {
     fontSize: 16,
-    color: '#888888',
+    color: COLORS.textSecondary,
     textAlign: 'center',
     marginBottom: 48,
     paddingHorizontal: 20,
@@ -120,7 +117,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: 'rgba(0, 200, 83, 0.15)',
+    backgroundColor: COLORS.backgroundSecondary,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 16,
@@ -128,21 +125,22 @@ const styles = StyleSheet.create({
   featureText: {
     flex: 1,
     fontSize: 15,
-    color: '#FFFFFF',
+    color: COLORS.text,
   },
   ctaButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#00C853',
+    backgroundColor: COLORS.primary,
     paddingVertical: 16,
     paddingHorizontal: 48,
     borderRadius: 30,
     gap: 8,
+    ...SHADOWS.medium,
   },
   ctaText: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#0A0A0A',
+    color: COLORS.white,
   },
 });

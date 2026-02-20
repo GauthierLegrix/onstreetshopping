@@ -2,6 +2,7 @@ import React from 'react';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Platform, View, StyleSheet } from 'react-native';
+import { COLORS } from '../../lib/theme';
 
 export default function TabsLayout() {
   return (
@@ -9,15 +10,15 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: '#0A0A0A',
-          borderTopColor: '#1A1A1A',
+          backgroundColor: COLORS.white,
+          borderTopColor: COLORS.border,
           borderTopWidth: 1,
           height: Platform.OS === 'ios' ? 88 : 64,
           paddingBottom: Platform.OS === 'ios' ? 28 : 8,
           paddingTop: 8,
         },
-        tabBarActiveTintColor: '#00C853',
-        tabBarInactiveTintColor: '#666',
+        tabBarActiveTintColor: COLORS.primary,
+        tabBarInactiveTintColor: COLORS.textLight,
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '500',
@@ -39,7 +40,7 @@ export default function TabsLayout() {
           title: 'Scanner',
           tabBarIcon: ({ color, focused }) => (
             <View style={[styles.scanButton, focused && styles.scanButtonActive]}>
-              <Ionicons name="qr-code" size={28} color={focused ? '#0A0A0A' : '#FFFFFF'} />
+              <Ionicons name="qr-code" size={28} color={focused ? COLORS.white : COLORS.primary} />
             </View>
           ),
         }}
@@ -71,15 +72,15 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#1A1A1A',
+    backgroundColor: COLORS.backgroundSecondary,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: -20,
     borderWidth: 2,
-    borderColor: '#2A2A2A',
+    borderColor: COLORS.border,
   },
   scanButtonActive: {
-    backgroundColor: '#00C853',
-    borderColor: '#00C853',
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
   },
 });

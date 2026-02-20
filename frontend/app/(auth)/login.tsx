@@ -16,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { authAPI } from '../../lib/api';
 import { useAuthStore } from '../../lib/authStore';
+import { COLORS, SHADOWS } from '../../lib/theme';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -35,7 +36,12 @@ export default function LoginScreen() {
     try {
       const response = await authAPI.login(phone, password);
       await setAuth(response.user, response.access_token);
-      router.replace('/(tabs)/map');
+      
+      if (response.user.user_type === 'business') {
+        router.replace('/(business)/dashboard');
+      } else {
+        router.replace('/(tabs)/map');
+      }
     } catch (error: any) {
       const message = error.response?.data?.detail || 'Erreur de connexion';
       Alert.alert('Erreur', message);
@@ -59,28 +65,28 @@ export default function LoginScreen() {
             style={styles.backButton}
             onPress={() => router.back()}
           >
-            <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
+            <Ionicons name="arrow-back" size={24} color={COLORS.text} />
           </TouchableOpacity>
 
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.logoSmall}>
-              <Ionicons name="walk" size={40} color="#FFFFFF" />
+              <Ionicons name="walk" size={40} color={COLORS.white} />
             </View>
             <Text style={styles.title}>Connexion</Text>
             <Text style={styles.subtitle}>
-              Connectez-vous pour accéder à votre portefeuille
+              Connectez-vous pour accéder à votre compte
             </Text>
           </View>
 
           {/* Form */}
           <View style={styles.form}>
             <View style={styles.inputContainer}>
-              <Ionicons name="call-outline" size={20} color="#888" style={styles.inputIcon} />
+              <Ionicons name="call-outline" size={20} color={COLORS.textSecondary} style={styles.inputIcon} />
               <TextInput
                 style={styles.input}
                 placeholder="Numéro de téléphone"
-                placeholderTextColor="#666"
+                placeholderTextColor={COLORS.textLight}
                 value={phone}
                 onChangeText={setPhone}
                 keyboardType="phone-pad"
@@ -89,11 +95,11 @@ export default function LoginScreen() {
             </View>
 
             <View style={styles.inputContainer}>
-              <Ionicons name="lock-closed-outline" size={20} color="#888" style={styles.inputIcon} />
+              <Ionicons name="lock-closed-outline" size={20} color={COLORS.textSecondary} style={styles.inputIcon} />
               <TextInput
                 style={styles.input}
                 placeholder="Mot de passe"
-                placeholderTextColor="#666"
+                placeholderTextColor={COLORS.textLight}
                 value={password}
                 onChangeText={setPassword}
                 secureTextEntry={!showPassword}
@@ -105,7 +111,7 @@ export default function LoginScreen() {
                 <Ionicons
                   name={showPassword ? 'eye-off-outline' : 'eye-outline'}
                   size={20}
-                  color="#888"
+                  color={COLORS.textSecondary}
                 />
               </TouchableOpacity>
             </View>
@@ -116,7 +122,7 @@ export default function LoginScreen() {
               disabled={isLoading}
             >
               {isLoading ? (
-                <ActivityIndicator color="#0A0A0A" />
+                <ActivityIndicator color={COLORS.white} />
               ) : (
                 <Text style={styles.loginButtonText}>Se connecter</Text>
               )}
@@ -139,7 +145,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0A0A0A',
+    backgroundColor: COLORS.background,
   },
   keyboardView: {
     flex: 1,
@@ -163,20 +169,21 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: '#00C853',
+    backgroundColor: COLORS.primary,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 24,
+    ...SHADOWS.medium,
   },
   title: {
     fontSize: 28,
     fontWeight: 'bold',
-    color: '#FFFFFF',
+    color: COLORS.text,
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 15,
-    color: '#888',
+    color: COLORS.textSecondary,
     textAlign: 'center',
   },
   form: {
@@ -185,11 +192,11 @@ const styles = StyleSheet.create({
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1A1A1A',
+    backgroundColor: COLORS.backgroundSecondary,
     borderRadius: 12,
     paddingHorizontal: 16,
     borderWidth: 1,
-    borderColor: '#2A2A2A',
+    borderColor: COLORS.border,
   },
   inputIcon: {
     marginRight: 12,
@@ -197,19 +204,20 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     height: 52,
-    color: '#FFFFFF',
+    color: COLORS.text,
     fontSize: 16,
   },
   eyeIcon: {
     padding: 8,
   },
   loginButton: {
-    backgroundColor: '#00C853',
+    backgroundColor: COLORS.primary,
     height: 52,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 8,
+    ...SHADOWS.small,
   },
   loginButtonDisabled: {
     opacity: 0.7,
@@ -217,7 +225,7 @@ const styles = StyleSheet.create({
   loginButtonText: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#0A0A0A',
+    color: COLORS.white,
   },
   registerContainer: {
     flexDirection: 'row',
@@ -227,11 +235,11 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   registerText: {
-    color: '#888',
+    color: COLORS.textSecondary,
     fontSize: 14,
   },
   registerLink: {
-    color: '#00C853',
+    color: COLORS.primary,
     fontSize: 14,
     fontWeight: '600',
   },

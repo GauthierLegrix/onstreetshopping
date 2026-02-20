@@ -16,10 +16,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { authAPI } from '../../lib/api';
 import { useAuthStore } from '../../lib/authStore';
+import { COLORS, SHADOWS } from '../../lib/theme';
 
 export default function RegisterScreen() {
   const router = useRouter();
   const { setAuth } = useAuthStore();
+  const [userType, setUserType] = useState<'individual' | 'business'>('individual');
   const [firstName, setFirstName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
@@ -45,9 +47,14 @@ export default function RegisterScreen() {
 
     setIsLoading(true);
     try {
-      const response = await authAPI.register(phone, firstName, password);
+      const response = await authAPI.register(phone, firstName, password, userType);
       await setAuth(response.user, response.access_token);
-      router.replace('/(tabs)/map');
+      
+      if (userType === 'business') {
+        router.replace('/(business)/dashboard');
+      } else {
+        router.replace('/(tabs)/map');
+      }
     } catch (error: any) {
       const message = error.response?.data?.detail || 'Erreur lors de la création du compte';
       Alert.alert('Erreur', message);
@@ -71,28 +78,74 @@ export default function RegisterScreen() {
             style={styles.backButton}
             onPress={() => router.back()}
           >
-            <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
+            <Ionicons name="arrow-back" size={24} color={COLORS.text} />
           </TouchableOpacity>
 
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.logoSmall}>
-              <Ionicons name="walk" size={40} color="#FFFFFF" />
+              <Ionicons name="walk" size={40} color={COLORS.white} />
             </View>
             <Text style={styles.title}>Créer un compte</Text>
             <Text style={styles.subtitle}>
-              Rejoignez On Street Shopping et commencez à gagner
+              Rejoignez On Street Shopping
             </Text>
+          </View>
+
+          {/* User Type Selector */}
+          <View style={styles.userTypeContainer}>
+            <TouchableOpacity
+              style={[
+                styles.userTypeButton,
+                userType === 'individual' && styles.userTypeButtonActive,
+              ]}
+              onPress={() => setUserType('individual')}
+            >
+              <Ionicons
+                name="person"
+                size={24}
+                color={userType === 'individual' ? COLORS.white : COLORS.primary}
+              />
+              <Text
+                style={[
+                  styles.userTypeText,
+                  userType === 'individual' && styles.userTypeTextActive,
+                ]}
+              >
+                Particulier
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.userTypeButton,
+                userType === 'business' && styles.userTypeButtonActive,
+              ]}
+              onPress={() => setUserType('business')}
+            >
+              <Ionicons
+                name="storefront"
+                size={24}
+                color={userType === 'business' ? COLORS.white : COLORS.primary}
+              />
+              <Text
+                style={[
+                  styles.userTypeText,
+                  userType === 'business' && styles.userTypeTextActive,
+                ]}
+              >
+                Commerce
+              </Text>
+            </TouchableOpacity>
           </View>
 
           {/* Form */}
           <View style={styles.form}>
             <View style={styles.inputContainer}>
-              <Ionicons name="person-outline" size={20} color="#888" style={styles.inputIcon} />
+              <Ionicons name="person-outline" size={20} color={COLORS.textSecondary} style={styles.inputIcon} />
               <TextInput
                 style={styles.input}
-                placeholder="Prénom"
-                placeholderTextColor="#666"
+                placeholder={userType === 'business' ? "Prénom du gérant" : "Prénom"}
+                placeholderTextColor={COLORS.textLight}
                 value={firstName}
                 onChangeText={setFirstName}
                 autoCapitalize="words"
@@ -100,11 +153,11 @@ export default function RegisterScreen() {
             </View>
 
             <View style={styles.inputContainer}>
-              <Ionicons name="call-outline" size={20} color="#888" style={styles.inputIcon} />
+              <Ionicons name="call-outline" size={20} color={COLORS.textSecondary} style={styles.inputIcon} />
               <TextInput
                 style={styles.input}
                 placeholder="Numéro de téléphone"
-                placeholderTextColor="#666"
+                placeholderTextColor={COLORS.textLight}
                 value={phone}
                 onChangeText={setPhone}
                 keyboardType="phone-pad"
@@ -113,11 +166,11 @@ export default function RegisterScreen() {
             </View>
 
             <View style={styles.inputContainer}>
-              <Ionicons name="lock-closed-outline" size={20} color="#888" style={styles.inputIcon} />
+              <Ionicons name="lock-closed-outline" size={20} color={COLORS.textSecondary} style={styles.inputIcon} />
               <TextInput
                 style={styles.input}
                 placeholder="Mot de passe"
-                placeholderTextColor="#666"
+                placeholderTextColor={COLORS.textLight}
                 value={password}
                 onChangeText={setPassword}
                 secureTextEntry={!showPassword}
@@ -129,17 +182,17 @@ export default function RegisterScreen() {
                 <Ionicons
                   name={showPassword ? 'eye-off-outline' : 'eye-outline'}
                   size={20}
-                  color="#888"
+                  color={COLORS.textSecondary}
                 />
               </TouchableOpacity>
             </View>
 
             <View style={styles.inputContainer}>
-              <Ionicons name="lock-closed-outline" size={20} color="#888" style={styles.inputIcon} />
+              <Ionicons name="lock-closed-outline" size={20} color={COLORS.textSecondary} style={styles.inputIcon} />
               <TextInput
                 style={styles.input}
                 placeholder="Confirmer le mot de passe"
-                placeholderTextColor="#666"
+                placeholderTextColor={COLORS.textLight}
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}
                 secureTextEntry={!showPassword}
@@ -152,7 +205,7 @@ export default function RegisterScreen() {
               disabled={isLoading}
             >
               {isLoading ? (
-                <ActivityIndicator color="#0A0A0A" />
+                <ActivityIndicator color={COLORS.white} />
               ) : (
                 <Text style={styles.registerButtonText}>Créer mon compte</Text>
               )}
@@ -175,7 +228,7 @@ export default function RegisterScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0A0A0A',
+    backgroundColor: COLORS.background,
   },
   keyboardView: {
     flex: 1,
@@ -184,6 +237,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: 24,
     paddingTop: 16,
+    paddingBottom: 32,
   },
   backButton: {
     width: 44,
@@ -192,28 +246,57 @@ const styles = StyleSheet.create({
   },
   header: {
     alignItems: 'center',
-    marginTop: 24,
-    marginBottom: 40,
+    marginTop: 16,
+    marginBottom: 32,
   },
   logoSmall: {
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: '#00C853',
+    backgroundColor: COLORS.primary,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 24,
+    ...SHADOWS.medium,
   },
   title: {
     fontSize: 28,
     fontWeight: 'bold',
-    color: '#FFFFFF',
+    color: COLORS.text,
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 15,
-    color: '#888',
+    color: COLORS.textSecondary,
     textAlign: 'center',
+  },
+  userTypeContainer: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: 24,
+  },
+  userTypeButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 12,
+    backgroundColor: COLORS.backgroundSecondary,
+    borderWidth: 2,
+    borderColor: COLORS.primary,
+  },
+  userTypeButtonActive: {
+    backgroundColor: COLORS.primary,
+  },
+  userTypeText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.primary,
+  },
+  userTypeTextActive: {
+    color: COLORS.white,
   },
   form: {
     gap: 16,
@@ -221,11 +304,11 @@ const styles = StyleSheet.create({
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1A1A1A',
+    backgroundColor: COLORS.backgroundSecondary,
     borderRadius: 12,
     paddingHorizontal: 16,
     borderWidth: 1,
-    borderColor: '#2A2A2A',
+    borderColor: COLORS.border,
   },
   inputIcon: {
     marginRight: 12,
@@ -233,19 +316,20 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     height: 52,
-    color: '#FFFFFF',
+    color: COLORS.text,
     fontSize: 16,
   },
   eyeIcon: {
     padding: 8,
   },
   registerButton: {
-    backgroundColor: '#00C853',
+    backgroundColor: COLORS.primary,
     height: 52,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 8,
+    ...SHADOWS.small,
   },
   registerButtonDisabled: {
     opacity: 0.7,
@@ -253,7 +337,7 @@ const styles = StyleSheet.create({
   registerButtonText: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#0A0A0A',
+    color: COLORS.white,
   },
   loginContainer: {
     flexDirection: 'row',
@@ -263,11 +347,11 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   loginText: {
-    color: '#888',
+    color: COLORS.textSecondary,
     fontSize: 14,
   },
   loginLink: {
-    color: '#00C853',
+    color: COLORS.primary,
     fontSize: 14,
     fontWeight: '600',
   },
