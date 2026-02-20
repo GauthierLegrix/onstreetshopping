@@ -26,6 +26,7 @@ export default function ScanScreen() {
   const [scannerEnabled, setScannerEnabled] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
   const isProcessingRef = useRef(false);
+  const scannedQRCodesRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     if (!permission?.granted) {
@@ -38,13 +39,17 @@ export default function ScanScreen() {
     useCallback(() => {
       setScannerEnabled(true);
       isProcessingRef.current = false;
+      // Don't clear scannedQRCodes - keep them blocked for the session
       return () => {
         setScannerEnabled(false);
       };
     }, [])
   );
 
-  const showSuccessAlert = (visit: any) => {
+  const showSuccessAlert = (visit: any, qrCode: string) => {
+    // Add to scanned codes so we don't scan it again
+    scannedQRCodesRef.current.add(qrCode);
+    
     let message = `Score: ${visit.score}/100\n`;
     message += `Récompense: ${visit.reward_amount.toFixed(2)}€`;
     if (visit.score >= 50) {
@@ -57,25 +62,30 @@ export default function ScanScreen() {
       [{ 
         text: 'Super !', 
         onPress: () => {
-          // Re-enable scanner after 1 second
+          // Re-enable scanner after delay
           setTimeout(() => {
             isProcessingRef.current = false;
             setScannerEnabled(true);
-          }, 1000);
+          }, 1500);
         } 
       }],
       { cancelable: false }
     );
   };
 
-  const showErrorAlert = (message: string) => {
+  const showErrorAlert = (message: string, qrCode: string) => {
+    // If already validated today, add to blocked list
+    if (message.includes('déjà validé')) {
+      scannedQRCodesRef.current.add(qrCode);
+    }
+    
     Alert.alert(
       'Erreur', 
       message, 
       [{ 
         text: 'OK', 
         onPress: () => {
-          // Re-enable scanner after 2 seconds to prevent rapid re-scan
+          // Re-enable scanner after longer delay for errors
           setTimeout(() => {
             isProcessingRef.current = false;
             setScannerEnabled(true);
@@ -87,8 +97,13 @@ export default function ScanScreen() {
   };
 
   const handleBarCodeScanned = async ({ type, data }: { type: string; data: string }) => {
-    // Use ref to prevent race conditions
+    // Check if already processing or already scanned this QR code
     if (isProcessingRef.current) {
+      return;
+    }
+    
+    // Check if this QR was already scanned successfully
+    if (scannedQRCodesRef.current.has(data)) {
       return;
     }
     
