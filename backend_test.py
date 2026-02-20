@@ -16,6 +16,12 @@ TEST_USER = {
     "first_name": "Marie",
     "password": "motdepasse123"
 }
+BUSINESS_USER = {
+    "phone": "0698765432",
+    "first_name": "TestBusiness", 
+    "password": "test123",
+    "user_type": "business"
+}
 
 # Valid QR codes for testing
 VALID_QR_CODES = ["PAINORE001", "PETITPAR002", "MOTSPAGES003"]
