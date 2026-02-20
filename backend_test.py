@@ -411,6 +411,207 @@ class BackendTester:
             self.log_test("Seed API", False, f"Request failed: {str(e)}")
             return False
     
+    # ==================== STRIPE CHECKOUT TESTS ====================
+    
+    def test_business_user_registration(self):
+        """Test POST /api/auth/register for business user"""
+        try:
+            payload = {
+                "phone": BUSINESS_USER["phone"],
+                "first_name": BUSINESS_USER["first_name"], 
+                "password": BUSINESS_USER["password"],
+                "user_type": BUSINESS_USER["user_type"]
+            }
+            
+            response = requests.post(
+                f"{BACKEND_URL}/auth/register",
+                json=payload,
+                timeout=10
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                if "access_token" in data and "user" in data:
+                    self.business_auth_token = data["access_token"]
+                    self.business_user_data = data["user"]
+                    if data["user"]["user_type"] == "business":
+                        self.log_test("Business User Registration", True, 
+                            f"Business user registered successfully. ID: {self.business_user_data['id']}")
+                        return True
+                    else:
+                        self.log_test("Business User Registration", False, "User type is not business", data)
+                        return False
+                else:
+                    self.log_test("Business User Registration", False, "Missing access_token or user in response", data)
+                    return False
+            elif response.status_code == 400:
+                # User might already exist - try to continue with login
+                self.log_test("Business User Registration", True, "Business user already exists - proceeding with login test")
+                return True
+            else:
+                self.log_test("Business User Registration", False, f"HTTP {response.status_code}: {response.text}")
+                return False
+                
+        except Exception as e:
+            self.log_test("Business User Registration", False, f"Request failed: {str(e)}")
+            return False
+    
+    def test_business_user_login(self):
+        """Test POST /api/auth/login for business user"""
+        try:
+            payload = {
+                "phone": BUSINESS_USER["phone"],
+                "password": BUSINESS_USER["password"]
+            }
+            
+            response = requests.post(
+                f"{BACKEND_URL}/auth/login",
+                json=payload,
+                timeout=10
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                if "access_token" in data and "user" in data:
+                    self.business_auth_token = data["access_token"]
+                    self.business_user_data = data["user"]
+                    if data["user"]["user_type"] == "business":
+                        self.log_test("Business User Login", True, 
+                            f"Business login successful. Token received for user: {self.business_user_data['first_name']}")
+                        return True
+                    else:
+                        self.log_test("Business User Login", False, "User type is not business", data)
+                        return False
+                else:
+                    self.log_test("Business User Login", False, "Missing access_token or user in response", data)
+                    return False
+            else:
+                self.log_test("Business User Login", False, f"HTTP {response.status_code}: {response.text}")
+                return False
+                
+        except Exception as e:
+            self.log_test("Business User Login", False, f"Request failed: {str(e)}")
+            return False
+    
+    def test_get_packages(self):
+        """Test GET /api/business/packages"""
+        try:
+            response = requests.get(f"{BACKEND_URL}/business/packages", timeout=10)
+            
+            if response.status_code == 200:
+                packages = response.json()
+                if isinstance(packages, list) and len(packages) >= 10:
+                    # Check package structure 
+                    package = packages[0]
+                    required_fields = ["id", "visitors", "price", "price_per_visitor"]
+                    if all(field in package for field in required_fields):
+                        # Check for specific package IDs
+                        package_ids = [p["id"] for p in packages]
+                        expected_ids = ["100", "200", "300", "400", "500"]
+                        if all(pid in package_ids for pid in expected_ids):
+                            self.log_test("Get Business Packages", True, 
+                                f"Retrieved {len(packages)} packages with correct structure and IDs")
+                            return True, packages
+                        else:
+                            missing = [pid for pid in expected_ids if pid not in package_ids]
+                            self.log_test("Get Business Packages", False, f"Missing package IDs: {missing}", packages)
+                            return False, []
+                    else:
+                        missing = [f for f in required_fields if f not in package]
+                        self.log_test("Get Business Packages", False, f"Missing fields: {missing}", package)
+                        return False, []
+                else:
+                    self.log_test("Get Business Packages", False, f"Expected ≥10 packages, got {len(packages) if isinstance(packages, list) else 'invalid data'}")
+                    return False, []
+            else:
+                self.log_test("Get Business Packages", False, f"HTTP {response.status_code}: {response.text}")
+                return False, []
+                
+        except Exception as e:
+            self.log_test("Get Business Packages", False, f"Request failed: {str(e)}")
+            return False, []
+    
+    def test_stripe_checkout(self):
+        """Test POST /api/business/checkout"""
+        if not self.business_auth_token:
+            self.log_test("Stripe Checkout", False, "No business auth token available")
+            return False
+            
+        try:
+            headers = {"Authorization": f"Bearer {self.business_auth_token}"}
+            payload = {"package_id": "100"}
+            
+            response = requests.post(
+                f"{BACKEND_URL}/business/checkout",
+                json=payload,
+                headers=headers,
+                timeout=15  # Stripe might take longer
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                if "url" in data and "session_id" in data:
+                    # Check URL contains checkout.stripe.com
+                    if "checkout.stripe.com" in data["url"] and data["session_id"].startswith("cs_"):
+                        self.log_test("Stripe Checkout", True, 
+                            f"Stripe checkout session created successfully. Session ID: {data['session_id'][:20]}...")
+                        return True, data
+                    else:
+                        self.log_test("Stripe Checkout", False, "Invalid Stripe URL or session ID format", data)
+                        return False, None
+                else:
+                    self.log_test("Stripe Checkout", False, "Missing url or session_id in response", data)
+                    return False, None
+            else:
+                self.log_test("Stripe Checkout", False, f"HTTP {response.status_code}: {response.text}")
+                return False, None
+                
+        except Exception as e:
+            self.log_test("Stripe Checkout", False, f"Request failed: {str(e)}")
+            return False, None
+    
+    def run_stripe_checkout_test_flow(self):
+        """Execute the Stripe checkout test flow as requested"""
+        print(f"💳 Starting Stripe Checkout Testing for On Street Shopping")
+        print(f"🔗 Backend URL: {BACKEND_URL}")
+        print(f"🏢 Business User: {BUSINESS_USER['first_name']} ({BUSINESS_USER['phone']})")
+        print("="*60)
+        
+        # 1. Health check first
+        if not self.test_health_check():
+            print("\n❌ Critical: Backend is not accessible!")
+            return False
+        
+        # 2. Test business user registration
+        registration_success = self.test_business_user_registration()
+        if not registration_success:
+            print("\n❌ Critical: Business user registration failed!")
+            return False
+            
+        # If registration indicated user exists, try login
+        if not self.business_auth_token:
+            login_success = self.test_business_user_login()
+            if not login_success:
+                print("\n❌ Critical: Both business registration and login failed!")
+                return False
+        
+        # 3. Test get available packages
+        packages_success, packages = self.test_get_packages()
+        if not packages_success:
+            print("\n❌ Critical: Get packages failed!")
+            return False
+        
+        # 4. Test Stripe checkout session creation
+        checkout_success, checkout_data = self.test_stripe_checkout()
+        if not checkout_success:
+            print("\n❌ Critical: Stripe checkout failed!")
+            return False
+        
+        # Print summary
+        self.print_summary()
+        
+        return True
+    
     def run_full_test_flow(self):
         """Execute the complete test flow as requested"""
         print(f"🧪 Starting Backend API Testing for On Street Shopping")
