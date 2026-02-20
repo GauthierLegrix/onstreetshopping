@@ -104,12 +104,17 @@ export default function MapScreen() {
   
   // Filter state
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedEvents, setSelectedEvents] = useState<string[]>([]);
   const [selectedGenders, setSelectedGenders] = useState<string[]>([]);
   const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
   const [selectedAges, setSelectedAges] = useState<string[]>([]);
+  const [selectedBudgets, setSelectedBudgets] = useState<string[]>([]);
+  const [selectedWeather, setSelectedWeather] = useState<string[]>([]);
+  const [selectedBehavioral, setSelectedBehavioral] = useState<string[]>([]);
   const [brandSearch, setBrandSearch] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
+  const [expandedFilter, setExpandedFilter] = useState<string | null>(null);
   
   // Saved searches
   const [showSavedSearches, setShowSavedSearches] = useState(false);
