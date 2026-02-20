@@ -14,8 +14,8 @@ import {
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { authAPI } from '../_lib/api';
-import { useAuthStore } from '../_lib/authStore';
+import { authAPI } from '../../lib/api';
+import { useAuthStore } from '../../lib/authStore';
 
 export default function RegisterScreen() {
   const router = useRouter();

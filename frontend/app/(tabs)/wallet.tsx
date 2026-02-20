@@ -9,8 +9,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useAuthStore } from '../_lib/authStore';
-import { walletAPI, authAPI } from '../_lib/api';
+import { useAuthStore } from '../../lib/authStore';
+import { walletAPI, authAPI } from '../../lib/api';
 
 interface Transaction {
   id: string;

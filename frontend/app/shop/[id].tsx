@@ -11,7 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { shopAPI } from '../_lib/api';
+import { shopAPI } from '../../lib/api';
 
 interface Shop {
   id: string;
