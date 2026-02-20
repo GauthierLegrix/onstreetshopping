@@ -138,12 +138,12 @@ export default function ScanScreen() {
       }
       
       setIsProcessing(false);
-      showSuccessAlert(visit);
+      showSuccessAlert(visit, data);
       
     } catch (error: any) {
       setIsProcessing(false);
       const message = error.response?.data?.detail || 'Erreur lors de la validation';
-      showErrorAlert(message);
+      showErrorAlert(message, data);
     }
   };
 
