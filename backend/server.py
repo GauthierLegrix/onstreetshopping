@@ -317,16 +317,18 @@ class Shop(BaseModel):
     owner_id: str
     name: str
     description: str = ""
-    categories: List[str] = []
-    # New enriched criteria
-    events: List[str] = []  # Mariage, Anniversaire, Noël, etc.
-    genders: List[str] = []  # Femme, Homme, Non genré, Mixte
-    sizes: List[str] = []  # XXS to 3XL+, numeric sizes, waist sizes, bra sizes
-    ages: List[str] = []  # 0-12 mois to 65+ ans
+    # Criteria in order
+    products: List[str] = []  # Produits vendus (champ libre)
+    categories: List[str] = []  # Catégories / Sous-catégories
     budgets: List[str] = []  # < 20 € to > 1 000 €
-    weather: List[str] = []  # Pluie, Froid, Canicule, etc.
+    events: List[str] = []  # Mariage, Anniversaire, Noël, etc.
+    brands: List[str] = []  # Marques vendues (champ libre)
+    sizes: List[str] = []  # XXS to 3XL+, numeric sizes, waist sizes, bra sizes
+    distances: List[str] = []  # Distance criteria
     behavioral: List[str] = []  # Touriste, Habitué, Pressé, etc.
-    brands: List[str] = []  # Marques vendues
+    weather: List[str] = []  # Pluie, Froid, Canicule, etc.
+    ages: List[str] = []  # 0-12 mois to 65+ ans
+    genders: List[str] = []  # Femme, Homme, Non genré, Mixte
     promos: List[str] = []
     address: str = ""
     latitude: float = 48.8566
@@ -352,15 +354,17 @@ class Shop(BaseModel):
 class ShopUpdate(BaseModel):
     name: Optional[str] = None
     description: Optional[str] = None
+    products: Optional[List[str]] = None
     categories: Optional[List[str]] = None
-    events: Optional[List[str]] = None
-    genders: Optional[List[str]] = None
-    sizes: Optional[List[str]] = None
-    ages: Optional[List[str]] = None
     budgets: Optional[List[str]] = None
-    weather: Optional[List[str]] = None
-    behavioral: Optional[List[str]] = None
+    events: Optional[List[str]] = None
     brands: Optional[List[str]] = None
+    sizes: Optional[List[str]] = None
+    distances: Optional[List[str]] = None
+    behavioral: Optional[List[str]] = None
+    weather: Optional[List[str]] = None
+    ages: Optional[List[str]] = None
+    genders: Optional[List[str]] = None
     promos: Optional[List[str]] = None
     address: Optional[str] = None
     latitude: Optional[float] = None
