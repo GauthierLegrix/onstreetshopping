@@ -164,38 +164,18 @@ export default function MapScreen() {
   useEffect(() => {
     let filtered = [...shops];
     
+    // Filter by product (text search in products array)
+    if (productSearch.trim()) {
+      const searchLower = productSearch.toLowerCase();
+      filtered = filtered.filter(shop => 
+        (shop as any).products?.some((p: string) => p.toLowerCase().includes(searchLower))
+      );
+    }
+    
     // Filter by categories
     if (selectedCategories.length > 0) {
       filtered = filtered.filter(shop => 
         shop.categories?.some(cat => selectedCategories.includes(cat))
-      );
-    }
-    
-    // Filter by events
-    if (selectedEvents.length > 0) {
-      filtered = filtered.filter(shop => 
-        (shop as any).events?.some((e: string) => selectedEvents.includes(e))
-      );
-    }
-    
-    // Filter by genders
-    if (selectedGenders.length > 0) {
-      filtered = filtered.filter(shop => 
-        shop.genders?.some(g => selectedGenders.includes(g))
-      );
-    }
-    
-    // Filter by sizes
-    if (selectedSizes.length > 0) {
-      filtered = filtered.filter(shop => 
-        shop.sizes?.some(s => selectedSizes.includes(s))
-      );
-    }
-    
-    // Filter by ages
-    if (selectedAges.length > 0) {
-      filtered = filtered.filter(shop => 
-        shop.ages?.some(a => selectedAges.includes(a))
       );
     }
     
@@ -206,17 +186,10 @@ export default function MapScreen() {
       );
     }
     
-    // Filter by weather
-    if (selectedWeather.length > 0) {
+    // Filter by events
+    if (selectedEvents.length > 0) {
       filtered = filtered.filter(shop => 
-        (shop as any).weather?.some((w: string) => selectedWeather.includes(w))
-      );
-    }
-    
-    // Filter by behavioral
-    if (selectedBehavioral.length > 0) {
-      filtered = filtered.filter(shop => 
-        (shop as any).behavioral?.some((b: string) => selectedBehavioral.includes(b))
+        (shop as any).events?.some((e: string) => selectedEvents.includes(e))
       );
     }
     
@@ -228,12 +201,55 @@ export default function MapScreen() {
       );
     }
     
+    // Filter by sizes
+    if (selectedSizes.length > 0) {
+      filtered = filtered.filter(shop => 
+        shop.sizes?.some(s => selectedSizes.includes(s))
+      );
+    }
+    
+    // Filter by distances
+    if (selectedDistances.length > 0) {
+      filtered = filtered.filter(shop => 
+        (shop as any).distances?.some((d: string) => selectedDistances.includes(d))
+      );
+    }
+    
+    // Filter by behavioral
+    if (selectedBehavioral.length > 0) {
+      filtered = filtered.filter(shop => 
+        (shop as any).behavioral?.some((b: string) => selectedBehavioral.includes(b))
+      );
+    }
+    
+    // Filter by weather
+    if (selectedWeather.length > 0) {
+      filtered = filtered.filter(shop => 
+        (shop as any).weather?.some((w: string) => selectedWeather.includes(w))
+      );
+    }
+    
+    // Filter by ages
+    if (selectedAges.length > 0) {
+      filtered = filtered.filter(shop => 
+        shop.ages?.some(a => selectedAges.includes(a))
+      );
+    }
+    
+    // Filter by genders
+    if (selectedGenders.length > 0) {
+      filtered = filtered.filter(shop => 
+        shop.genders?.some(g => selectedGenders.includes(g))
+      );
+    }
+    
     setFilteredShops(filtered);
     
     // Auto-save search if we have meaningful filters
-    const hasFilters = selectedCategories.length > 0 || selectedEvents.length > 0 || selectedGenders.length > 0 || 
-                       selectedSizes.length > 0 || selectedAges.length > 0 || selectedBudgets.length > 0 ||
-                       selectedWeather.length > 0 || selectedBehavioral.length > 0 || brandSearch.trim();
+    const hasFilters = productSearch.trim() || selectedCategories.length > 0 || selectedBudgets.length > 0 ||
+                       selectedEvents.length > 0 || brandSearch.trim() || selectedSizes.length > 0 ||
+                       selectedDistances.length > 0 || selectedBehavioral.length > 0 || selectedWeather.length > 0 ||
+                       selectedAges.length > 0 || selectedGenders.length > 0;
     if (selectedCity && hasFilters) {
       addSearch({
         city: selectedCity.name,
@@ -245,7 +261,7 @@ export default function MapScreen() {
         brand: brandSearch,
       });
     }
-  }, [shops, selectedCategories, selectedEvents, selectedGenders, selectedSizes, selectedAges, selectedBudgets, selectedWeather, selectedBehavioral, brandSearch]);
+  }, [shops, productSearch, selectedCategories, selectedBudgets, selectedEvents, brandSearch, selectedSizes, selectedDistances, selectedBehavioral, selectedWeather, selectedAges, selectedGenders]);
 
   // City search with French API
   const searchCity = useCallback(async (query: string) => {
