@@ -381,9 +381,6 @@ class Visit(BaseModel):
     reward_amount: float
     validated_at: datetime = Field(default_factory=datetime.utcnow)
 
-class ValidateVisitRequest(BaseModel):
-    qr_code: str
-
 class Transaction(BaseModel):
     id: str
     type: str
