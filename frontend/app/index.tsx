@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuthStore } from '../lib/authStore';
 import { Ionicons } from '@expo/vector-icons';
@@ -26,11 +26,13 @@ export default function WelcomeScreen() {
 
   return (
     <View style={styles.container}>
-      {/* Pedestrian Logo */}
+      {/* Logo Image */}
       <View style={styles.logoContainer}>
-        <View style={styles.logoCircle}>
-          <Ionicons name="walk" size={80} color={COLORS.white} />
-        </View>
+        <Image
+          source={require('../assets/images/logo.png')}
+          style={styles.logoImage}
+          resizeMode="contain"
+        />
       </View>
 
       {/* App Name */}
@@ -57,7 +59,7 @@ export default function WelcomeScreen() {
           <View style={styles.featureIcon}>
             <Ionicons name="wallet" size={24} color={COLORS.primary} />
           </View>
-          <Text style={styles.featureText}>Accumulez vos gains dans votre portefeuille</Text>
+          <Text style={styles.featureText}>Gagnez 0,10€ par visite validée</Text>
         </View>
       </View>
 
@@ -81,14 +83,10 @@ const styles = StyleSheet.create({
   logoContainer: {
     marginBottom: 32,
   },
-  logoCircle: {
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    backgroundColor: COLORS.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-    ...SHADOWS.large,
+  logoImage: {
+    width: 160,
+    height: 160,
+    borderRadius: 16,
   },
   appName: {
     fontSize: 32,
