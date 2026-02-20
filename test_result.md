@@ -111,11 +111,14 @@ backend:
     file: "backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: true
         agent: "main"
         comment: "Tested with curl - registration creates user with hashed password and returns JWT token"
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Registration works perfectly. Creates user with hashed password, returns JWT token and user data. Handles duplicate phone validation correctly."
 
   - task: "User Login API"
     implemented: true
@@ -123,11 +126,14 @@ backend:
     file: "backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: true
         agent: "main"
         comment: "Login endpoint validates password and returns JWT token"
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Login works perfectly. Validates credentials, returns JWT token and user data. Properly rejects invalid credentials with 401 status."
 
   - task: "Get Current User API"
     implemented: true
@@ -135,11 +141,14 @@ backend:
     file: "backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: true
         agent: "main"
         comment: "Returns user info including wallet_balance"
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Auth/me endpoint works perfectly. Returns complete user profile including current wallet balance. Properly requires Bearer token authentication."
 
   - task: "Get All Shops API"
     implemented: true
@@ -147,11 +156,14 @@ backend:
     file: "backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: true
         agent: "main"
         comment: "Returns list of 8 demo shops with all details"
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Shops API works perfectly. Returns all 8 demo shops with complete structure (id, name, qr_code, coordinates, reward_amount, etc.). No authentication required."
 
   - task: "Get Shop by ID API"
     implemented: true
@@ -159,11 +171,14 @@ backend:
     file: "backend/server.py"
     stuck_count: 0
     priority: "medium"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Implemented but not specifically tested"
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Shop by ID API works perfectly. Returns specific shop details correctly. Properly handles invalid shop IDs with 404 status."
 
   - task: "Validate QR Code Visit API"
     implemented: true
@@ -171,11 +186,14 @@ backend:
     file: "backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: true
         agent: "main"
         comment: "Tested - validates QR code, creates visit record, updates wallet balance"
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: QR validation works perfectly. Tested with valid QR codes (PAINORE001, PETITPAR002, MOTSPAGES003). Creates visit records, updates wallet balance correctly. Duplicate visit prevention works (same shop same day). Properly rejects invalid QR codes with 404."
 
   - task: "Get Visit History API"
     implemented: true
@@ -183,11 +201,14 @@ backend:
     file: "backend/server.py"
     stuck_count: 0
     priority: "medium"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Implemented but not specifically tested"
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Visit history API works perfectly. Returns user's visit history in reverse chronological order. Shows all visit details including shop name, reward amount, and validation timestamp."
 
   - task: "Get Wallet Transactions API"
     implemented: true
@@ -195,11 +216,14 @@ backend:
     file: "backend/server.py"
     stuck_count: 0
     priority: "medium"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Implemented but not specifically tested"
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Wallet transactions API works perfectly. Returns transaction history derived from visits. Shows type, amount, description, and shop name. Properly requires authentication."
 
   - task: "Seed Demo Data API"
     implemented: true
@@ -212,6 +236,9 @@ backend:
       - working: true
         agent: "main"
         comment: "Creates 8 demo shops in Paris with QR codes"
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Seed API works correctly. Prevents duplicate seeding and returns appropriate message when data already exists."
 
 frontend:
   - task: "Welcome Screen"
