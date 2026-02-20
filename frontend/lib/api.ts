@@ -57,8 +57,19 @@ export const shopAPI = {
 
 // Visit APIs
 export const visitAPI = {
-  validate: async (qrCode: string) => {
-    const response = await api.post('/visits/validate', { qr_code: qrCode });
+  validate: async (qrCode: string, userCriteria?: any) => {
+    const response = await api.post('/visits/validate', { 
+      qr_code: qrCode,
+      user_criteria: userCriteria || {}
+    });
+    return response.data;
+  },
+
+  estimate: async (shopId: string, userCriteria: any) => {
+    const response = await api.post('/visits/estimate', {
+      shop_id: shopId,
+      user_criteria: userCriteria
+    });
     return response.data;
   },
 
