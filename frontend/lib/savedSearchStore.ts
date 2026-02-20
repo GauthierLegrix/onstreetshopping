@@ -7,9 +7,13 @@ export interface SavedSearch {
   city: string;
   cityCoordinates: [number, number];
   categories: string[];
-  genders: string[];
-  sizes: string[];
+  events: string[];
   ages: string[];
+  budgets: string[];
+  genders: string[];
+  weather: string[];
+  behavioral: string[];
+  sizes: string[];
   brand: string;
   createdAt: string;
 }
@@ -37,15 +41,15 @@ export const useSavedSearchStore = create<SavedSearchStore>()(
         const existing = get().savedSearches.find(s => 
           s.city === search.city &&
           JSON.stringify(s.categories) === JSON.stringify(search.categories) &&
-          JSON.stringify(s.genders) === JSON.stringify(search.genders) &&
-          JSON.stringify(s.sizes) === JSON.stringify(search.sizes) &&
+          JSON.stringify(s.events) === JSON.stringify(search.events) &&
           JSON.stringify(s.ages) === JSON.stringify(search.ages) &&
+          JSON.stringify(s.genders) === JSON.stringify(search.genders) &&
           s.brand === search.brand
         );
         
         if (!existing) {
           set(state => ({
-            savedSearches: [newSearch, ...state.savedSearches].slice(0, 10) // Keep max 10 searches
+            savedSearches: [newSearch, ...state.savedSearches].slice(0, 10)
           }));
         }
       },
