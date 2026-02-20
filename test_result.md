@@ -240,6 +240,42 @@ backend:
         agent: "testing"
         comment: "✅ TESTED: Seed API works correctly. Prevents duplicate seeding and returns appropriate message when data already exists."
 
+  - task: "Business User Registration API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Business user registration works perfectly. Creates business user with user_type='business', generates JWT token, and automatically creates empty shop for business user."
+
+  - task: "Get Business Packages API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Business packages API works perfectly. Returns 10 visitor packages (100, 200, 300, etc.) with correct structure including id, visitors, price, and price_per_visitor fields."
+
+  - task: "Stripe Checkout Session API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Stripe checkout API works perfectly. Successfully creates Stripe checkout sessions for business users. Returns valid Stripe checkout URL and session_id. Properly integrates with emergentintegrations.payments.stripe module."
+
 frontend:
   - task: "Welcome Screen"
     implemented: true
