@@ -162,8 +162,155 @@ def get_pricing_for_category(category: str) -> dict:
     """Get pricing for a category"""
     return CATEGORY_PRICING.get(category, DEFAULT_PRICING)
 
+def calculate_visitor_score(user_criteria: dict, shop: dict) -> dict:
+    """
+    Calculate the visitor score (0-100) based on matching criteria.
+    Returns a dict with score breakdown and total.
+    
+    Points allocation:
+    - Produit: 30 pts (semantic matching)
+    - Catégorie: 20 pts
+    - Budget: 15 pts
+    - Événement: 10 pts
+    - Marque: 8 pts
+    - Taille: 7 pts
+    - Météo: 5 pts
+    - Comportement: 3 pts
+    - Âge: 1 pt
+    - Genre: 1 pt
+    """
+    score_breakdown = {}
+    total_score = 0
+    
+    # 1. Produit (30 pts) - Match product search with shop products
+    user_product = user_criteria.get("product", "").lower().strip()
+    shop_products = [p.lower() for p in shop.get("products", [])]
+    if user_product and shop_products:
+        # Check for exact or partial match
+        for sp in shop_products:
+            if user_product in sp or sp in user_product:
+                score_breakdown["produit"] = 30
+                total_score += 30
+                break
+            # Partial word match (at least 50% of words match)
+            user_words = set(user_product.split())
+            shop_words = set(sp.split())
+            if user_words and shop_words:
+                common = user_words & shop_words
+                if len(common) >= len(user_words) * 0.5:
+                    score_breakdown["produit"] = 20
+                    total_score += 20
+                    break
+    
+    # 2. Catégorie (20 pts)
+    user_cats = user_criteria.get("categories", [])
+    shop_cats = shop.get("categories", [])
+    if user_cats and shop_cats:
+        if any(c in shop_cats for c in user_cats):
+            score_breakdown["categorie"] = 20
+            total_score += 20
+    
+    # 3. Budget (15 pts)
+    user_budgets = user_criteria.get("budgets", [])
+    shop_budgets = shop.get("budgets", [])
+    if user_budgets and shop_budgets:
+        if any(b in shop_budgets for b in user_budgets):
+            score_breakdown["budget"] = 15
+            total_score += 15
+    
+    # 4. Événement (10 pts)
+    user_events = user_criteria.get("events", [])
+    shop_events = shop.get("events", [])
+    if user_events and shop_events:
+        if any(e in shop_events for e in user_events):
+            score_breakdown["evenement"] = 10
+            total_score += 10
+    
+    # 5. Marque (8 pts)
+    user_brands = [b.lower() for b in user_criteria.get("brands", [])]
+    shop_brands = [b.lower() for b in shop.get("brands", [])]
+    if user_brands and shop_brands:
+        # Exact match = 8 pts, partial match = 5 pts
+        exact_match = any(ub == sb for ub in user_brands for sb in shop_brands)
+        partial_match = any(ub in sb or sb in ub for ub in user_brands for sb in shop_brands)
+        if exact_match:
+            score_breakdown["marque"] = 8
+            total_score += 8
+        elif partial_match:
+            score_breakdown["marque"] = 5
+            total_score += 5
+    
+    # 6. Taille (7 pts)
+    user_sizes = user_criteria.get("sizes", [])
+    shop_sizes = shop.get("sizes", [])
+    if user_sizes and shop_sizes:
+        if any(s in shop_sizes for s in user_sizes):
+            score_breakdown["taille"] = 7
+            total_score += 7
+    
+    # 7. Météo (5 pts)
+    user_weather = user_criteria.get("weather", [])
+    shop_weather = shop.get("weather", [])
+    if user_weather and shop_weather:
+        if any(w in shop_weather for w in user_weather):
+            score_breakdown["meteo"] = 5
+            total_score += 5
+    
+    # 8. Comportement (3 pts)
+    user_behavioral = user_criteria.get("behavioral", [])
+    shop_behavioral = shop.get("behavioral", [])
+    if user_behavioral and shop_behavioral:
+        if any(b in shop_behavioral for b in user_behavioral):
+            score_breakdown["comportement"] = 3
+            total_score += 3
+    
+    # 9. Âge (1 pt)
+    user_ages = user_criteria.get("ages", [])
+    shop_ages = shop.get("ages", [])
+    if user_ages and shop_ages:
+        if any(a in shop_ages for a in user_ages):
+            score_breakdown["age"] = 1
+            total_score += 1
+    
+    # 10. Genre (1 pt)
+    user_genders = user_criteria.get("genders", [])
+    shop_genders = shop.get("genders", [])
+    if user_genders and shop_genders:
+        if any(g in shop_genders for g in user_genders):
+            score_breakdown["genre"] = 1
+            total_score += 1
+    
+    return {
+        "score": total_score,
+        "max_score": 100,
+        "breakdown": score_breakdown
+    }
+
+
+def calculate_visit_price(score: int, shop_categories: list) -> dict:
+    """
+    Calculate the price for a visit based on score and shop category.
+    
+    Formula: Price = Score × Coefficient
+    Visitor gets 80% of the price.
+    """
+    coefficient = get_coefficient(shop_categories)
+    merchant_price = round(score * coefficient, 2)
+    visitor_reward = round(merchant_price * VISITOR_REWARD_PERCENTAGE, 2)
+    platform_fee = round(merchant_price - visitor_reward, 2)
+    
+    return {
+        "score": score,
+        "coefficient": coefficient,
+        "merchant_price": merchant_price,
+        "visitor_reward": visitor_reward,
+        "platform_fee": platform_fee,
+        "reward_percentage": VISITOR_REWARD_PERCENTAGE * 100
+    }
+
+
 def count_matching_criteria(user_criteria: dict, shop_criteria: dict) -> int:
-    """Count how many criteria match between user and shop"""
+    """Legacy function - Count how many criteria match between user and shop"""
     match_count = 0
     
     # Check categories
