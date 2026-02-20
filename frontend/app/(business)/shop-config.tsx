@@ -705,32 +705,51 @@ export default function ShopConfigScreen() {
                 <Text style={styles.modalTitle}>
                   {showMultiPicker === 'gender' ? 'Sélectionner le genre' : 
                    showMultiPicker === 'size' ? 'Sélectionner les tailles' : 
-                   'Sélectionner les âges'}
+                   showMultiPicker === 'age' ? 'Sélectionner les âges' :
+                   showMultiPicker === 'event' ? 'Sélectionner les événements' :
+                   showMultiPicker === 'budget' ? 'Sélectionner les budgets' :
+                   showMultiPicker === 'weather' ? 'Sélectionner les conditions météo' :
+                   'Sélectionner le comportement client'}
                 </Text>
                 <TouchableOpacity onPress={() => setShowMultiPicker(null)}>
                   <Ionicons name="close" size={24} color={COLORS.text} />
                 </TouchableOpacity>
               </View>
-              <View style={styles.optionsGrid}>
-                {(showMultiPicker === 'gender' ? GENDERS : 
-                  showMultiPicker === 'size' ? SIZES : AGES).map((option) => {
-                  const isSelected = showMultiPicker === 'gender' ? selectedGenders.includes(option) :
-                                     showMultiPicker === 'size' ? selectedSizes.includes(option) :
-                                     selectedAges.includes(option);
-                  const onToggle = showMultiPicker === 'gender' ? () => toggleGender(option) :
-                                   showMultiPicker === 'size' ? () => toggleSize(option) :
-                                   () => toggleAge(option);
-                  return (
-                    <TouchableOpacity
-                      key={option}
-                      style={[styles.optionButton, isSelected && styles.optionButtonSelected]}
-                      onPress={onToggle}
-                    >
-                      <Text style={[styles.optionText, isSelected && styles.optionTextSelected]}>{option}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+              <ScrollView style={{ maxHeight: 400 }}>
+                <View style={styles.optionsGrid}>
+                  {(showMultiPicker === 'gender' ? GENDERS : 
+                    showMultiPicker === 'size' ? SIZES : 
+                    showMultiPicker === 'age' ? AGES :
+                    showMultiPicker === 'event' ? EVENTS :
+                    showMultiPicker === 'budget' ? BUDGETS :
+                    showMultiPicker === 'weather' ? WEATHER :
+                    BEHAVIORAL).map((option) => {
+                    const isSelected = showMultiPicker === 'gender' ? selectedGenders.includes(option) :
+                                       showMultiPicker === 'size' ? selectedSizes.includes(option) :
+                                       showMultiPicker === 'age' ? selectedAges.includes(option) :
+                                       showMultiPicker === 'event' ? selectedEvents.includes(option) :
+                                       showMultiPicker === 'budget' ? selectedBudgets.includes(option) :
+                                       showMultiPicker === 'weather' ? selectedWeather.includes(option) :
+                                       selectedBehavioral.includes(option);
+                    const onToggle = showMultiPicker === 'gender' ? () => toggleGender(option) :
+                                     showMultiPicker === 'size' ? () => toggleSize(option) :
+                                     showMultiPicker === 'age' ? () => toggleAge(option) :
+                                     showMultiPicker === 'event' ? () => toggleEvent(option) :
+                                     showMultiPicker === 'budget' ? () => toggleBudget(option) :
+                                     showMultiPicker === 'weather' ? () => toggleWeather(option) :
+                                     () => toggleBehavioral(option);
+                    return (
+                      <TouchableOpacity
+                        key={option}
+                        style={[styles.optionButton, isSelected && styles.optionButtonSelected]}
+                        onPress={onToggle}
+                      >
+                        <Text style={[styles.optionText, isSelected && styles.optionTextSelected]}>{option}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </ScrollView>
               <TouchableOpacity style={styles.modalDoneButton} onPress={() => setShowMultiPicker(null)}>
                 <Text style={styles.modalDoneText}>Terminé</Text>
               </TouchableOpacity>
