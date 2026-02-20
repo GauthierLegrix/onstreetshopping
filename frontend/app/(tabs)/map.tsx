@@ -12,14 +12,17 @@ import {
   KeyboardAvoidingView,
   Platform,
   Keyboard,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { WebView } from 'react-native-webview';
 import * as Location from 'expo-location';
+import { Audio } from 'expo-av';
 import { shopAPI, walletAPI } from '../../lib/api';
 import { useAuthStore } from '../../lib/authStore';
+import { useSavedSearchStore, SavedSearch } from '../../lib/savedSearchStore';
 import { COLORS, SHADOWS } from '../../lib/theme';
 import { SHOP_CATEGORIES, CATEGORY_ICONS, GENDERS, SIZES, AGES } from '../../lib/categories';
 
@@ -44,11 +47,21 @@ interface CitySuggestion {
   coordinates: [number, number];
 }
 
+interface ExtractedCriteria {
+  city: string | null;
+  categories: string[];
+  genders: string[];
+  sizes: string[];
+  ages: string[];
+  brand: string | null;
+}
+
 const { width, height } = Dimensions.get('window');
 
 export default function MapScreen() {
   const router = useRouter();
-  const { user } = useAuthStore();
+  const { user, token } = useAuthStore();
+  const { savedSearches, addSearch, removeSearch } = useSavedSearchStore();
   const [shops, setShops] = useState<Shop[]>([]);
   const [filteredShops, setFilteredShops] = useState<Shop[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -64,15 +77,27 @@ export default function MapScreen() {
   const [citySuggestions, setCitySuggestions] = useState<CitySuggestion[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
+  const [selectedCity, setSelectedCity] = useState<CitySuggestion | null>(null);
+  
+  // Voice state
+  const [isRecording, setIsRecording] = useState(false);
+  const [recording, setRecording] = useState<Audio.Recording | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [showVoiceConfirm, setShowVoiceConfirm] = useState(false);
+  const [voiceTranscription, setVoiceTranscription] = useState('');
+  const [extractedCriteria, setExtractedCriteria] = useState<ExtractedCriteria | null>(null);
   
   // Filter state
-  const [showFilters, setShowFilters] = useState(false);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedGenders, setSelectedGenders] = useState<string[]>([]);
   const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
   const [selectedAges, setSelectedAges] = useState<string[]>([]);
   const [brandSearch, setBrandSearch] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
+  
+  // Saved searches
+  const [showSavedSearches, setShowSavedSearches] = useState(false);
 
   // Fetch user location
   const getUserLocation = async () => {
@@ -113,7 +138,7 @@ export default function MapScreen() {
     fetchData();
   }, []);
 
-  // Apply filters
+  // Apply filters and auto-save search
   useEffect(() => {
     let filtered = [...shops];
     
@@ -154,6 +179,19 @@ export default function MapScreen() {
     }
     
     setFilteredShops(filtered);
+    
+    // Auto-save search if we have meaningful filters
+    if (selectedCity && (selectedCategories.length > 0 || selectedGenders.length > 0 || selectedSizes.length > 0 || selectedAges.length > 0 || brandSearch.trim())) {
+      addSearch({
+        city: selectedCity.name,
+        cityCoordinates: selectedCity.coordinates,
+        categories: selectedCategories,
+        genders: selectedGenders,
+        sizes: selectedSizes,
+        ages: selectedAges,
+        brand: brandSearch,
+      });
+    }
   }, [shops, selectedCategories, selectedGenders, selectedSizes, selectedAges, brandSearch]);
 
   // City search with French API
@@ -192,12 +230,12 @@ export default function MapScreen() {
 
   const selectCity = (city: CitySuggestion) => {
     setSearchQuery(city.name);
+    setSelectedCity(city);
     setMapCenter({ lat: city.coordinates[1], lng: city.coordinates[0] });
     setShowSuggestions(false);
     setCitySuggestions([]);
     Keyboard.dismiss();
     
-    // Update map
     if (webViewRef.current) {
       webViewRef.current.injectJavaScript(`
         map.setView([${city.coordinates[1]}, ${city.coordinates[0]}], 13);
@@ -210,6 +248,137 @@ export default function MapScreen() {
     if (userLocation && webViewRef.current) {
       webViewRef.current.injectJavaScript(`
         map.setView([${userLocation.lat}, ${userLocation.lng}], 14);
+        true;
+      `);
+    }
+  };
+
+  // Voice recording functions
+  const startRecording = async () => {
+    try {
+      const permission = await Audio.requestPermissionsAsync();
+      if (permission.status !== 'granted') {
+        Alert.alert('Permission refusée', 'L\'accès au microphone est nécessaire pour la recherche vocale.');
+        return;
+      }
+
+      await Audio.setAudioModeAsync({
+        allowsRecordingIOS: true,
+        playsInSilentModeIOS: true,
+      });
+
+      const { recording } = await Audio.Recording.createAsync(
+        Audio.RecordingOptionsPresets.HIGH_QUALITY
+      );
+      
+      setRecording(recording);
+      setIsRecording(true);
+    } catch (error) {
+      console.error('Failed to start recording:', error);
+      Alert.alert('Erreur', 'Impossible de démarrer l\'enregistrement');
+    }
+  };
+
+  const stopRecording = async () => {
+    if (!recording) return;
+
+    setIsRecording(false);
+    setIsAnalyzing(true);
+
+    try {
+      await recording.stopAndUnloadAsync();
+      const uri = recording.getURI();
+      setRecording(null);
+
+      if (uri) {
+        // Send to backend for analysis
+        const formData = new FormData();
+        formData.append('file', {
+          uri,
+          type: 'audio/wav',
+          name: 'voice_search.wav',
+        } as any);
+
+        const response = await fetch(`${process.env.EXPO_PUBLIC_BACKEND_URL}/api/voice/analyze`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+          },
+          body: formData,
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          setVoiceTranscription(data.transcription);
+          setExtractedCriteria(data.criteria);
+          setShowVoiceConfirm(true);
+        } else {
+          Alert.alert('Erreur', 'Impossible d\'analyser votre demande vocale');
+        }
+      }
+    } catch (error) {
+      console.error('Failed to process recording:', error);
+      Alert.alert('Erreur', 'Erreur lors du traitement de l\'enregistrement');
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const applyVoiceCriteria = async () => {
+    if (!extractedCriteria) return;
+
+    // Apply city if found
+    if (extractedCriteria.city) {
+      const cityResponse = await fetch(
+        `https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(extractedCriteria.city)}&fields=nom,code,codesPostaux,centre&limit=1`
+      );
+      const cityData = await cityResponse.json();
+      if (cityData.length > 0) {
+        const city: CitySuggestion = {
+          name: cityData[0].nom,
+          postcode: cityData[0].codesPostaux?.[0] || '',
+          coordinates: cityData[0].centre?.coordinates || [2.3522, 48.8566],
+        };
+        selectCity(city);
+      }
+    }
+
+    // Apply other criteria
+    if (extractedCriteria.categories.length > 0) {
+      setSelectedCategories(extractedCriteria.categories);
+    }
+    if (extractedCriteria.genders.length > 0) {
+      setSelectedGenders(extractedCriteria.genders);
+    }
+    if (extractedCriteria.sizes.length > 0) {
+      setSelectedSizes(extractedCriteria.sizes);
+    }
+    if (extractedCriteria.ages.length > 0) {
+      setSelectedAges(extractedCriteria.ages);
+    }
+    if (extractedCriteria.brand) {
+      setBrandSearch(extractedCriteria.brand);
+    }
+
+    setShowVoiceConfirm(false);
+    setExtractedCriteria(null);
+    setVoiceTranscription('');
+  };
+
+  const loadSavedSearch = (search: SavedSearch) => {
+    setSearchQuery(search.city);
+    setSelectedCity({ name: search.city, postcode: '', coordinates: search.cityCoordinates });
+    setMapCenter({ lat: search.cityCoordinates[1], lng: search.cityCoordinates[0] });
+    setSelectedCategories(search.categories);
+    setSelectedGenders(search.genders);
+    setSelectedSizes(search.sizes);
+    setSelectedAges(search.ages);
+    setBrandSearch(search.brand);
+    setShowSavedSearches(false);
+    
+    if (webViewRef.current) {
+      webViewRef.current.injectJavaScript(`
+        map.setView([${search.cityCoordinates[1]}, ${search.cityCoordinates[0]}], 13);
         true;
       `);
     }
@@ -311,7 +480,6 @@ export default function MapScreen() {
           
           L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
           
-          // User location marker
           if (userLoc) {
             const userIcon = L.divIcon({
               className: 'user-marker-wrapper',
@@ -339,7 +507,7 @@ export default function MapScreen() {
               <div class="popup-content">
                 <div class="popup-name">\${m.name}</div>
                 <div class="popup-category">\${m.category}</div>
-                <div class="popup-reward"><span>+\${m.reward.toFixed(2)}€ par visite</span></div>
+                <div class="popup-reward"><span>Récompense variable</span></div>
                 <button class="popup-button" onclick="window.ReactNativeWebView.postMessage('\${m.id}')">Voir la boutique</button>
               </div>
             \`;
@@ -371,10 +539,7 @@ export default function MapScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <KeyboardAvoidingView 
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={{ flex: 1 }}
-      >
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         {/* Header with wallet */}
         <View style={styles.header}>
           <View style={styles.headerLeft}>
@@ -389,7 +554,7 @@ export default function MapScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Search Bar */}
+        {/* Search Bar with Voice Button */}
         <View style={styles.searchContainer}>
           <View style={styles.searchInputContainer}>
             <Ionicons name="search" size={20} color={COLORS.textSecondary} />
@@ -404,15 +569,16 @@ export default function MapScreen() {
             {isSearching && <ActivityIndicator size="small" color={COLORS.primary} />}
           </View>
           
+          {/* Voice Button */}
           <TouchableOpacity 
-            style={[styles.filterButton, activeFiltersCount > 0 && styles.filterButtonActive]} 
-            onPress={() => setShowFilters(true)}
+            style={[styles.voiceButton, isRecording && styles.voiceButtonRecording]} 
+            onPress={isRecording ? stopRecording : startRecording}
+            disabled={isAnalyzing}
           >
-            <Ionicons name="options" size={20} color={activeFiltersCount > 0 ? COLORS.white : COLORS.primary} />
-            {activeFiltersCount > 0 && (
-              <View style={styles.filterBadge}>
-                <Text style={styles.filterBadgeText}>{activeFiltersCount}</Text>
-              </View>
+            {isAnalyzing ? (
+              <ActivityIndicator size="small" color={COLORS.white} />
+            ) : (
+              <Ionicons name={isRecording ? "stop" : "mic"} size={22} color={COLORS.white} />
             )}
           </TouchableOpacity>
         </View>
@@ -421,11 +587,7 @@ export default function MapScreen() {
         {showSuggestions && citySuggestions.length > 0 && (
           <View style={styles.suggestionsContainer}>
             {citySuggestions.map((city, index) => (
-              <TouchableOpacity
-                key={index}
-                style={styles.suggestionItem}
-                onPress={() => selectCity(city)}
-              >
+              <TouchableOpacity key={index} style={styles.suggestionItem} onPress={() => selectCity(city)}>
                 <Ionicons name="location" size={18} color={COLORS.primary} />
                 <View style={styles.suggestionContent}>
                   <Text style={styles.suggestionName}>{city.name}</Text>
@@ -435,6 +597,69 @@ export default function MapScreen() {
             ))}
           </View>
         )}
+
+        {/* Filters Row */}
+        <View style={styles.filtersRow}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filtersScroll}>
+            <TouchableOpacity style={styles.filterChipMain} onPress={() => setShowFilters(true)}>
+              <Ionicons name="options" size={16} color={COLORS.primary} />
+              <Text style={styles.filterChipMainText}>Critères</Text>
+              {activeFiltersCount > 0 && (
+                <View style={styles.filterCountBadge}>
+                  <Text style={styles.filterCountText}>{activeFiltersCount}</Text>
+                </View>
+              )}
+            </TouchableOpacity>
+            
+            {savedSearches.length > 0 && (
+              <TouchableOpacity style={styles.filterChipMain} onPress={() => setShowSavedSearches(true)}>
+                <Ionicons name="bookmark" size={16} color={COLORS.primary} />
+                <Text style={styles.filterChipMainText}>Sauvegardées</Text>
+              </TouchableOpacity>
+            )}
+            
+            {selectedCategories.map((cat, i) => (
+              <TouchableOpacity key={`cat-${i}`} style={styles.filterChipActive} onPress={() => toggleCategory(cat)}>
+                <Text style={styles.filterChipActiveText}>{cat}</Text>
+                <Ionicons name="close-circle" size={16} color={COLORS.white} />
+              </TouchableOpacity>
+            ))}
+            
+            {selectedGenders.map((g, i) => (
+              <TouchableOpacity key={`gen-${i}`} style={styles.filterChipActive} onPress={() => toggleGender(g)}>
+                <Text style={styles.filterChipActiveText}>{g}</Text>
+                <Ionicons name="close-circle" size={16} color={COLORS.white} />
+              </TouchableOpacity>
+            ))}
+            
+            {selectedSizes.map((s, i) => (
+              <TouchableOpacity key={`size-${i}`} style={styles.filterChipActive} onPress={() => toggleSize(s)}>
+                <Text style={styles.filterChipActiveText}>{s}</Text>
+                <Ionicons name="close-circle" size={16} color={COLORS.white} />
+              </TouchableOpacity>
+            ))}
+            
+            {selectedAges.map((a, i) => (
+              <TouchableOpacity key={`age-${i}`} style={styles.filterChipActive} onPress={() => toggleAge(a)}>
+                <Text style={styles.filterChipActiveText}>{a}</Text>
+                <Ionicons name="close-circle" size={16} color={COLORS.white} />
+              </TouchableOpacity>
+            ))}
+            
+            {brandSearch.trim() && (
+              <TouchableOpacity style={styles.filterChipActive} onPress={() => setBrandSearch('')}>
+                <Text style={styles.filterChipActiveText}>{brandSearch}</Text>
+                <Ionicons name="close-circle" size={16} color={COLORS.white} />
+              </TouchableOpacity>
+            )}
+            
+            {activeFiltersCount > 0 && (
+              <TouchableOpacity style={styles.clearChip} onPress={clearFilters}>
+                <Text style={styles.clearChipText}>Effacer</Text>
+              </TouchableOpacity>
+            )}
+          </ScrollView>
+        </View>
 
         {/* Map */}
         <View style={styles.mapContainer}>
@@ -455,7 +680,6 @@ export default function MapScreen() {
             </View>
           )}
           
-          {/* GPS Button */}
           {userLocation && (
             <TouchableOpacity style={styles.gpsButton} onPress={centerOnUser}>
               <Ionicons name="locate" size={24} color={COLORS.primary} />
@@ -468,12 +692,104 @@ export default function MapScreen() {
           <Text style={styles.resultsText}>{filteredShops.length} commerce(s) trouvé(s)</Text>
         </View>
 
-        {/* Filter Modal */}
+        {/* Voice Confirmation Modal */}
+        <Modal visible={showVoiceConfirm} transparent animationType="fade">
+          <View style={styles.modalOverlay}>
+            <View style={styles.voiceConfirmModal}>
+              <View style={styles.voiceConfirmHeader}>
+                <Ionicons name="mic" size={32} color={COLORS.primary} />
+                <Text style={styles.voiceConfirmTitle}>J'ai compris :</Text>
+              </View>
+              <Text style={styles.transcriptionText}>"{voiceTranscription}"</Text>
+              
+              {extractedCriteria && (
+                <View style={styles.extractedCriteria}>
+                  {extractedCriteria.city && (
+                    <View style={styles.criteriaRow}>
+                      <Ionicons name="location" size={18} color={COLORS.primary} />
+                      <Text style={styles.criteriaText}>Ville : {extractedCriteria.city}</Text>
+                    </View>
+                  )}
+                  {extractedCriteria.categories.length > 0 && (
+                    <View style={styles.criteriaRow}>
+                      <Ionicons name="pricetag" size={18} color={COLORS.primary} />
+                      <Text style={styles.criteriaText}>Catégories : {extractedCriteria.categories.join(', ')}</Text>
+                    </View>
+                  )}
+                  {extractedCriteria.genders.length > 0 && (
+                    <View style={styles.criteriaRow}>
+                      <Ionicons name="people" size={18} color={COLORS.primary} />
+                      <Text style={styles.criteriaText}>Genre : {extractedCriteria.genders.join(', ')}</Text>
+                    </View>
+                  )}
+                  {extractedCriteria.sizes.length > 0 && (
+                    <View style={styles.criteriaRow}>
+                      <Ionicons name="resize" size={18} color={COLORS.primary} />
+                      <Text style={styles.criteriaText}>Taille : {extractedCriteria.sizes.join(', ')}</Text>
+                    </View>
+                  )}
+                  {extractedCriteria.ages.length > 0 && (
+                    <View style={styles.criteriaRow}>
+                      <Ionicons name="calendar" size={18} color={COLORS.primary} />
+                      <Text style={styles.criteriaText}>Âge : {extractedCriteria.ages.join(', ')}</Text>
+                    </View>
+                  )}
+                  {extractedCriteria.brand && (
+                    <View style={styles.criteriaRow}>
+                      <Ionicons name="ribbon" size={18} color={COLORS.primary} />
+                      <Text style={styles.criteriaText}>Marque : {extractedCriteria.brand}</Text>
+                    </View>
+                  )}
+                </View>
+              )}
+              
+              <View style={styles.voiceConfirmButtons}>
+                <TouchableOpacity style={styles.cancelButton} onPress={() => setShowVoiceConfirm(false)}>
+                  <Text style={styles.cancelButtonText}>Annuler</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.applyButton} onPress={applyVoiceCriteria}>
+                  <Text style={styles.applyButtonText}>Appliquer</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
+
+        {/* Saved Searches Modal */}
+        <Modal visible={showSavedSearches} transparent animationType="slide">
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContent}>
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>Recherches sauvegardées</Text>
+                <TouchableOpacity onPress={() => setShowSavedSearches(false)}>
+                  <Ionicons name="close" size={24} color={COLORS.text} />
+                </TouchableOpacity>
+              </View>
+              <ScrollView style={styles.savedSearchesList}>
+                {savedSearches.map((search) => (
+                  <TouchableOpacity key={search.id} style={styles.savedSearchItem} onPress={() => loadSavedSearch(search)}>
+                    <View style={styles.savedSearchContent}>
+                      <Text style={styles.savedSearchCity}>{search.city}</Text>
+                      <Text style={styles.savedSearchCriteria} numberOfLines={1}>
+                        {[...search.categories, ...search.genders, ...search.sizes, search.brand].filter(Boolean).join(', ') || 'Tous les critères'}
+                      </Text>
+                    </View>
+                    <TouchableOpacity onPress={() => removeSearch(search.id)} style={styles.deleteSearchButton}>
+                      <Ionicons name="trash-outline" size={20} color={COLORS.error} />
+                    </TouchableOpacity>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          </View>
+        </Modal>
+
+        {/* Filters Modal */}
         <Modal visible={showFilters} animationType="slide" transparent>
           <View style={styles.modalOverlay}>
             <View style={styles.modalContent}>
               <View style={styles.modalHeader}>
-                <Text style={styles.modalTitle}>Filtres</Text>
+                <Text style={styles.modalTitle}>Critères</Text>
                 <TouchableOpacity onPress={() => setShowFilters(false)}>
                   <Ionicons name="close" size={24} color={COLORS.text} />
                 </TouchableOpacity>
@@ -492,23 +808,17 @@ export default function MapScreen() {
                         <Ionicons name={CATEGORY_ICONS[parentCat] as any || 'storefront'} size={18} color={COLORS.primary} />
                         <Text style={styles.parentCategoryText}>{parentCat}</Text>
                       </View>
-                      <Ionicons 
-                        name={expandedCategory === parentCat ? 'chevron-up' : 'chevron-down'} 
-                        size={18} 
-                        color={COLORS.textSecondary} 
-                      />
+                      <Ionicons name={expandedCategory === parentCat ? 'chevron-up' : 'chevron-down'} size={18} color={COLORS.textSecondary} />
                     </TouchableOpacity>
                     {expandedCategory === parentCat && (
                       <View style={styles.subCategoriesWrap}>
                         {subCats.map((subCat) => (
                           <TouchableOpacity
                             key={subCat}
-                            style={[styles.filterChip, selectedCategories.includes(subCat) && styles.filterChipActive]}
+                            style={[styles.filterChip, selectedCategories.includes(subCat) && styles.filterChipSelected]}
                             onPress={() => toggleCategory(subCat)}
                           >
-                            <Text style={[styles.filterChipText, selectedCategories.includes(subCat) && styles.filterChipTextActive]}>
-                              {subCat}
-                            </Text>
+                            <Text style={[styles.filterChipText, selectedCategories.includes(subCat) && styles.filterChipTextSelected]}>{subCat}</Text>
                           </TouchableOpacity>
                         ))}
                       </View>
@@ -520,12 +830,8 @@ export default function MapScreen() {
                 <Text style={styles.filterSectionTitle}>Genre</Text>
                 <View style={styles.filterChipsRow}>
                   {GENDERS.map((g) => (
-                    <TouchableOpacity
-                      key={g}
-                      style={[styles.filterChip, selectedGenders.includes(g) && styles.filterChipActive]}
-                      onPress={() => toggleGender(g)}
-                    >
-                      <Text style={[styles.filterChipText, selectedGenders.includes(g) && styles.filterChipTextActive]}>{g}</Text>
+                    <TouchableOpacity key={g} style={[styles.filterChip, selectedGenders.includes(g) && styles.filterChipSelected]} onPress={() => toggleGender(g)}>
+                      <Text style={[styles.filterChipText, selectedGenders.includes(g) && styles.filterChipTextSelected]}>{g}</Text>
                     </TouchableOpacity>
                   ))}
                 </View>
@@ -534,12 +840,8 @@ export default function MapScreen() {
                 <Text style={styles.filterSectionTitle}>Taille</Text>
                 <View style={styles.filterChipsRow}>
                   {SIZES.map((s) => (
-                    <TouchableOpacity
-                      key={s}
-                      style={[styles.filterChip, selectedSizes.includes(s) && styles.filterChipActive]}
-                      onPress={() => toggleSize(s)}
-                    >
-                      <Text style={[styles.filterChipText, selectedSizes.includes(s) && styles.filterChipTextActive]}>{s}</Text>
+                    <TouchableOpacity key={s} style={[styles.filterChip, selectedSizes.includes(s) && styles.filterChipSelected]} onPress={() => toggleSize(s)}>
+                      <Text style={[styles.filterChipText, selectedSizes.includes(s) && styles.filterChipTextSelected]}>{s}</Text>
                     </TouchableOpacity>
                   ))}
                 </View>
@@ -548,12 +850,8 @@ export default function MapScreen() {
                 <Text style={styles.filterSectionTitle}>Âge</Text>
                 <View style={styles.filterChipsRow}>
                   {AGES.map((a) => (
-                    <TouchableOpacity
-                      key={a}
-                      style={[styles.filterChip, selectedAges.includes(a) && styles.filterChipActive]}
-                      onPress={() => toggleAge(a)}
-                    >
-                      <Text style={[styles.filterChipText, selectedAges.includes(a) && styles.filterChipTextActive]}>{a}</Text>
+                    <TouchableOpacity key={a} style={[styles.filterChip, selectedAges.includes(a) && styles.filterChipSelected]} onPress={() => toggleAge(a)}>
+                      <Text style={[styles.filterChipText, selectedAges.includes(a) && styles.filterChipTextSelected]}>{a}</Text>
                     </TouchableOpacity>
                   ))}
                 </View>
@@ -570,11 +868,11 @@ export default function MapScreen() {
               </ScrollView>
 
               <View style={styles.modalFooter}>
-                <TouchableOpacity style={styles.clearButton} onPress={clearFilters}>
-                  <Text style={styles.clearButtonText}>Réinitialiser</Text>
+                <TouchableOpacity style={styles.clearFilterButton} onPress={clearFilters}>
+                  <Text style={styles.clearFilterButtonText}>Réinitialiser</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.applyButton} onPress={() => setShowFilters(false)}>
-                  <Text style={styles.applyButtonText}>Appliquer ({filteredShops.length})</Text>
+                <TouchableOpacity style={styles.applyFilterButton} onPress={() => setShowFilters(false)}>
+                  <Text style={styles.applyFilterButtonText}>Appliquer ({filteredShops.length})</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -598,15 +896,23 @@ const styles = StyleSheet.create({
   searchContainer: { flexDirection: 'row', paddingHorizontal: 16, paddingVertical: 12, gap: 10, backgroundColor: COLORS.white, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   searchInputContainer: { flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.backgroundSecondary, borderRadius: 12, paddingHorizontal: 12, gap: 8 },
   searchInput: { flex: 1, height: 44, fontSize: 15, color: COLORS.text },
-  filterButton: { width: 44, height: 44, borderRadius: 12, backgroundColor: COLORS.backgroundSecondary, justifyContent: 'center', alignItems: 'center' },
-  filterButtonActive: { backgroundColor: COLORS.primary },
-  filterBadge: { position: 'absolute', top: -4, right: -4, backgroundColor: COLORS.error, width: 18, height: 18, borderRadius: 9, justifyContent: 'center', alignItems: 'center' },
-  filterBadgeText: { color: COLORS.white, fontSize: 10, fontWeight: '600' },
+  voiceButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: COLORS.primary, justifyContent: 'center', alignItems: 'center' },
+  voiceButtonRecording: { backgroundColor: '#EF4444' },
   suggestionsContainer: { backgroundColor: COLORS.white, borderBottomWidth: 1, borderBottomColor: COLORS.border, maxHeight: 200 },
   suggestionItem: { flexDirection: 'row', alignItems: 'center', padding: 12, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight, gap: 10 },
   suggestionContent: { flex: 1 },
   suggestionName: { fontSize: 15, color: COLORS.text, fontWeight: '500' },
   suggestionPostcode: { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
+  filtersRow: { backgroundColor: COLORS.white, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  filtersScroll: { paddingHorizontal: 16, paddingVertical: 10, gap: 8 },
+  filterChipMain: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.backgroundSecondary, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, marginRight: 8, gap: 6 },
+  filterChipMainText: { fontSize: 13, color: COLORS.primary, fontWeight: '500' },
+  filterCountBadge: { backgroundColor: COLORS.primary, width: 18, height: 18, borderRadius: 9, justifyContent: 'center', alignItems: 'center' },
+  filterCountText: { fontSize: 10, color: COLORS.white, fontWeight: '600' },
+  filterChipActive: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.primary, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, marginRight: 8, gap: 6 },
+  filterChipActiveText: { fontSize: 13, color: COLORS.white, fontWeight: '500' },
+  clearChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, marginRight: 8, borderWidth: 1, borderColor: COLORS.error },
+  clearChipText: { fontSize: 13, color: COLORS.error, fontWeight: '500' },
   mapContainer: { flex: 1, position: 'relative' },
   map: { flex: 1 },
   emptyMap: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.backgroundSecondary },
@@ -618,6 +924,24 @@ const styles = StyleSheet.create({
   modalContent: { backgroundColor: COLORS.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '85%' },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   modalTitle: { fontSize: 20, fontWeight: '600', color: COLORS.text },
+  voiceConfirmModal: { backgroundColor: COLORS.white, marginHorizontal: 20, borderRadius: 20, padding: 24, alignSelf: 'center', marginTop: 'auto', marginBottom: 'auto', width: width - 40 },
+  voiceConfirmHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 16 },
+  voiceConfirmTitle: { fontSize: 18, fontWeight: '600', color: COLORS.text },
+  transcriptionText: { fontSize: 16, color: COLORS.textSecondary, fontStyle: 'italic', marginBottom: 20, lineHeight: 24 },
+  extractedCriteria: { backgroundColor: COLORS.backgroundSecondary, borderRadius: 12, padding: 16, marginBottom: 20 },
+  criteriaRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
+  criteriaText: { fontSize: 14, color: COLORS.text },
+  voiceConfirmButtons: { flexDirection: 'row', gap: 12 },
+  cancelButton: { flex: 1, paddingVertical: 14, borderRadius: 12, backgroundColor: COLORS.backgroundSecondary, alignItems: 'center' },
+  cancelButtonText: { fontSize: 15, fontWeight: '600', color: COLORS.textSecondary },
+  applyButton: { flex: 1, paddingVertical: 14, borderRadius: 12, backgroundColor: COLORS.primary, alignItems: 'center' },
+  applyButtonText: { fontSize: 15, fontWeight: '600', color: COLORS.white },
+  savedSearchesList: { maxHeight: 400 },
+  savedSearchItem: { flexDirection: 'row', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight },
+  savedSearchContent: { flex: 1 },
+  savedSearchCity: { fontSize: 16, fontWeight: '600', color: COLORS.text },
+  savedSearchCriteria: { fontSize: 13, color: COLORS.textSecondary, marginTop: 4 },
+  deleteSearchButton: { padding: 8 },
   filterScroll: { maxHeight: 450, paddingHorizontal: 16 },
   filterSectionTitle: { fontSize: 16, fontWeight: '600', color: COLORS.text, marginTop: 20, marginBottom: 12 },
   parentCategoryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight },
@@ -626,13 +950,13 @@ const styles = StyleSheet.create({
   subCategoriesWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 12, paddingLeft: 28 },
   filterChipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   filterChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: COLORS.backgroundSecondary, borderWidth: 1, borderColor: COLORS.border },
-  filterChipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+  filterChipSelected: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
   filterChipText: { fontSize: 13, color: COLORS.text },
-  filterChipTextActive: { color: COLORS.white, fontWeight: '500' },
+  filterChipTextSelected: { color: COLORS.white, fontWeight: '500' },
   brandInput: { backgroundColor: COLORS.backgroundSecondary, borderRadius: 12, padding: 14, fontSize: 15, color: COLORS.text, borderWidth: 1, borderColor: COLORS.border },
   modalFooter: { flexDirection: 'row', padding: 16, gap: 12, borderTopWidth: 1, borderTopColor: COLORS.border },
-  clearButton: { flex: 1, paddingVertical: 14, borderRadius: 12, backgroundColor: COLORS.backgroundSecondary, alignItems: 'center' },
-  clearButtonText: { fontSize: 15, fontWeight: '600', color: COLORS.textSecondary },
-  applyButton: { flex: 2, paddingVertical: 14, borderRadius: 12, backgroundColor: COLORS.primary, alignItems: 'center' },
-  applyButtonText: { fontSize: 15, fontWeight: '600', color: COLORS.white },
+  clearFilterButton: { flex: 1, paddingVertical: 14, borderRadius: 12, backgroundColor: COLORS.backgroundSecondary, alignItems: 'center' },
+  clearFilterButtonText: { fontSize: 15, fontWeight: '600', color: COLORS.textSecondary },
+  applyFilterButton: { flex: 2, paddingVertical: 14, borderRadius: 12, backgroundColor: COLORS.primary, alignItems: 'center' },
+  applyFilterButtonText: { fontSize: 15, fontWeight: '600', color: COLORS.white },
 });
