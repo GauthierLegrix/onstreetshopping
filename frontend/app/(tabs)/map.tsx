@@ -23,6 +23,7 @@ import { Audio } from 'expo-av';
 import { shopAPI, walletAPI } from '../../lib/api';
 import { useAuthStore } from '../../lib/authStore';
 import { useSavedSearchStore, SavedSearch } from '../../lib/savedSearchStore';
+import { useSearchCriteriaStore } from '../../lib/searchCriteriaStore';
 import { COLORS, SHADOWS } from '../../lib/theme';
 import { 
   SHOP_CATEGORIES, 
