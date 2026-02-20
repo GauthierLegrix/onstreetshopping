@@ -28,6 +28,7 @@ import {
   BUDGETS,
   WEATHER,
   BEHAVIORAL,
+  DISTANCES,
   SIZE_GROUPS,
   CRITERIA_ICONS
 } from '../../lib/categories';
