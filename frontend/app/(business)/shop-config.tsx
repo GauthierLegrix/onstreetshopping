@@ -119,9 +119,13 @@ export default function ShopConfigScreen() {
         setLatitude(data.latitude || 48.8566);
         setLongitude(data.longitude || 2.3522);
         setSelectedCategories(data.categories || []);
+        setSelectedEvents(data.events || []);
         setSelectedGenders(data.genders || []);
         setSelectedSizes(data.sizes || []);
         setSelectedAges(data.ages || []);
+        setSelectedBudgets(data.budgets || []);
+        setSelectedWeather(data.weather || []);
+        setSelectedBehavioral(data.behavioral || []);
         setBrands((data.brands || []).join(', '));
         setPromos((data.promos || []).join('\n'));
         setPhone(data.phone || '');
@@ -216,6 +220,14 @@ export default function ShopConfigScreen() {
     );
   };
 
+  const toggleEvent = (event: string) => {
+    setSelectedEvents(prev => 
+      prev.includes(event) 
+        ? prev.filter(e => e !== event)
+        : [...prev, event]
+    );
+  };
+
   const toggleGender = (gender: string) => {
     setSelectedGenders(prev => 
       prev.includes(gender) 
@@ -240,6 +252,30 @@ export default function ShopConfigScreen() {
     );
   };
 
+  const toggleBudget = (budget: string) => {
+    setSelectedBudgets(prev => 
+      prev.includes(budget) 
+        ? prev.filter(b => b !== budget)
+        : [...prev, budget]
+    );
+  };
+
+  const toggleWeather = (weather: string) => {
+    setSelectedWeather(prev => 
+      prev.includes(weather) 
+        ? prev.filter(w => w !== weather)
+        : [...prev, weather]
+    );
+  };
+
+  const toggleBehavioral = (behavioral: string) => {
+    setSelectedBehavioral(prev => 
+      prev.includes(behavioral) 
+        ? prev.filter(b => b !== behavioral)
+        : [...prev, behavioral]
+    );
+  };
+
   const handleSave = async () => {
     if (!name || !address) {
       Alert.alert('Erreur', 'Le nom et l\'adresse sont obligatoires');
@@ -255,9 +291,13 @@ export default function ShopConfigScreen() {
         latitude,
         longitude,
         categories: selectedCategories,
+        events: selectedEvents,
         genders: selectedGenders,
         sizes: selectedSizes,
         ages: selectedAges,
+        budgets: selectedBudgets,
+        weather: selectedWeather,
+        behavioral: selectedBehavioral,
         brands: brands.split(',').map(b => b.trim()).filter(b => b),
         promos: promos.split('\n').map(p => p.trim()).filter(p => p),
         phone,
