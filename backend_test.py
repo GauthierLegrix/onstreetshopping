@@ -692,7 +692,8 @@ class BackendTester:
 
 def main():
     tester = BackendTester()
-    tester.run_full_test_flow()
+    # Run only the Stripe checkout test flow as requested
+    tester.run_stripe_checkout_test_flow()
 
 if __name__ == "__main__":
     main()
