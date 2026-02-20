@@ -398,6 +398,9 @@ export default function MapScreen() {
     if (extractedCriteria.categories.length > 0) {
       setSelectedCategories(extractedCriteria.categories);
     }
+    if (extractedCriteria.events.length > 0) {
+      setSelectedEvents(extractedCriteria.events);
+    }
     if (extractedCriteria.genders.length > 0) {
       setSelectedGenders(extractedCriteria.genders);
     }
@@ -406,6 +409,15 @@ export default function MapScreen() {
     }
     if (extractedCriteria.ages.length > 0) {
       setSelectedAges(extractedCriteria.ages);
+    }
+    if (extractedCriteria.budgets.length > 0) {
+      setSelectedBudgets(extractedCriteria.budgets);
+    }
+    if (extractedCriteria.weather.length > 0) {
+      setSelectedWeather(extractedCriteria.weather);
+    }
+    if (extractedCriteria.behavioral.length > 0) {
+      setSelectedBehavioral(extractedCriteria.behavioral);
     }
     if (extractedCriteria.brand) {
       setBrandSearch(extractedCriteria.brand);
