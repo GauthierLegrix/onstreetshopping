@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -13,15 +13,18 @@ import { Ionicons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { visitAPI, authAPI } from '../../lib/api';
 import { useAuthStore } from '../../lib/authStore';
+import { useSearchCriteriaStore } from '../../lib/searchCriteriaStore';
 import { COLORS, SHADOWS } from '../../lib/theme';
 
 const { height } = Dimensions.get('window');
 
 export default function ScanScreen() {
   const { updateWalletBalance } = useAuthStore();
+  const { criteria } = useSearchCriteriaStore();
   const [permission, requestPermission] = useCameraPermissions();
   const [scanned, setScanned] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const alertShownRef = useRef(false);
 
   useEffect(() => {
     if (!permission?.granted) {
@@ -29,28 +32,75 @@ export default function ScanScreen() {
     }
   }, []);
 
+  // Reset alert ref when scanned changes
+  useEffect(() => {
+    if (!scanned) {
+      alertShownRef.current = false;
+    }
+  }, [scanned]);
+
   const handleBarCodeScanned = async ({ type, data }: { type: string; data: string }) => {
-    if (scanned || isProcessing) return;
+    if (scanned || isProcessing || alertShownRef.current) return;
     
     setScanned(true);
     setIsProcessing(true);
+    alertShownRef.current = true;
 
     try {
-      const visit = await visitAPI.validate(data);
+      // Convert criteria to API format
+      const userCriteria = {
+        product: criteria.product || '',
+        categories: criteria.categories || [],
+        budgets: criteria.budgets || [],
+        events: criteria.events || [],
+        brands: criteria.brands || [],
+        sizes: criteria.sizes || [],
+        distances: criteria.distances || [],
+        behavioral: criteria.behavioral || [],
+        weather: criteria.weather || [],
+        ages: criteria.ages || [],
+        genders: criteria.genders || [],
+      };
+
+      const visit = await visitAPI.validate(data, userCriteria);
       
       const userData = await authAPI.getMe();
       updateWalletBalance(userData.wallet_balance);
       
+      setIsProcessing(false);
+      
+      // Format reward message based on score
+      let message = `Score: ${visit.score}/100\n`;
+      message += `Récompense: ${visit.reward_amount.toFixed(2)}€`;
+      if (visit.score >= 50) {
+        message += '\n\nExcellent matching !';
+      }
+      
       Alert.alert(
-        'Visite validée !',
-        `Félicitations ! Vous avez gagné ${visit.reward_amount.toFixed(2)}€ chez ${visit.shop_name}.`,
-        [{ text: 'Super !', onPress: () => { setScanned(false); } }]
+        `${visit.reward_type}`,
+        `${visit.shop_name}\n\n${message}`,
+        [{ 
+          text: 'Super !', 
+          onPress: () => { 
+            setScanned(false);
+            alertShownRef.current = false;
+          } 
+        }]
       );
     } catch (error: any) {
-      const message = error.response?.data?.detail || 'Erreur lors de la validation';
-      Alert.alert('Erreur', message, [{ text: 'Réessayer', onPress: () => setScanned(false) }]);
-    } finally {
       setIsProcessing(false);
+      const message = error.response?.data?.detail || 'Erreur lors de la validation';
+      Alert.alert(
+        'Erreur', 
+        message, 
+        [{ 
+          text: 'OK', 
+          onPress: () => {
+            setScanned(false);
+            alertShownRef.current = false;
+          }
+        }]
+      );
     }
   };
 
