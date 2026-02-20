@@ -8,18 +8,20 @@ import {
   ActivityIndicator,
   Alert,
   Linking,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { businessAPI } from '../../lib/api';
 import { COLORS, SHADOWS } from '../../lib/theme';
+import * as WebBrowser from 'expo-web-browser';
 
 interface Package {
   id: string;
-  customers: number;
+  visitors: number;
   price: number;
-  price_per_customer: number;
+  price_per_visitor: number;
 }
 
 export default function PackagesScreen() {
@@ -51,12 +53,29 @@ export default function PackagesScreen() {
 
     setIsProcessing(true);
     try {
-      const originUrl = typeof window !== 'undefined' ? window.location.origin : 'https://local-commerce-15.preview.emergentagent.com';
-      const response = await businessAPI.createCheckout(selectedPackage, originUrl);
+      const response = await businessAPI.createCheckout(selectedPackage);
       
       if (response.url) {
-        // Open Stripe checkout
-        await Linking.openURL(response.url);
+        // Open Stripe checkout in browser
+        if (Platform.OS === 'web') {
+          window.location.href = response.url;
+        } else {
+          const result = await WebBrowser.openBrowserAsync(response.url);
+          
+          // After returning from browser, check payment status
+          if (result.type === 'cancel' || result.type === 'dismiss') {
+            try {
+              const status = await businessAPI.getPaymentStatus(response.session_id);
+              if (status.status === 'paid') {
+                Alert.alert('Succès', `${status.visitors_added} visiteurs ajoutés à votre forfait !`, [
+                  { text: 'OK', onPress: () => router.back() }
+                ]);
+              }
+            } catch (e) {
+              // Payment not completed yet
+            }
+          }
+        }
       }
     } catch (error: any) {
       const message = error.response?.data?.detail || 'Erreur lors du paiement';
@@ -85,13 +104,13 @@ export default function PackagesScreen() {
         <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
           <Ionicons name="arrow-back" size={24} color={COLORS.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Acheter des clients</Text>
+        <Text style={styles.headerTitle}>Acheter des visiteurs</Text>
         <View style={{ width: 44 }} />
       </View>
 
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
         <Text style={styles.subtitle}>
-          Choisissez le nombre de clients que vous souhaitez recevoir. Chaque client qui scanne votre QR code vous coûte 0,15€.
+          Choisissez le nombre de visiteurs que vous souhaitez recevoir. Chaque visiteur qui scanne votre QR code vous coûte 0,15€.
         </Text>
 
         <View style={styles.packagesGrid}>
@@ -111,11 +130,11 @@ export default function PackagesScreen() {
                   color={selectedPackage === pkg.id ? COLORS.white : COLORS.primary}
                 />
               </View>
-              <Text style={[styles.packageCustomers, selectedPackage === pkg.id && styles.packageTextSelected]}>
-                {pkg.customers}
+              <Text style={[styles.packageVisitors, selectedPackage === pkg.id && styles.packageTextSelected]}>
+                {pkg.visitors}
               </Text>
               <Text style={[styles.packageLabel, selectedPackage === pkg.id && styles.packageTextSelectedLight]}>
-                clients
+                visiteurs
               </Text>
               <Text style={[styles.packagePrice, selectedPackage === pkg.id && styles.packageTextSelected]}>
                 {pkg.price.toFixed(2)} €
@@ -130,10 +149,10 @@ export default function PackagesScreen() {
             <Text style={styles.summaryTitle}>Récapitulatif</Text>
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Forfait sélectionné</Text>
-              <Text style={styles.summaryValue}>{selectedPkg.customers} clients</Text>
+              <Text style={styles.summaryValue}>{selectedPkg.visitors} visiteurs</Text>
             </View>
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Prix par client</Text>
+              <Text style={styles.summaryLabel}>Prix par visiteur</Text>
               <Text style={styles.summaryValue}>0,15 €</Text>
             </View>
             <View style={[styles.summaryRow, styles.summaryTotal]}>
@@ -180,7 +199,7 @@ const styles = StyleSheet.create({
   packageCard: { width: '47%', backgroundColor: COLORS.white, borderRadius: 16, padding: 16, alignItems: 'center', borderWidth: 2, borderColor: COLORS.border, ...SHADOWS.small },
   packageCardSelected: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
   packageHeader: { marginBottom: 8 },
-  packageCustomers: { fontSize: 32, fontWeight: 'bold', color: COLORS.text },
+  packageVisitors: { fontSize: 32, fontWeight: 'bold', color: COLORS.text },
   packageLabel: { fontSize: 14, color: COLORS.textSecondary },
   packagePrice: { fontSize: 18, fontWeight: '600', color: COLORS.primary, marginTop: 8 },
   packageTextSelected: { color: COLORS.white },

@@ -103,7 +103,7 @@ export default function BusinessDashboard() {
         <View style={styles.statsContainer}>
           <View style={styles.statCard}>
             <Ionicons name="people" size={28} color={COLORS.primary} />
-            <Text style={styles.statValue}>{stats?.today_visits || 0}</Text>
+            <Text style={styles.statValue}>{stats?.today_visitors || 0}</Text>
             <Text style={styles.statLabel}>Aujourd'hui</Text>
           </View>
           <View style={styles.statCard}>
@@ -113,17 +113,27 @@ export default function BusinessDashboard() {
           </View>
           <View style={styles.statCard}>
             <Ionicons name="ticket" size={28} color={COLORS.warning} />
-            <Text style={styles.statValue}>{stats?.remaining_customers || 0}</Text>
+            <Text style={styles.statValue}>{stats?.remaining_visitors || 0}</Text>
             <Text style={styles.statLabel}>Restants</Text>
           </View>
         </View>
+
+        {/* Daily limit info */}
+        {stats?.daily_visitor_limit > 0 && (
+          <View style={styles.limitInfo}>
+            <Ionicons name="information-circle" size={18} color={COLORS.primary} />
+            <Text style={styles.limitText}>
+              Limite : {stats.today_visitors}/{stats.daily_visitor_limit} visiteurs/jour
+            </Text>
+          </View>
+        )}
 
         {/* Quick Actions */}
         <Text style={styles.sectionTitle}>Actions rapides</Text>
         
         <TouchableOpacity
-          style={[styles.actionCard, stats?.remaining_customers <= 0 && styles.actionCardDisabled]}
-          onPress={() => stats?.remaining_customers > 0 ? router.push('/(business)/qr-code') : Alert.alert('Forfait requis', 'Achetez un forfait clients pour générer un QR code')}
+          style={[styles.actionCard, stats?.remaining_visitors <= 0 && styles.actionCardDisabled]}
+          onPress={() => stats?.remaining_visitors > 0 ? router.push('/(business)/qr-code') : Alert.alert('Forfait requis', 'Achetez un forfait visiteurs pour générer un QR code')}
         >
           <View style={[styles.actionIcon, { backgroundColor: stats?.is_qr_active ? 'rgba(16,185,129,0.15)' : COLORS.backgroundSecondary }]}>
             <Ionicons name="qr-code" size={28} color={stats?.is_qr_active ? COLORS.success : COLORS.primary} />
@@ -142,8 +152,8 @@ export default function BusinessDashboard() {
             <Ionicons name="cart" size={28} color={COLORS.primary} />
           </View>
           <View style={styles.actionContent}>
-            <Text style={styles.actionTitle}>Acheter des clients</Text>
-            <Text style={styles.actionSubtitle}>Forfaits à partir de 100 clients</Text>
+            <Text style={styles.actionTitle}>Acheter des visiteurs</Text>
+            <Text style={styles.actionSubtitle}>Forfaits à partir de 100 visiteurs</Text>
           </View>
           <Ionicons name="chevron-forward" size={24} color={COLORS.textSecondary} />
         </TouchableOpacity>
@@ -180,10 +190,12 @@ const styles = StyleSheet.create({
   statusHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
   statusTitle: { fontSize: 16, fontWeight: '600', color: COLORS.success },
   statusText: { fontSize: 13, color: COLORS.textSecondary },
-  statsContainer: { flexDirection: 'row', gap: 12, marginBottom: 24 },
+  statsContainer: { flexDirection: 'row', gap: 12, marginBottom: 16 },
   statCard: { flex: 1, backgroundColor: COLORS.white, borderRadius: 16, padding: 16, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border, ...SHADOWS.small },
   statValue: { fontSize: 24, fontWeight: 'bold', color: COLORS.text, marginTop: 8 },
   statLabel: { fontSize: 12, color: COLORS.textSecondary, marginTop: 4 },
+  limitInfo: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: COLORS.backgroundSecondary, padding: 12, borderRadius: 12, marginBottom: 24 },
+  limitText: { fontSize: 13, color: COLORS.textSecondary },
   sectionTitle: { fontSize: 18, fontWeight: '600', color: COLORS.text, marginBottom: 16 },
   actionCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.white, borderRadius: 16, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: COLORS.border, ...SHADOWS.small },
   actionCardDisabled: { opacity: 0.5 },

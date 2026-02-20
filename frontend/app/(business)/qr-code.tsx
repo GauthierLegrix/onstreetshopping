@@ -28,7 +28,7 @@ export default function QRCodeScreen() {
       ]);
       setStats(statsData);
       if (shop.daily_qr_code && shop.daily_qr_date === new Date().toISOString().split('T')[0]) {
-        setQrData({ qr_code: shop.daily_qr_code, date: shop.daily_qr_date, remaining_customers: statsData.remaining_customers });
+        setQrData({ qr_code: shop.daily_qr_code, date: shop.daily_qr_date, remaining_visitors: statsData.remaining_visitors });
       }
     } catch (error) {
       console.error('Error:', error);
@@ -78,14 +78,24 @@ export default function QRCodeScreen() {
         {/* Stats */}
         <View style={styles.statsRow}>
           <View style={styles.statItem}>
-            <Text style={styles.statValue}>{stats?.remaining_customers || 0}</Text>
-            <Text style={styles.statLabel}>Clients restants</Text>
+            <Text style={styles.statValue}>{stats?.remaining_visitors || 0}</Text>
+            <Text style={styles.statLabel}>Visiteurs restants</Text>
           </View>
           <View style={styles.statItem}>
-            <Text style={styles.statValue}>{stats?.today_visits || 0}</Text>
+            <Text style={styles.statValue}>{stats?.today_visitors || 0}</Text>
             <Text style={styles.statLabel}>Visites aujourd'hui</Text>
           </View>
         </View>
+
+        {/* Daily limit */}
+        {stats?.daily_visitor_limit > 0 && (
+          <View style={styles.limitCard}>
+            <Ionicons name="speedometer" size={20} color={COLORS.primary} />
+            <Text style={styles.limitText}>
+              Limite journalière : {stats.today_visitors} / {stats.daily_visitor_limit} visiteurs
+            </Text>
+          </View>
+        )}
 
         {qrData ? (
           <View style={styles.qrContainer}>
@@ -101,7 +111,7 @@ export default function QRCodeScreen() {
             <View style={styles.instructionsCard}>
               <Ionicons name="information-circle" size={24} color={COLORS.primary} />
               <Text style={styles.instructionsText}>
-                Les clients scannent ce QR code avec l'application pour valider leur visite et recevoir leur récompense.
+                Les visiteurs scannent ce QR code avec l'application pour valider leur visite et recevoir leur récompense.
               </Text>
             </View>
           </View>
@@ -116,7 +126,7 @@ export default function QRCodeScreen() {
             <TouchableOpacity
               style={[styles.generateButton, isGenerating && styles.generateButtonDisabled]}
               onPress={handleGenerateQR}
-              disabled={isGenerating || stats?.remaining_customers <= 0}
+              disabled={isGenerating || stats?.remaining_visitors <= 0}
             >
               {isGenerating ? (
                 <ActivityIndicator color={COLORS.white} />
@@ -128,9 +138,9 @@ export default function QRCodeScreen() {
               )}
             </TouchableOpacity>
 
-            {stats?.remaining_customers <= 0 && (
+            {stats?.remaining_visitors <= 0 && (
               <TouchableOpacity style={styles.buyButton} onPress={() => router.push('/(business)/packages')}>
-                <Text style={styles.buyButtonText}>Acheter un forfait clients</Text>
+                <Text style={styles.buyButtonText}>Acheter un forfait visiteurs</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -147,10 +157,12 @@ const styles = StyleSheet.create({
   backButton: { width: 44, height: 44, justifyContent: 'center' },
   headerTitle: { fontSize: 18, fontWeight: '600', color: COLORS.text },
   content: { flex: 1, padding: 16 },
-  statsRow: { flexDirection: 'row', gap: 12, marginBottom: 24 },
+  statsRow: { flexDirection: 'row', gap: 12, marginBottom: 16 },
   statItem: { flex: 1, backgroundColor: COLORS.white, borderRadius: 16, padding: 16, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border, ...SHADOWS.small },
   statValue: { fontSize: 28, fontWeight: 'bold', color: COLORS.primary },
   statLabel: { fontSize: 12, color: COLORS.textSecondary, marginTop: 4 },
+  limitCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: COLORS.backgroundSecondary, padding: 12, borderRadius: 12, marginBottom: 24 },
+  limitText: { fontSize: 14, color: COLORS.text },
   qrContainer: { alignItems: 'center' },
   qrBox: { backgroundColor: COLORS.white, borderRadius: 24, padding: 32, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border, ...SHADOWS.medium },
   qrPlaceholder: { marginBottom: 16 },
