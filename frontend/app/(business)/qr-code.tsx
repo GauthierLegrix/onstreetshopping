@@ -6,10 +6,13 @@ import {
   TouchableOpacity,
   Alert,
   ActivityIndicator,
+  ScrollView,
+  Share,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import QRCode from 'react-native-qrcode-svg';
 import { businessAPI } from '../../lib/api';
 import { COLORS, SHADOWS } from '../../lib/theme';
 
@@ -17,18 +20,24 @@ export default function QRCodeScreen() {
   const router = useRouter();
   const [qrData, setQrData] = useState<any>(null);
   const [stats, setStats] = useState<any>(null);
+  const [shop, setShop] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
 
   const fetchData = async () => {
     try {
-      const [shop, statsData] = await Promise.all([
+      const [shopData, statsData] = await Promise.all([
         businessAPI.getMyShop(),
         businessAPI.getStats(),
       ]);
+      setShop(shopData);
       setStats(statsData);
-      if (shop.daily_qr_code && shop.daily_qr_date === new Date().toISOString().split('T')[0]) {
-        setQrData({ qr_code: shop.daily_qr_code, date: shop.daily_qr_date, remaining_visitors: statsData.remaining_visitors });
+      if (shopData.daily_qr_code && shopData.daily_qr_date === new Date().toISOString().split('T')[0]) {
+        setQrData({ 
+          qr_code: shopData.daily_qr_code, 
+          date: shopData.daily_qr_date, 
+          remaining_visitors: statsData.remaining_visitors 
+        });
       }
     } catch (error) {
       console.error('Error:', error);
@@ -53,6 +62,17 @@ export default function QRCodeScreen() {
     }
   };
 
+  const handleShare = async () => {
+    if (!qrData?.qr_code) return;
+    try {
+      await Share.share({
+        message: `Mon QR Code On Street Shopping: ${qrData.qr_code}\nCommerce: ${shop?.name || 'Mon commerce'}`,
+      });
+    } catch (error) {
+      console.error('Share error:', error);
+    }
+  };
+
   if (isLoading) {
     return (
       <SafeAreaView style={styles.container}>
@@ -74,7 +94,7 @@ export default function QRCodeScreen() {
         <View style={{ width: 44 }} />
       </View>
 
-      <View style={styles.content}>
+      <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
         {/* Stats */}
         <View style={styles.statsRow}>
           <View style={styles.statItem}>
@@ -99,19 +119,55 @@ export default function QRCodeScreen() {
 
         {qrData ? (
           <View style={styles.qrContainer}>
+            {/* QR Code Box */}
             <View style={styles.qrBox}>
-              <View style={styles.qrPlaceholder}>
-                <Ionicons name="qr-code" size={120} color={COLORS.primary} />
+              <Text style={styles.shopName}>{shop?.name || 'Mon Commerce'}</Text>
+              
+              <View style={styles.qrCodeWrapper}>
+                <QRCode
+                  value={qrData.qr_code}
+                  size={220}
+                  color={COLORS.text}
+                  backgroundColor={COLORS.white}
+                  logo={require('../../assets/images/logo.png')}
+                  logoSize={50}
+                  logoBackgroundColor={COLORS.white}
+                  logoMargin={5}
+                  logoBorderRadius={10}
+                />
               </View>
-              <Text style={styles.qrCodeText}>{qrData.qr_code}</Text>
+              
+              <View style={styles.qrCodeTextContainer}>
+                <Text style={styles.qrCodeLabel}>Code</Text>
+                <Text style={styles.qrCodeText}>{qrData.qr_code}</Text>
+              </View>
+              
+              <View style={styles.rewardBadge}>
+                <Ionicons name="gift" size={18} color={COLORS.white} />
+                <Text style={styles.rewardText}>+0,10€ par scan</Text>
+              </View>
             </View>
-            <Text style={styles.qrDate}>Généré le {new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</Text>
-            <Text style={styles.qrHint}>Affichez ce code à l'entrée de votre commerce</Text>
+            
+            <Text style={styles.qrDate}>
+              Valide le {new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+            </Text>
+            
+            {/* Actions */}
+            <View style={styles.actionsRow}>
+              <TouchableOpacity style={styles.actionButton} onPress={handleShare}>
+                <Ionicons name="share-outline" size={24} color={COLORS.primary} />
+                <Text style={styles.actionButtonText}>Partager</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.actionButton}>
+                <Ionicons name="print-outline" size={24} color={COLORS.primary} />
+                <Text style={styles.actionButtonText}>Imprimer</Text>
+              </TouchableOpacity>
+            </View>
             
             <View style={styles.instructionsCard}>
               <Ionicons name="information-circle" size={24} color={COLORS.primary} />
               <Text style={styles.instructionsText}>
-                Les visiteurs scannent ce QR code avec l'application pour valider leur visite et recevoir leur récompense.
+                Affichez ce QR code à l'entrée de votre commerce. Les visiteurs le scannent avec l'application On Street Shopping pour valider leur visite et recevoir 0,10€.
               </Text>
             </View>
           </View>
@@ -121,10 +177,10 @@ export default function QRCodeScreen() {
               <Ionicons name="qr-code-outline" size={64} color={COLORS.textLight} />
             </View>
             <Text style={styles.noQrTitle}>Pas de QR Code actif</Text>
-            <Text style={styles.noQrText}>Générez un nouveau QR code pour aujourd'hui</Text>
+            <Text style={styles.noQrText}>Générez un nouveau QR code pour commencer à recevoir des visiteurs aujourd'hui</Text>
             
             <TouchableOpacity
-              style={[styles.generateButton, isGenerating && styles.generateButtonDisabled]}
+              style={[styles.generateButton, (isGenerating || stats?.remaining_visitors <= 0) && styles.generateButtonDisabled]}
               onPress={handleGenerateQR}
               disabled={isGenerating || stats?.remaining_visitors <= 0}
             >
@@ -139,13 +195,23 @@ export default function QRCodeScreen() {
             </TouchableOpacity>
 
             {stats?.remaining_visitors <= 0 && (
+              <View style={styles.noVisitorsWarning}>
+                <Ionicons name="warning" size={20} color={COLORS.warning} />
+                <Text style={styles.noVisitorsText}>
+                  Vous n'avez plus de visiteurs disponibles. Achetez un forfait pour continuer.
+                </Text>
+              </View>
+            )}
+
+            {stats?.remaining_visitors <= 0 && (
               <TouchableOpacity style={styles.buyButton} onPress={() => router.push('/(business)/packages')}>
+                <Ionicons name="cart" size={20} color={COLORS.white} />
                 <Text style={styles.buyButtonText}>Acheter un forfait visiteurs</Text>
               </TouchableOpacity>
             )}
           </View>
         )}
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -153,10 +219,11 @@ export default function QRCodeScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: COLORS.border, backgroundColor: COLORS.white },
   backButton: { width: 44, height: 44, justifyContent: 'center' },
   headerTitle: { fontSize: 18, fontWeight: '600', color: COLORS.text },
-  content: { flex: 1, padding: 16 },
+  scrollView: { flex: 1 },
+  scrollContent: { padding: 16 },
   statsRow: { flexDirection: 'row', gap: 12, marginBottom: 16 },
   statItem: { flex: 1, backgroundColor: COLORS.white, borderRadius: 16, padding: 16, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border, ...SHADOWS.small },
   statValue: { fontSize: 28, fontWeight: 'bold', color: COLORS.primary },
@@ -164,20 +231,29 @@ const styles = StyleSheet.create({
   limitCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: COLORS.backgroundSecondary, padding: 12, borderRadius: 12, marginBottom: 24 },
   limitText: { fontSize: 14, color: COLORS.text },
   qrContainer: { alignItems: 'center' },
-  qrBox: { backgroundColor: COLORS.white, borderRadius: 24, padding: 32, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border, ...SHADOWS.medium },
-  qrPlaceholder: { marginBottom: 16 },
-  qrCodeText: { fontSize: 24, fontWeight: 'bold', color: COLORS.text, letterSpacing: 4 },
-  qrDate: { fontSize: 14, color: COLORS.textSecondary, marginTop: 16 },
-  qrHint: { fontSize: 14, color: COLORS.textSecondary, marginTop: 8 },
-  instructionsCard: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: COLORS.backgroundSecondary, borderRadius: 12, padding: 16, marginTop: 24, gap: 12 },
+  qrBox: { backgroundColor: COLORS.white, borderRadius: 24, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border, width: '100%', ...SHADOWS.medium },
+  shopName: { fontSize: 20, fontWeight: '700', color: COLORS.text, marginBottom: 20, textAlign: 'center' },
+  qrCodeWrapper: { padding: 16, backgroundColor: COLORS.white, borderRadius: 16, borderWidth: 2, borderColor: COLORS.primary, marginBottom: 16 },
+  qrCodeTextContainer: { alignItems: 'center', marginBottom: 16 },
+  qrCodeLabel: { fontSize: 12, color: COLORS.textSecondary, marginBottom: 4 },
+  qrCodeText: { fontSize: 28, fontWeight: 'bold', color: COLORS.text, letterSpacing: 4 },
+  rewardBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.primary, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20, gap: 8 },
+  rewardText: { fontSize: 14, fontWeight: '600', color: COLORS.white },
+  qrDate: { fontSize: 14, color: COLORS.textSecondary, marginTop: 20, marginBottom: 20 },
+  actionsRow: { flexDirection: 'row', gap: 16, marginBottom: 20 },
+  actionButton: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.white, paddingVertical: 14, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border, gap: 8 },
+  actionButtonText: { fontSize: 14, fontWeight: '600', color: COLORS.primary },
+  instructionsCard: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: COLORS.backgroundSecondary, borderRadius: 12, padding: 16, gap: 12, width: '100%' },
   instructionsText: { flex: 1, fontSize: 14, color: COLORS.textSecondary, lineHeight: 20 },
-  noQrContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  noQrContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 40 },
   noQrIcon: { width: 120, height: 120, borderRadius: 60, backgroundColor: COLORS.backgroundSecondary, justifyContent: 'center', alignItems: 'center', marginBottom: 24 },
-  noQrTitle: { fontSize: 20, fontWeight: '600', color: COLORS.text, marginBottom: 8 },
-  noQrText: { fontSize: 14, color: COLORS.textSecondary, marginBottom: 32, textAlign: 'center' },
-  generateButton: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.primary, paddingVertical: 16, paddingHorizontal: 32, borderRadius: 12, gap: 8, ...SHADOWS.small },
-  generateButtonDisabled: { opacity: 0.7 },
+  noQrTitle: { fontSize: 22, fontWeight: '600', color: COLORS.text, marginBottom: 12 },
+  noQrText: { fontSize: 15, color: COLORS.textSecondary, marginBottom: 32, textAlign: 'center', paddingHorizontal: 20, lineHeight: 22 },
+  generateButton: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.primary, paddingVertical: 16, paddingHorizontal: 32, borderRadius: 12, gap: 10, ...SHADOWS.small },
+  generateButtonDisabled: { opacity: 0.5 },
   generateButtonText: { fontSize: 16, fontWeight: '600', color: COLORS.white },
-  buyButton: { marginTop: 16 },
-  buyButtonText: { fontSize: 14, color: COLORS.primary, fontWeight: '600' },
+  noVisitorsWarning: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(245,158,11,0.1)', padding: 16, borderRadius: 12, marginTop: 24, gap: 12 },
+  noVisitorsText: { flex: 1, fontSize: 14, color: COLORS.warning, lineHeight: 20 },
+  buyButton: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.success, paddingVertical: 14, paddingHorizontal: 24, borderRadius: 12, marginTop: 16, gap: 8 },
+  buyButtonText: { fontSize: 15, fontWeight: '600', color: COLORS.white },
 });
