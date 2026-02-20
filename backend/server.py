@@ -137,6 +137,10 @@ class ShopUpdate(BaseModel):
     name: Optional[str] = None
     description: Optional[str] = None
     categories: Optional[List[str]] = None
+    genders: Optional[List[str]] = None
+    sizes: Optional[List[str]] = None
+    ages: Optional[List[str]] = None
+    brands: Optional[List[str]] = None
     promos: Optional[List[str]] = None
     address: Optional[str] = None
     latitude: Optional[float] = None
