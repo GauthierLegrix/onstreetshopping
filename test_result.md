@@ -354,3 +354,5 @@ agent_communication:
     message: "MVP implementation complete. All backend APIs and frontend screens implemented. Demo shops seeded with QR codes. Please test all backend APIs with curl to verify functionality."
   - agent: "testing"
     message: "🎯 BACKEND TESTING COMPLETE: All 8 backend APIs tested and working perfectly! Comprehensive testing performed including full user flow (register→login→shop list→QR validation→wallet updates), edge cases (invalid QR codes, duplicate visits, invalid credentials), and authentication requirements. All APIs respond correctly with proper data structures and error handling. Ready for production use."
+  - agent: "main"
+    message: "Fixed the payment flow: The createCheckout function in api.ts was expecting 2 parameters but packages.tsx was only sending 1. Fixed to match backend API. Also replaced 'clients' with 'visiteurs' in payment-success.tsx. Please verify Stripe checkout endpoint works correctly."
