@@ -18,6 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { businessAPI } from '../../lib/api';
 import { COLORS, SHADOWS } from '../../lib/theme';
+import { SHOP_CATEGORIES, CATEGORY_ICONS, GENDERS, SIZES, AGES } from '../../lib/categories';
 
 const DAYS = [
   { key: 'monday', label: 'Lundi' },
@@ -55,7 +56,11 @@ export default function ShopConfigScreen() {
   const [address, setAddress] = useState('');
   const [latitude, setLatitude] = useState(48.8566);
   const [longitude, setLongitude] = useState(2.3522);
-  const [categories, setCategories] = useState('');
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedGenders, setSelectedGenders] = useState<string[]>([]);
+  const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
+  const [selectedAges, setSelectedAges] = useState<string[]>([]);
+  const [brands, setBrands] = useState('');
   const [promos, setPromos] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -80,6 +85,13 @@ export default function ShopConfigScreen() {
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [selectedTimeType, setSelectedTimeType] = useState<'open' | 'close'>('open');
 
+  // Category picker
+  const [showCategoryPicker, setShowCategoryPicker] = useState(false);
+  const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
+
+  // Multi-select picker
+  const [showMultiPicker, setShowMultiPicker] = useState<'gender' | 'size' | 'age' | null>(null);
+
   useEffect(() => {
     const fetchShop = async () => {
       try {
@@ -90,7 +102,11 @@ export default function ShopConfigScreen() {
         setAddress(data.address || '');
         setLatitude(data.latitude || 48.8566);
         setLongitude(data.longitude || 2.3522);
-        setCategories((data.categories || []).join(', '));
+        setSelectedCategories(data.categories || []);
+        setSelectedGenders(data.genders || []);
+        setSelectedSizes(data.sizes || []);
+        setSelectedAges(data.ages || []);
+        setBrands((data.brands || []).join(', '));
         setPromos((data.promos || []).join('\n'));
         setPhone(data.phone || '');
         setEmail(data.email || '');
@@ -176,6 +192,38 @@ export default function ShopConfigScreen() {
     setShowTimePicker(false);
   };
 
+  const toggleCategory = (category: string) => {
+    setSelectedCategories(prev => 
+      prev.includes(category) 
+        ? prev.filter(c => c !== category)
+        : [...prev, category]
+    );
+  };
+
+  const toggleGender = (gender: string) => {
+    setSelectedGenders(prev => 
+      prev.includes(gender) 
+        ? prev.filter(g => g !== gender)
+        : [...prev, gender]
+    );
+  };
+
+  const toggleSize = (size: string) => {
+    setSelectedSizes(prev => 
+      prev.includes(size) 
+        ? prev.filter(s => s !== size)
+        : [...prev, size]
+    );
+  };
+
+  const toggleAge = (age: string) => {
+    setSelectedAges(prev => 
+      prev.includes(age) 
+        ? prev.filter(a => a !== age)
+        : [...prev, age]
+    );
+  };
+
   const handleSave = async () => {
     if (!name || !address) {
       Alert.alert('Erreur', 'Le nom et l\'adresse sont obligatoires');
@@ -190,7 +238,11 @@ export default function ShopConfigScreen() {
         address,
         latitude,
         longitude,
-        categories: categories.split(',').map(c => c.trim()).filter(c => c),
+        categories: selectedCategories,
+        genders: selectedGenders,
+        sizes: selectedSizes,
+        ages: selectedAges,
+        brands: brands.split(',').map(b => b.trim()).filter(b => b),
         promos: promos.split('\n').map(p => p.trim()).filter(p => p),
         phone,
         email,
@@ -206,6 +258,22 @@ export default function ShopConfigScreen() {
       setIsSaving(false);
     }
   };
+
+  const renderMultiSelectButton = (
+    label: string, 
+    selected: string[], 
+    onPress: () => void
+  ) => (
+    <TouchableOpacity style={styles.multiSelectButton} onPress={onPress}>
+      <View style={styles.multiSelectContent}>
+        <Text style={styles.multiSelectLabel}>{label}</Text>
+        <Text style={styles.multiSelectValue} numberOfLines={1}>
+          {selected.length > 0 ? selected.join(', ') : 'Aucune sélection'}
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={20} color={COLORS.textSecondary} />
+    </TouchableOpacity>
+  );
 
   if (isLoading) {
     return (
@@ -282,9 +350,95 @@ export default function ShopConfigScreen() {
             <TextInput style={[styles.input, styles.textArea]} value={description} onChangeText={setDescription} placeholder="Décrivez votre commerce..." placeholderTextColor={COLORS.textLight} multiline numberOfLines={4} />
           </View>
 
+          <Text style={styles.sectionTitle}>Catégories & Filtres</Text>
+
+          {/* Categories */}
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Catégories (séparées par des virgules)</Text>
-            <TextInput style={styles.input} value={categories} onChangeText={setCategories} placeholder="Ex: Boulangerie, Pâtisserie" placeholderTextColor={COLORS.textLight} />
+            <Text style={styles.label}>Catégories</Text>
+            <TouchableOpacity style={styles.multiSelectButton} onPress={() => setShowCategoryPicker(true)}>
+              <View style={styles.multiSelectContent}>
+                <Text style={styles.multiSelectValue} numberOfLines={2}>
+                  {selectedCategories.length > 0 ? selectedCategories.join(', ') : 'Sélectionner les catégories'}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={COLORS.textSecondary} />
+            </TouchableOpacity>
+            {selectedCategories.length > 0 && (
+              <View style={styles.tagsContainer}>
+                {selectedCategories.map((cat, index) => (
+                  <View key={index} style={styles.tag}>
+                    <Text style={styles.tagText}>{cat}</Text>
+                    <TouchableOpacity onPress={() => toggleCategory(cat)}>
+                      <Ionicons name="close-circle" size={18} color={COLORS.white} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+
+          {/* Genre */}
+          <View style={styles.inputGroup}>
+            {renderMultiSelectButton('Genre', selectedGenders, () => setShowMultiPicker('gender'))}
+            {selectedGenders.length > 0 && (
+              <View style={styles.tagsContainer}>
+                {selectedGenders.map((g, index) => (
+                  <View key={index} style={styles.tag}>
+                    <Text style={styles.tagText}>{g}</Text>
+                    <TouchableOpacity onPress={() => toggleGender(g)}>
+                      <Ionicons name="close-circle" size={18} color={COLORS.white} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+
+          {/* Taille */}
+          <View style={styles.inputGroup}>
+            {renderMultiSelectButton('Taille', selectedSizes, () => setShowMultiPicker('size'))}
+            {selectedSizes.length > 0 && (
+              <View style={styles.tagsContainer}>
+                {selectedSizes.map((s, index) => (
+                  <View key={index} style={styles.tag}>
+                    <Text style={styles.tagText}>{s}</Text>
+                    <TouchableOpacity onPress={() => toggleSize(s)}>
+                      <Ionicons name="close-circle" size={18} color={COLORS.white} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+
+          {/* Âge */}
+          <View style={styles.inputGroup}>
+            {renderMultiSelectButton('Âge', selectedAges, () => setShowMultiPicker('age'))}
+            {selectedAges.length > 0 && (
+              <View style={styles.tagsContainer}>
+                {selectedAges.map((a, index) => (
+                  <View key={index} style={styles.tag}>
+                    <Text style={styles.tagText}>{a}</Text>
+                    <TouchableOpacity onPress={() => toggleAge(a)}>
+                      <Ionicons name="close-circle" size={18} color={COLORS.white} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+
+          {/* Marques */}
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Marques (séparées par des virgules)</Text>
+            <TextInput 
+              style={styles.input} 
+              value={brands} 
+              onChangeText={setBrands} 
+              placeholder="Ex: Nike, Adidas, Zara, H&M" 
+              placeholderTextColor={COLORS.textLight} 
+            />
+            <Text style={styles.hint}>Entrez les marques que vous proposez</Text>
           </View>
 
           <Text style={styles.sectionTitle}>Limite de visiteurs</Text>
@@ -366,6 +520,100 @@ export default function ShopConfigScreen() {
           </TouchableOpacity>
         </ScrollView>
 
+        {/* Category Picker Modal */}
+        <Modal visible={showCategoryPicker} transparent animationType="slide">
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContent}>
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>Sélectionner les catégories</Text>
+                <TouchableOpacity onPress={() => setShowCategoryPicker(false)}>
+                  <Ionicons name="close" size={24} color={COLORS.text} />
+                </TouchableOpacity>
+              </View>
+              <ScrollView style={styles.categoryList}>
+                {Object.entries(SHOP_CATEGORIES).map(([parentCategory, subCategories]) => (
+                  <View key={parentCategory}>
+                    <TouchableOpacity 
+                      style={styles.parentCategoryItem}
+                      onPress={() => setExpandedCategory(expandedCategory === parentCategory ? null : parentCategory)}
+                    >
+                      <View style={styles.parentCategoryLeft}>
+                        <Ionicons name={CATEGORY_ICONS[parentCategory] as any || 'storefront'} size={20} color={COLORS.primary} />
+                        <Text style={styles.parentCategoryText}>{parentCategory}</Text>
+                      </View>
+                      <Ionicons 
+                        name={expandedCategory === parentCategory ? 'chevron-up' : 'chevron-down'} 
+                        size={20} 
+                        color={COLORS.textSecondary} 
+                      />
+                    </TouchableOpacity>
+                    {expandedCategory === parentCategory && (
+                      <View style={styles.subCategoriesContainer}>
+                        {subCategories.map((subCat) => (
+                          <TouchableOpacity
+                            key={subCat}
+                            style={styles.subCategoryItem}
+                            onPress={() => toggleCategory(subCat)}
+                          >
+                            <View style={[styles.checkbox, selectedCategories.includes(subCat) && styles.checkboxChecked]}>
+                              {selectedCategories.includes(subCat) && <Ionicons name="checkmark" size={14} color={COLORS.white} />}
+                            </View>
+                            <Text style={styles.subCategoryText}>{subCat}</Text>
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                    )}
+                  </View>
+                ))}
+              </ScrollView>
+              <TouchableOpacity style={styles.modalDoneButton} onPress={() => setShowCategoryPicker(false)}>
+                <Text style={styles.modalDoneText}>Terminé ({selectedCategories.length} sélectionnée(s))</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
+
+        {/* Multi-select Picker Modal */}
+        <Modal visible={showMultiPicker !== null} transparent animationType="slide">
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContent}>
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>
+                  {showMultiPicker === 'gender' ? 'Sélectionner le genre' : 
+                   showMultiPicker === 'size' ? 'Sélectionner les tailles' : 
+                   'Sélectionner les âges'}
+                </Text>
+                <TouchableOpacity onPress={() => setShowMultiPicker(null)}>
+                  <Ionicons name="close" size={24} color={COLORS.text} />
+                </TouchableOpacity>
+              </View>
+              <View style={styles.optionsGrid}>
+                {(showMultiPicker === 'gender' ? GENDERS : 
+                  showMultiPicker === 'size' ? SIZES : AGES).map((option) => {
+                  const isSelected = showMultiPicker === 'gender' ? selectedGenders.includes(option) :
+                                     showMultiPicker === 'size' ? selectedSizes.includes(option) :
+                                     selectedAges.includes(option);
+                  const onToggle = showMultiPicker === 'gender' ? () => toggleGender(option) :
+                                   showMultiPicker === 'size' ? () => toggleSize(option) :
+                                   () => toggleAge(option);
+                  return (
+                    <TouchableOpacity
+                      key={option}
+                      style={[styles.optionButton, isSelected && styles.optionButtonSelected]}
+                      onPress={onToggle}
+                    >
+                      <Text style={[styles.optionText, isSelected && styles.optionTextSelected]}>{option}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+              <TouchableOpacity style={styles.modalDoneButton} onPress={() => setShowMultiPicker(null)}>
+                <Text style={styles.modalDoneText}>Terminé</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
+
         {/* Time Picker Modal */}
         <Modal visible={showTimePicker} transparent animationType="slide">
           <View style={styles.modalOverlay}>
@@ -417,6 +665,13 @@ const styles = StyleSheet.create({
   suggestionCity: { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
   coordsInfo: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
   coordsText: { fontSize: 12, color: COLORS.success },
+  multiSelectButton: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.white, borderRadius: 12, padding: 14, borderWidth: 1, borderColor: COLORS.border },
+  multiSelectContent: { flex: 1 },
+  multiSelectLabel: { fontSize: 14, fontWeight: '500', color: COLORS.textSecondary, marginBottom: 4 },
+  multiSelectValue: { fontSize: 15, color: COLORS.text },
+  tagsContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  tag: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.primary, borderRadius: 20, paddingVertical: 6, paddingHorizontal: 12, gap: 6 },
+  tagText: { fontSize: 13, color: COLORS.white, fontWeight: '500' },
   hoursContainer: { backgroundColor: COLORS.white, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border, overflow: 'hidden' },
   dayRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 14, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight },
   dayToggle: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -433,9 +688,23 @@ const styles = StyleSheet.create({
   saveButtonDisabled: { opacity: 0.7 },
   saveButtonText: { fontSize: 16, fontWeight: '600', color: COLORS.white },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
-  modalContent: { backgroundColor: COLORS.white, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '60%' },
+  modalContent: { backgroundColor: COLORS.white, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '80%' },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   modalTitle: { fontSize: 18, fontWeight: '600', color: COLORS.text },
+  categoryList: { maxHeight: 400 },
+  parentCategoryItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight },
+  parentCategoryLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  parentCategoryText: { fontSize: 16, fontWeight: '600', color: COLORS.text },
+  subCategoriesContainer: { backgroundColor: COLORS.backgroundSecondary, paddingHorizontal: 16 },
+  subCategoryItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 12, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  subCategoryText: { fontSize: 15, color: COLORS.text },
+  optionsGrid: { flexDirection: 'row', flexWrap: 'wrap', padding: 16, gap: 10 },
+  optionButton: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20, backgroundColor: COLORS.backgroundSecondary, borderWidth: 1, borderColor: COLORS.border },
+  optionButtonSelected: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+  optionText: { fontSize: 14, color: COLORS.text },
+  optionTextSelected: { color: COLORS.white, fontWeight: '500' },
+  modalDoneButton: { margin: 16, backgroundColor: COLORS.primary, borderRadius: 12, padding: 16, alignItems: 'center' },
+  modalDoneText: { fontSize: 16, fontWeight: '600', color: COLORS.white },
   timeList: { maxHeight: 300 },
   timeOption: { padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight },
   timeOptionText: { fontSize: 16, color: COLORS.text, textAlign: 'center' },
