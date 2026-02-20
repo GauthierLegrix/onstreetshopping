@@ -304,7 +304,7 @@ class Withdrawal(BaseModel):
     user_id: str
     amount: float
     method: str
-    status: str = "pending"  # pending, processing, completed, rejected
+    withdrawal_status: str = "pending"  # pending, processing, completed, rejected
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 class TokenResponse(BaseModel):
