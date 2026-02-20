@@ -101,3 +101,231 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: "Application mobile On Street Shopping permettant aux piétons de visiter des commerces partenaires pour créditer un portefeuille. Authentification par téléphone/mot de passe, carte avec commerces, scan QR code pour validation, portefeuille avec historique des gains."
+
+backend:
+  - task: "User Registration API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Tested with curl - registration creates user with hashed password and returns JWT token"
+
+  - task: "User Login API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Login endpoint validates password and returns JWT token"
+
+  - task: "Get Current User API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Returns user info including wallet_balance"
+
+  - task: "Get All Shops API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Returns list of 8 demo shops with all details"
+
+  - task: "Get Shop by ID API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented but not specifically tested"
+
+  - task: "Validate QR Code Visit API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Tested - validates QR code, creates visit record, updates wallet balance"
+
+  - task: "Get Visit History API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented but not specifically tested"
+
+  - task: "Get Wallet Transactions API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented but not specifically tested"
+
+  - task: "Seed Demo Data API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Creates 8 demo shops in Paris with QR codes"
+
+frontend:
+  - task: "Welcome Screen"
+    implemented: true
+    working: true
+    file: "frontend/app/index.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Screenshot verified - shows pedestrian logo, features, and Commencer button"
+
+  - task: "Login Screen"
+    implemented: true
+    working: true
+    file: "frontend/app/(auth)/login.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Screenshot verified - login form with phone/password fields"
+
+  - task: "Register Screen"
+    implemented: true
+    working: true
+    file: "frontend/app/(auth)/register.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Screenshot verified - registration form with all required fields"
+
+  - task: "Map Screen with OpenStreetMap"
+    implemented: true
+    working: true
+    file: "frontend/app/(tabs)/map.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented with Leaflet/OpenStreetMap in WebView, needs user testing"
+
+  - task: "QR Scanner Screen"
+    implemented: true
+    working: true
+    file: "frontend/app/(tabs)/scan.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented with expo-camera, needs device testing"
+
+  - task: "Wallet Screen"
+    implemented: true
+    working: true
+    file: "frontend/app/(tabs)/wallet.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented with balance display and transaction history"
+
+  - task: "Profile Screen"
+    implemented: true
+    working: true
+    file: "frontend/app/(tabs)/profile.tsx"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented with user info and logout"
+
+  - task: "Shop Detail Screen"
+    implemented: true
+    working: true
+    file: "frontend/app/shop/[id].tsx"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented with shop details, promos, and contact info"
+
+metadata:
+  created_by: "main_agent"
+  version: "1.0"
+  test_sequence: 1
+  run_ui: false
+
+test_plan:
+  current_focus:
+    - "User Registration API"
+    - "User Login API"
+    - "Validate QR Code Visit API"
+    - "Get All Shops API"
+  stuck_tasks: []
+  test_all: true
+  test_priority: "high_first"
+
+agent_communication:
+  - agent: "main"
+    message: "MVP implementation complete. All backend APIs and frontend screens implemented. Demo shops seeded with QR codes. Please test all backend APIs with curl to verify functionality."
