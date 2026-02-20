@@ -17,6 +17,9 @@ import jwt
 import hashlib
 import secrets
 
+# Import scoring configuration
+from scoring_config import SCORING_CRITERIA, COMMERCE_COEFFICIENTS, DEFAULT_COEFFICIENT, VISITOR_REWARD_PERCENTAGE, get_coefficient
+
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
