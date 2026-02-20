@@ -1,5 +1,6 @@
 // Categories and filter options for On Street Shopping app
 
+// ==================== SHOP CATEGORIES (unchanged) ====================
 export const SHOP_CATEGORIES = {
   'Mode & Accessoires': [
     'Prêt-à-porter femme',
@@ -115,10 +116,8 @@ export const CATEGORY_ICONS: Record<string, string> = {
   'Animaux': 'paw',
 };
 
-// Flatten all categories for simple list
 export const ALL_CATEGORIES = Object.values(SHOP_CATEGORIES).flat();
 
-// Get parent category from subcategory
 export const getParentCategory = (subCategory: string): string | null => {
   for (const [parent, subs] of Object.entries(SHOP_CATEGORIES)) {
     if (subs.includes(subCategory)) {
@@ -128,8 +127,125 @@ export const getParentCategory = (subCategory: string): string | null => {
   return null;
 };
 
-export const GENDERS = ['Homme', 'Femme', 'Mixte', 'Enfant', 'Bébé'];
+// ==================== NEW CRITERIA ====================
 
-export const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '34', '36', '38', '40', '42', '44', '46', '48'];
+export const EVENTS = [
+  'Mariage',
+  'Anniversaire',
+  'Baptême',
+  'Soirée',
+  'Rentrée scolaire',
+  'Naissance',
+  'Noël',
+  'Soldes',
+  'Saint-Valentin',
+  'Fête des mères',
+  'Été',
+  'Hiver',
+  'Cadeau dernière minute',
+  'Besoin immédiat',
+];
 
-export const AGES = ['Bébé (0-2 ans)', 'Enfant (3-12 ans)', 'Ado (13-17 ans)', 'Adulte (18-60 ans)', 'Senior (60+ ans)'];
+export const DISTANCES = [
+  '0 – 50 m (1mn)',
+  '50 – 150 m (3mn)',
+  '150 – 300 m (6mn)',
+  '300 – 500 m (10mn)',
+];
+
+export const AGES = [
+  '0 – 12 mois',
+  '0 - 1 an',
+  '1 - 2 ans',
+  '3 - 5 ans',
+  '6 - 8 ans',
+  '9 - 11 ans',
+  '12 - 14 ans',
+  '15 - 17 ans',
+  '18 – 24 ans',
+  '25 – 34 ans',
+  '35 – 44 ans',
+  '45 – 54 ans',
+  '55 – 64 ans',
+  '65+ ans',
+];
+
+export const BUDGETS = [
+  '< 20 €',
+  '20 – 50 €',
+  '50 – 100 €',
+  '100 – 300 €',
+  '300 – 1 000 €',
+  '> 1 000 €',
+];
+
+export const GENDERS = [
+  'Femme',
+  'Homme',
+  'Non genré',
+  'Mixte',
+];
+
+export const WEATHER = [
+  'Pluie',
+  'Froid',
+  'Canicule',
+  'Vent',
+  'Soleil',
+  'Jour',
+  'Nuit',
+  'Neige',
+];
+
+export const BEHAVIORAL = [
+  'Touriste',
+  'Habitué',
+  'Première fois',
+  'Pressé',
+  'Flâneur',
+  'En pause déjeuner',
+];
+
+export const SIZES = [
+  // Standard sizes
+  'XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL+',
+  // EU numeric sizes
+  '32', '34', '36', '38', '40', '42', '44', '46', '48+',
+  // Waist sizes
+  'W28', 'W30', 'W32', 'W34', 'W36', 'W38+',
+  // Bra sizes
+  '85A', '85B', '85C', '90A', '90B', '90C', '95A', '95B', '95C',
+];
+
+// Size groups for better UI
+export const SIZE_GROUPS = {
+  'Tailles standards': ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL+'],
+  'Tailles numériques (EU)': ['32', '34', '36', '38', '40', '42', '44', '46', '48+'],
+  'Tour de taille': ['W28', 'W30', 'W32', 'W34', 'W36', 'W38+'],
+  'Bonnets': ['85A', '85B', '85C', '90A', '90B', '90C', '95A', '95B', '95C'],
+};
+
+// Criteria icons
+export const CRITERIA_ICONS: Record<string, string> = {
+  'Événements': 'calendar',
+  'Distance': 'navigate',
+  'Âge': 'people',
+  'Budget': 'cash',
+  'Genre': 'person',
+  'Météo': 'cloud',
+  'Comportemental': 'walk',
+  'Taille': 'resize',
+  'Marque': 'pricetag',
+};
+
+// All criteria for voice analysis
+export const ALL_CRITERIA = {
+  events: EVENTS,
+  distances: DISTANCES,
+  ages: AGES,
+  budgets: BUDGETS,
+  genders: GENDERS,
+  weather: WEATHER,
+  behavioral: BEHAVIORAL,
+  sizes: SIZES,
+};
