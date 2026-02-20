@@ -26,31 +26,40 @@ Application mobile permettant aux piétons de trouver des commerces partenaires 
 - Achat de forfaits visiteurs via Stripe
 - Statistiques
 
-## Critères de Filtrage (COMPLETS)
+## Critères de Filtrage (ORDRE OFFICIEL)
 
-### Événements
-Mariage, Anniversaire, Baptême, Soirée, Rentrée scolaire, Naissance, Noël, Soldes, Saint-Valentin, Fête des mères, Été, Hiver, Cadeau dernière minute, Besoin immédiat
+### 1. Produit (champ libre)
+Recherche textuelle de produits
 
-### Distance
-0–50m (1mn), 50–150m (3mn), 150–300m (6mn), 300–500m (10mn)
+### 2. Catégorie / Sous-catégorie
+Mode, Bijoux, Électronique, Maison, Sport, Alimentation, etc.
 
-### Âge
-0–12 mois, 0-1 an, 1-2 ans, 3-5 ans, 6-8 ans, 9-11 ans, 12-14 ans, 15-17 ans, 18–24 ans, 25–34 ans, 35–44 ans, 45–54 ans, 55–64 ans, 65+ ans
-
-### Budget
+### 3. Budget
 < 20€, 20–50€, 50–100€, 100–300€, 300–1000€, > 1000€
 
-### Genre
-Femme, Homme, Non genré, Mixte
+### 4. Événement / Occasion
+Mariage, Anniversaire, Baptême, Soirée, Rentrée scolaire, Naissance, Noël, Soldes, Saint-Valentin, Fête des mères, Été, Hiver, Cadeau dernière minute, Besoin immédiat
 
-### Météo
-Pluie, Froid, Canicule, Vent, Soleil, Jour, Nuit, Neige
+### 5. Marque (champ libre)
+Recherche textuelle de marques
 
-### Comportement
+### 6. Taille
+Tailles standards (XXS à 3XL+), Numériques EU (32-48+), Tour de taille (W28-W38+), Bonnets (85A-95C)
+
+### 7. Distance
+0–50m (1mn), 50–150m (3mn), 150–300m (6mn), 300–500m (10mn)
+
+### 8. Comportement
 Touriste, Habitué, Première fois, Pressé, Flâneur, En pause déjeuner
 
-### Tailles
-Tailles standards (XXS à 3XL+), Numériques EU (32-48+), Tour de taille (W28-W38+), Bonnets (85A-95C)
+### 9. Météo
+Pluie, Froid, Canicule, Vent, Soleil, Jour, Nuit, Neige
+
+### 10. Âge
+0–12 mois, 0-1 an, 1-2 ans, 3-5 ans, 6-8 ans, 9-11 ans, 12-14 ans, 15-17 ans, 18–24 ans, 25–34 ans, 35–44 ans, 45–54 ans, 55–64 ans, 65+ ans
+
+### 11. Genre
+Femme, Homme, Non genré, Mixte
 
 ## Architecture Technique
 
