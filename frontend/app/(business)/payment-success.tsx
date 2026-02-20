@@ -64,7 +64,7 @@ export default function PaymentSuccessScreen() {
             </View>
             <Text style={styles.title}>Paiement réussi !</Text>
             <Text style={styles.subtitle}>
-              {customersAdded} clients ont été ajoutés à votre forfait
+              {customersAdded} visiteurs ont été ajoutés à votre forfait
             </Text>
             <Text style={styles.redirect}>Redirection vers le tableau de bord...</Text>
           </>

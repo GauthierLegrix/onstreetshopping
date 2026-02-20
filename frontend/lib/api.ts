@@ -108,10 +108,9 @@ export const businessAPI = {
     return response.data;
   },
 
-  createCheckout: async (packageId: string, originUrl: string) => {
+  createCheckout: async (packageId: string) => {
     const response = await api.post('/business/checkout', {
       package_id: packageId,
-      origin_url: originUrl,
     });
     return response.data;
   },
