@@ -905,17 +905,32 @@ async def stripe_webhook(request: Request):
 
 # ==================== VISIT ENDPOINTS ====================
 
-@api_router.post("/visits/validate", response_model=Visit)
+class ValidateVisitRequest(BaseModel):
+    qr_code: str
+    user_criteria: Optional[Dict] = None  # User's selected criteria for matching
+
+@api_router.post("/visits/validate")
 async def validate_visit(request: ValidateVisitRequest, current_user: dict = Depends(get_current_user)):
     if current_user.get("user_type") == "business":
         raise HTTPException(status_code=403, detail="Les commerces ne peuvent pas valider de visites")
     
-    # Find shop by daily QR code
     today = datetime.utcnow().strftime("%Y-%m-%d")
+    
+    # Check if it's a purchase QR code or visit QR code
+    is_purchase = False
     shop = await db.shops.find_one({
         "daily_qr_code": request.qr_code,
         "daily_qr_date": today
     })
+    
+    if not shop:
+        # Check for purchase QR code
+        shop = await db.shops.find_one({
+            "purchase_qr_code": request.qr_code,
+            "purchase_qr_date": today
+        })
+        if shop:
+            is_purchase = True
     
     if not shop:
         raise HTTPException(status_code=404, detail="QR Code invalide ou expiré")
@@ -930,29 +945,59 @@ async def validate_visit(request: ValidateVisitRequest, current_user: dict = Dep
     if daily_limit > 0 and today_visitors >= daily_limit:
         raise HTTPException(status_code=400, detail="Ce commerce a atteint sa limite de visiteurs pour aujourd'hui")
     
-    # Check if user already visited today
+    # Check if user already visited today (allow multiple purchases but only one visit)
     today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
     existing_visit = await db.visits.find_one({
         "user_id": current_user["id"],
         "shop_id": shop["id"],
-        "validated_at": {"$gte": today_start}
+        "validated_at": {"$gte": today_start},
+        "is_purchase": is_purchase
     })
     
     if existing_visit:
-        raise HTTPException(status_code=400, detail="Vous avez déjà validé votre visite dans ce commerce aujourd'hui")
+        if is_purchase:
+            raise HTTPException(status_code=400, detail="Vous avez déjà validé un achat dans ce commerce aujourd'hui")
+        else:
+            raise HTTPException(status_code=400, detail="Vous avez déjà validé votre visite dans ce commerce aujourd'hui")
+    
+    # Get user criteria for matching
+    user_criteria = request.user_criteria or {}
+    
+    # Get shop criteria
+    shop_criteria = {
+        "categories": shop.get("categories", []),
+        "genders": shop.get("genders", []),
+        "sizes": shop.get("sizes", []),
+        "ages": shop.get("ages", []),
+        "brands": shop.get("brands", [])
+    }
+    
+    # Count matching criteria
+    criteria_match_count = count_matching_criteria(user_criteria, shop_criteria)
+    
+    # Get primary category for pricing (use first category or default)
+    primary_category = shop.get("categories", [""])[0] if shop.get("categories") else ""
+    
+    # Calculate reward
+    reward_amount = calculate_reward(primary_category, criteria_match_count, is_purchase)
     
     # Create visit
-    visit = Visit(
-        user_id=current_user["id"],
-        shop_id=shop["id"],
-        shop_name=shop["name"],
-        reward_amount=shop["reward_amount"]
-    )
+    visit_data = {
+        "id": str(uuid.uuid4()),
+        "user_id": current_user["id"],
+        "shop_id": shop["id"],
+        "shop_name": shop["name"],
+        "reward_amount": reward_amount,
+        "is_purchase": is_purchase,
+        "criteria_matched": criteria_match_count,
+        "category": primary_category,
+        "validated_at": datetime.utcnow()
+    }
     
-    await db.visits.insert_one(visit.dict())
+    await db.visits.insert_one(visit_data)
     
     # Update user wallet
-    new_balance = current_user["wallet_balance"] + shop["reward_amount"]
+    new_balance = current_user["wallet_balance"] + reward_amount
     await db.users.update_one(
         {"id": current_user["id"]},
         {"$set": {"wallet_balance": new_balance}}
@@ -967,9 +1012,23 @@ async def validate_visit(request: ValidateVisitRequest, current_user: dict = Dep
     
     await db.shops.update_one({"id": shop["id"]}, update_data)
     
-    logger.info(f"Visit validated: user {current_user['id']} at shop {shop['name']}, reward: {shop['reward_amount']}€")
+    reward_type = "Achat" if is_purchase else (
+        "3 critères" if criteria_match_count >= 3 else (
+            "1 critère" if criteria_match_count >= 1 else "Lambda"
+        )
+    )
     
-    return visit
+    logger.info(f"Visit validated: user {current_user['id']} at shop {shop['name']}, reward: {reward_amount}€ ({reward_type})")
+    
+    return {
+        "id": visit_data["id"],
+        "shop_name": shop["name"],
+        "reward_amount": reward_amount,
+        "reward_type": reward_type,
+        "is_purchase": is_purchase,
+        "criteria_matched": criteria_match_count,
+        "new_balance": new_balance
+    }
 
 @api_router.get("/visits/history", response_model=List[Visit])
 async def get_visit_history(current_user: dict = Depends(get_current_user)):
