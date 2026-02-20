@@ -1,0 +1,194 @@
+import React, { useEffect, useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  RefreshControl,
+  ActivityIndicator,
+  Alert,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import { businessAPI } from '../../lib/api';
+import { useAuthStore } from '../../lib/authStore';
+import { COLORS, SHADOWS } from '../../lib/theme';
+
+export default function BusinessDashboard() {
+  const router = useRouter();
+  const { user, logout } = useAuthStore();
+  const [shop, setShop] = useState<any>(null);
+  const [stats, setStats] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const fetchData = async () => {
+    try {
+      const [shopData, statsData] = await Promise.all([
+        businessAPI.getMyShop(),
+        businessAPI.getStats(),
+      ]);
+      setShop(shopData);
+      setStats(statsData);
+    } catch (error) {
+      console.error('Error fetching business data:', error);
+    } finally {
+      setIsLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  useEffect(() => { fetchData(); }, []);
+
+  const onRefresh = () => { setRefreshing(true); fetchData(); };
+
+  const handleLogout = () => {
+    Alert.alert('Déconnexion', 'Êtes-vous sûr ?', [
+      { text: 'Annuler', style: 'cancel' },
+      { text: 'Déconnexion', style: 'destructive', onPress: async () => { await logout(); router.replace('/'); } },
+    ]);
+  };
+
+  if (isLoading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />}
+      >
+        {/* Header */}
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.greeting}>Bonjour {user?.first_name} !</Text>
+            <Text style={styles.headerTitle}>{shop?.name || 'Mon Commerce'}</Text>
+          </View>
+          <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
+            <Ionicons name="log-out-outline" size={24} color={COLORS.text} />
+          </TouchableOpacity>
+        </View>
+
+        {/* Status Card */}
+        {!shop?.is_configured ? (
+          <TouchableOpacity style={styles.warningCard} onPress={() => router.push('/(business)/shop-config')}>
+            <Ionicons name="warning" size={32} color={COLORS.warning} />
+            <View style={styles.warningContent}>
+              <Text style={styles.warningTitle}>Configuration requise</Text>
+              <Text style={styles.warningText}>Complétez les informations de votre commerce pour apparaître sur la carte</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={24} color={COLORS.textSecondary} />
+          </TouchableOpacity>
+        ) : (
+          <View style={styles.statusCard}>
+            <View style={styles.statusHeader}>
+              <Ionicons name="checkmark-circle" size={24} color={COLORS.success} />
+              <Text style={styles.statusTitle}>Commerce actif</Text>
+            </View>
+            <Text style={styles.statusText}>Votre commerce est visible sur la carte</Text>
+          </View>
+        )}
+
+        {/* Stats */}
+        <View style={styles.statsContainer}>
+          <View style={styles.statCard}>
+            <Ionicons name="people" size={28} color={COLORS.primary} />
+            <Text style={styles.statValue}>{stats?.today_visits || 0}</Text>
+            <Text style={styles.statLabel}>Aujourd'hui</Text>
+          </View>
+          <View style={styles.statCard}>
+            <Ionicons name="trending-up" size={28} color={COLORS.success} />
+            <Text style={styles.statValue}>{stats?.total_visits || 0}</Text>
+            <Text style={styles.statLabel}>Total visites</Text>
+          </View>
+          <View style={styles.statCard}>
+            <Ionicons name="ticket" size={28} color={COLORS.warning} />
+            <Text style={styles.statValue}>{stats?.remaining_customers || 0}</Text>
+            <Text style={styles.statLabel}>Restants</Text>
+          </View>
+        </View>
+
+        {/* Quick Actions */}
+        <Text style={styles.sectionTitle}>Actions rapides</Text>
+        
+        <TouchableOpacity
+          style={[styles.actionCard, stats?.remaining_customers <= 0 && styles.actionCardDisabled]}
+          onPress={() => stats?.remaining_customers > 0 ? router.push('/(business)/qr-code') : Alert.alert('Forfait requis', 'Achetez un forfait clients pour générer un QR code')}
+        >
+          <View style={[styles.actionIcon, { backgroundColor: stats?.is_qr_active ? 'rgba(16,185,129,0.15)' : COLORS.backgroundSecondary }]}>
+            <Ionicons name="qr-code" size={28} color={stats?.is_qr_active ? COLORS.success : COLORS.primary} />
+          </View>
+          <View style={styles.actionContent}>
+            <Text style={styles.actionTitle}>QR Code du jour</Text>
+            <Text style={styles.actionSubtitle}>
+              {stats?.is_qr_active ? 'QR Code actif' : 'Générer le QR code'}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={24} color={COLORS.textSecondary} />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.actionCard} onPress={() => router.push('/(business)/packages')}>
+          <View style={styles.actionIcon}>
+            <Ionicons name="cart" size={28} color={COLORS.primary} />
+          </View>
+          <View style={styles.actionContent}>
+            <Text style={styles.actionTitle}>Acheter des clients</Text>
+            <Text style={styles.actionSubtitle}>Forfaits à partir de 100 clients</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={24} color={COLORS.textSecondary} />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.actionCard} onPress={() => router.push('/(business)/shop-config')}>
+          <View style={styles.actionIcon}>
+            <Ionicons name="settings" size={28} color={COLORS.primary} />
+          </View>
+          <View style={styles.actionContent}>
+            <Text style={styles.actionTitle}>Configurer ma boutique</Text>
+            <Text style={styles.actionSubtitle}>Informations, photos, promos</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={24} color={COLORS.textSecondary} />
+        </TouchableOpacity>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: COLORS.background },
+  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  scrollView: { flex: 1 },
+  scrollContent: { padding: 16, paddingBottom: 32 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 },
+  greeting: { fontSize: 14, color: COLORS.textSecondary },
+  headerTitle: { fontSize: 24, fontWeight: 'bold', color: COLORS.text },
+  logoutBtn: { padding: 8 },
+  warningCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(245,158,11,0.1)', borderRadius: 16, padding: 16, marginBottom: 24, borderWidth: 1, borderColor: 'rgba(245,158,11,0.3)' },
+  warningContent: { flex: 1, marginLeft: 12 },
+  warningTitle: { fontSize: 16, fontWeight: '600', color: COLORS.warning },
+  warningText: { fontSize: 13, color: COLORS.textSecondary, marginTop: 4 },
+  statusCard: { backgroundColor: 'rgba(16,185,129,0.1)', borderRadius: 16, padding: 16, marginBottom: 24, borderWidth: 1, borderColor: 'rgba(16,185,129,0.3)' },
+  statusHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
+  statusTitle: { fontSize: 16, fontWeight: '600', color: COLORS.success },
+  statusText: { fontSize: 13, color: COLORS.textSecondary },
+  statsContainer: { flexDirection: 'row', gap: 12, marginBottom: 24 },
+  statCard: { flex: 1, backgroundColor: COLORS.white, borderRadius: 16, padding: 16, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border, ...SHADOWS.small },
+  statValue: { fontSize: 24, fontWeight: 'bold', color: COLORS.text, marginTop: 8 },
+  statLabel: { fontSize: 12, color: COLORS.textSecondary, marginTop: 4 },
+  sectionTitle: { fontSize: 18, fontWeight: '600', color: COLORS.text, marginBottom: 16 },
+  actionCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.white, borderRadius: 16, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: COLORS.border, ...SHADOWS.small },
+  actionCardDisabled: { opacity: 0.5 },
+  actionIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: COLORS.backgroundSecondary, justifyContent: 'center', alignItems: 'center', marginRight: 14 },
+  actionContent: { flex: 1 },
+  actionTitle: { fontSize: 16, fontWeight: '600', color: COLORS.text },
+  actionSubtitle: { fontSize: 13, color: COLORS.textSecondary, marginTop: 2 },
+});
