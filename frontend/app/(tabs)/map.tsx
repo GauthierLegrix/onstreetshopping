@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { WebView } from 'react-native-webview';
 import { shopAPI } from '../../lib/api';
+import { COLORS, SHADOWS } from '../../lib/theme';
 
 interface Shop {
   id: string;
@@ -32,7 +33,6 @@ export default function MapScreen() {
   const router = useRouter();
   const [shops, setShops] = useState<Shop[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [selectedShop, setSelectedShop] = useState<Shop | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const webViewRef = useRef<WebView>(null);
 
@@ -57,7 +57,7 @@ export default function MapScreen() {
     fetchShops();
   };
 
-  // Generate OpenStreetMap HTML with markers
+  // Generate OpenStreetMap HTML with markers - LIGHT THEME
   const generateMapHTML = () => {
     const markers = shops.map(shop => ({
       lat: shop.latitude,
@@ -65,7 +65,7 @@ export default function MapScreen() {
       name: shop.name,
       id: shop.id,
       reward: shop.reward_amount,
-      category: shop.categories[0] || 'Commerce',
+      category: shop.categories?.[0] || 'Commerce',
     }));
 
     return `
@@ -79,9 +79,9 @@ export default function MapScreen() {
         <style>
           * { margin: 0; padding: 0; box-sizing: border-box; }
           html, body { width: 100%; height: 100%; overflow: hidden; }
-          #map { width: 100%; height: 100%; background: #0A0A0A; }
+          #map { width: 100%; height: 100%; background: #F5F7FA; }
           .custom-marker {
-            background: #00C853;
+            background: #1E88E5;
             border-radius: 50%;
             width: 36px;
             height: 36px;
@@ -89,7 +89,7 @@ export default function MapScreen() {
             align-items: center;
             justify-content: center;
             border: 3px solid #FFFFFF;
-            box-shadow: 0 2px 10px rgba(0,200,83,0.5);
+            box-shadow: 0 2px 10px rgba(30,136,229,0.4);
           }
           .custom-marker svg {
             width: 20px;
@@ -97,41 +97,42 @@ export default function MapScreen() {
             fill: white;
           }
           .leaflet-popup-content-wrapper {
-            background: #1A1A1A;
+            background: #FFFFFF;
             border-radius: 12px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
           }
           .leaflet-popup-content {
             margin: 0;
             min-width: 200px;
           }
           .leaflet-popup-tip {
-            background: #1A1A1A;
+            background: #FFFFFF;
           }
           .popup-content {
             padding: 12px;
-            color: #FFFFFF;
+            color: #1A1A2E;
           }
           .popup-name {
             font-size: 16px;
             font-weight: 600;
             margin-bottom: 4px;
+            color: #1A1A2E;
           }
           .popup-category {
             font-size: 12px;
-            color: #888;
+            color: #6B7280;
             margin-bottom: 8px;
           }
           .popup-reward {
             display: flex;
             align-items: center;
             gap: 4px;
-            color: #00C853;
+            color: #1E88E5;
             font-weight: 600;
           }
           .popup-button {
-            background: #00C853;
-            color: #0A0A0A;
+            background: #1E88E5;
+            color: #FFFFFF;
             border: none;
             padding: 10px 16px;
             border-radius: 8px;
@@ -141,9 +142,6 @@ export default function MapScreen() {
             cursor: pointer;
             font-size: 14px;
           }
-          .leaflet-container {
-            background: #0A0A0A;
-          }
         </style>
       </head>
       <body>
@@ -151,18 +149,16 @@ export default function MapScreen() {
         <script>
           const markers = ${JSON.stringify(markers)};
           
-          // Paris center
           const map = L.map('map', {
             zoomControl: false,
             attributionControl: false
           }).setView([48.8566, 2.3522], 13);
           
-          // Dark tile layer
-          L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+          // Light tile layer
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19
           }).addTo(map);
           
-          // Custom icon
           const createIcon = () => {
             return L.divIcon({
               className: 'custom-div-icon',
@@ -206,7 +202,7 @@ export default function MapScreen() {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#00C853" />
+          <ActivityIndicator size="large" color={COLORS.primary} />
           <Text style={styles.loadingText}>Chargement de la carte...</Text>
         </View>
       </SafeAreaView>
@@ -219,60 +215,67 @@ export default function MapScreen() {
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <View style={styles.logoMini}>
-            <Ionicons name="walk" size={20} color="#FFFFFF" />
+            <Ionicons name="walk" size={20} color={COLORS.white} />
           </View>
           <Text style={styles.headerTitle}>On Street Shopping</Text>
         </View>
         <View style={styles.shopCount}>
-          <Ionicons name="storefront" size={16} color="#00C853" />
+          <Ionicons name="storefront" size={16} color={COLORS.primary} />
           <Text style={styles.shopCountText}>{shops.length} commerces</Text>
         </View>
       </View>
 
       {/* Map */}
       <View style={styles.mapContainer}>
-        <WebView
-          ref={webViewRef}
-          source={{ html: generateMapHTML() }}
-          style={styles.map}
-          onMessage={handleMessage}
-          scrollEnabled={false}
-          javaScriptEnabled={true}
-          domStorageEnabled={true}
-        />
+        {shops.length > 0 ? (
+          <WebView
+            ref={webViewRef}
+            source={{ html: generateMapHTML() }}
+            style={styles.map}
+            onMessage={handleMessage}
+            scrollEnabled={false}
+            javaScriptEnabled={true}
+            domStorageEnabled={true}
+          />
+        ) : (
+          <View style={styles.emptyMap}>
+            <Ionicons name="map-outline" size={64} color={COLORS.textLight} />
+            <Text style={styles.emptyMapText}>Aucun commerce disponible</Text>
+            <Text style={styles.emptyMapSubtext}>Tirez vers le bas pour actualiser</Text>
+          </View>
+        )}
       </View>
 
       {/* Shop List */}
-      <View style={styles.shopListContainer}>
-        <Text style={styles.sectionTitle}>Commerces partenaires</Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.shopList}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#00C853" />
-          }
-        >
-          {shops.map((shop) => (
-            <TouchableOpacity
-              key={shop.id}
-              style={styles.shopCard}
-              onPress={() => router.push(`/shop/${shop.id}`)}
-            >
-              <View style={styles.shopCardIcon}>
-                <Ionicons name="storefront" size={24} color="#00C853" />
-              </View>
-              <Text style={styles.shopCardName} numberOfLines={1}>{shop.name}</Text>
-              <Text style={styles.shopCardCategory} numberOfLines={1}>
-                {shop.categories[0] || 'Commerce'}
-              </Text>
-              <View style={styles.shopCardReward}>
-                <Text style={styles.shopCardRewardText}>+{shop.reward_amount.toFixed(2)}€</Text>
-              </View>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-      </View>
+      {shops.length > 0 && (
+        <View style={styles.shopListContainer}>
+          <Text style={styles.sectionTitle}>Commerces partenaires</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.shopList}
+          >
+            {shops.map((shop) => (
+              <TouchableOpacity
+                key={shop.id}
+                style={styles.shopCard}
+                onPress={() => router.push(`/shop/${shop.id}`)}
+              >
+                <View style={styles.shopCardIcon}>
+                  <Ionicons name="storefront" size={24} color={COLORS.primary} />
+                </View>
+                <Text style={styles.shopCardName} numberOfLines={1}>{shop.name}</Text>
+                <Text style={styles.shopCardCategory} numberOfLines={1}>
+                  {shop.categories?.[0] || 'Commerce'}
+                </Text>
+                <View style={styles.shopCardReward}>
+                  <Text style={styles.shopCardRewardText}>+{shop.reward_amount.toFixed(2)}€</Text>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+      )}
     </SafeAreaView>
   );
 }
@@ -280,7 +283,7 @@ export default function MapScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0A0A0A',
+    backgroundColor: COLORS.background,
   },
   loadingContainer: {
     flex: 1,
@@ -288,7 +291,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   loadingText: {
-    color: '#888',
+    color: COLORS.textSecondary,
     marginTop: 16,
     fontSize: 14,
   },
@@ -299,7 +302,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#1A1A1A',
+    borderBottomColor: COLORS.border,
+    backgroundColor: COLORS.white,
   },
   headerLeft: {
     flexDirection: 'row',
@@ -310,48 +314,63 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#00C853',
+    backgroundColor: COLORS.primary,
     justifyContent: 'center',
     alignItems: 'center',
   },
   headerTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: COLORS.text,
   },
   shopCount: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(0, 200, 83, 0.15)',
+    backgroundColor: COLORS.backgroundSecondary,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 16,
   },
   shopCountText: {
-    color: '#00C853',
+    color: COLORS.primary,
     fontSize: 12,
     fontWeight: '500',
   },
   mapContainer: {
     flex: 1,
-    backgroundColor: '#0A0A0A',
+    backgroundColor: COLORS.backgroundSecondary,
   },
   map: {
     flex: 1,
-    backgroundColor: '#0A0A0A',
+  },
+  emptyMap: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  emptyMapText: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: COLORS.text,
+    marginTop: 16,
+  },
+  emptyMapSubtext: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    marginTop: 8,
   },
   shopListContainer: {
-    backgroundColor: '#0A0A0A',
+    backgroundColor: COLORS.white,
     paddingTop: 16,
     paddingBottom: 8,
     borderTopWidth: 1,
-    borderTopColor: '#1A1A1A',
+    borderTopColor: COLORS.border,
   },
   sectionTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: COLORS.text,
     marginBottom: 12,
     paddingHorizontal: 16,
   },
@@ -360,18 +379,19 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   shopCard: {
-    backgroundColor: '#1A1A1A',
+    backgroundColor: COLORS.white,
     borderRadius: 16,
     padding: 14,
     width: 140,
     borderWidth: 1,
-    borderColor: '#2A2A2A',
+    borderColor: COLORS.border,
+    ...SHADOWS.small,
   },
   shopCardIcon: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: 'rgba(0, 200, 83, 0.15)',
+    backgroundColor: COLORS.backgroundSecondary,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 10,
@@ -379,23 +399,23 @@ const styles = StyleSheet.create({
   shopCardName: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#FFFFFF',
+    color: COLORS.text,
     marginBottom: 4,
   },
   shopCardCategory: {
     fontSize: 12,
-    color: '#888',
+    color: COLORS.textSecondary,
     marginBottom: 8,
   },
   shopCardReward: {
-    backgroundColor: 'rgba(0, 200, 83, 0.15)',
+    backgroundColor: COLORS.backgroundSecondary,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
     alignSelf: 'flex-start',
   },
   shopCardRewardText: {
-    color: '#00C853',
+    color: COLORS.primary,
     fontSize: 12,
     fontWeight: '600',
   },
