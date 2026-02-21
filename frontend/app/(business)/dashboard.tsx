@@ -8,6 +8,7 @@ import {
   RefreshControl,
   ActivityIndicator,
   Alert,
+  TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -23,6 +24,28 @@ export default function BusinessDashboard() {
   const [stats, setStats] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [promoCode, setPromoCode] = useState('');
+  const [isApplyingPromo, setIsApplyingPromo] = useState(false);
+
+  const handleApplyPromo = async () => {
+    if (!promoCode.trim()) {
+      Alert.alert('Erreur', 'Veuillez entrer un code promo');
+      return;
+    }
+    
+    setIsApplyingPromo(true);
+    try {
+      const result = await businessAPI.applyPromoCode(promoCode.trim());
+      Alert.alert('Succès', result.message);
+      setShop((prev: any) => ({ ...prev, credit_balance: result.new_balance }));
+      setPromoCode('');
+    } catch (error: any) {
+      const message = error.response?.data?.detail || 'Code promo invalide';
+      Alert.alert('Erreur', message);
+    } finally {
+      setIsApplyingPromo(false);
+    }
+  };
 
   const fetchData = async () => {
     try {
