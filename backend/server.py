@@ -1516,6 +1516,124 @@ async def get_visit_history(current_user: dict = Depends(get_current_user)):
 
 # ==================== WALLET ENDPOINTS ====================
 
+# Promo codes configuration (not exposed in API)
+PROMO_CODES = {
+    "STREETGIFT": {
+        "individual_amount": 5.0,  # 5€ for individuals
+        "business_amount": 10.0,   # 10€ for businesses
+        "max_uses_per_user": 1     # Can only be used once per user
+    }
+}
+
+class PromoCodeRequest(BaseModel):
+    code: str
+
+@api_router.post("/wallet/apply-promo")
+async def apply_promo_code_individual(request: PromoCodeRequest, current_user: dict = Depends(get_current_user)):
+    """Apply a promo code to add credit to individual wallet"""
+    if current_user.get("user_type") == "business":
+        raise HTTPException(status_code=403, detail="Utilisez l'endpoint commerce pour les codes promo")
+    
+    code = request.code.upper().strip()
+    
+    if code not in PROMO_CODES:
+        raise HTTPException(status_code=400, detail="Code promo invalide")
+    
+    promo = PROMO_CODES[code]
+    
+    # Check if user already used this code
+    existing_use = await db.promo_uses.find_one({
+        "user_id": current_user["id"],
+        "code": code
+    })
+    
+    if existing_use:
+        raise HTTPException(status_code=400, detail="Vous avez déjà utilisé ce code promo")
+    
+    # Apply the promo
+    amount = promo["individual_amount"]
+    new_balance = current_user["wallet_balance"] + amount
+    
+    await db.users.update_one(
+        {"id": current_user["id"]},
+        {"$set": {"wallet_balance": new_balance}}
+    )
+    
+    # Record the use
+    await db.promo_uses.insert_one({
+        "id": str(uuid.uuid4()),
+        "user_id": current_user["id"],
+        "code": code,
+        "amount": amount,
+        "type": "individual",
+        "created_at": datetime.utcnow()
+    })
+    
+    logger.info(f"Promo code {code} applied for user {current_user['id']}: +{amount}€")
+    
+    return {
+        "success": True,
+        "amount": amount,
+        "new_balance": new_balance,
+        "message": f"Code promo appliqué ! +{amount}€ ajoutés à votre portefeuille"
+    }
+
+@api_router.post("/business/apply-promo")
+async def apply_promo_code_business(request: PromoCodeRequest, current_user: dict = Depends(get_current_user)):
+    """Apply a promo code to add credit to business account"""
+    if current_user.get("user_type") != "business":
+        raise HTTPException(status_code=403, detail="Réservé aux comptes commerce")
+    
+    code = request.code.upper().strip()
+    
+    if code not in PROMO_CODES:
+        raise HTTPException(status_code=400, detail="Code promo invalide")
+    
+    promo = PROMO_CODES[code]
+    
+    # Get the shop
+    shop = await db.shops.find_one({"owner_id": current_user["id"]})
+    if not shop:
+        raise HTTPException(status_code=404, detail="Commerce non trouvé")
+    
+    # Check if user already used this code
+    existing_use = await db.promo_uses.find_one({
+        "user_id": current_user["id"],
+        "code": code
+    })
+    
+    if existing_use:
+        raise HTTPException(status_code=400, detail="Vous avez déjà utilisé ce code promo")
+    
+    # Apply the promo
+    amount = promo["business_amount"]
+    new_balance = shop.get("credit_balance", 0) + amount
+    
+    await db.shops.update_one(
+        {"id": shop["id"]},
+        {"$set": {"credit_balance": new_balance}}
+    )
+    
+    # Record the use
+    await db.promo_uses.insert_one({
+        "id": str(uuid.uuid4()),
+        "user_id": current_user["id"],
+        "shop_id": shop["id"],
+        "code": code,
+        "amount": amount,
+        "type": "business",
+        "created_at": datetime.utcnow()
+    })
+    
+    logger.info(f"Promo code {code} applied for business {shop['name']}: +{amount}€")
+    
+    return {
+        "success": True,
+        "amount": amount,
+        "new_balance": new_balance,
+        "message": f"Code promo appliqué ! +{amount}€ ajoutés à votre crédit"
+    }
+
 @api_router.get("/wallet/balance")
 async def get_wallet_balance(current_user: dict = Depends(get_current_user)):
     return {"balance": current_user["wallet_balance"]}
