@@ -459,6 +459,51 @@ export default function ShopConfigScreen() {
         </View>
 
         <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+          {/* Photo Section */}
+          <Text style={styles.sectionTitle}>Photo de la boutique</Text>
+          
+          <View style={styles.photoSection}>
+            {storefrontPhoto ? (
+              <View style={styles.photoContainer}>
+                <Image 
+                  source={{ uri: `${process.env.EXPO_PUBLIC_BACKEND_URL || ''}${storefrontPhoto}` }} 
+                  style={styles.storefrontPhoto}
+                  resizeMode="cover"
+                />
+                <TouchableOpacity 
+                  style={styles.changePhotoButton} 
+                  onPress={showPhotoOptions}
+                  disabled={isUploadingPhoto}
+                >
+                  {isUploadingPhoto ? (
+                    <ActivityIndicator size="small" color={COLORS.white} />
+                  ) : (
+                    <>
+                      <Ionicons name="camera" size={16} color={COLORS.white} />
+                      <Text style={styles.changePhotoText}>Modifier</Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <TouchableOpacity 
+                style={styles.addPhotoButton} 
+                onPress={showPhotoOptions}
+                disabled={isUploadingPhoto}
+              >
+                {isUploadingPhoto ? (
+                  <ActivityIndicator size="large" color={COLORS.primary} />
+                ) : (
+                  <>
+                    <Ionicons name="camera" size={40} color={COLORS.primary} />
+                    <Text style={styles.addPhotoText}>Ajouter une photo</Text>
+                    <Text style={styles.addPhotoHint}>Photo de votre vitrine ou devanture</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            )}
+          </View>
+
           <Text style={styles.sectionTitle}>Informations générales</Text>
           
           <View style={styles.inputGroup}>
