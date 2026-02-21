@@ -5,7 +5,7 @@ Application mobile permettant aux piétons de trouver des commerces partenaires 
 
 ## Types d'utilisateurs
 - **Particuliers (Visiteurs)**: Recherchent des commerces, scannent des QR codes, reçoivent des récompenses
-- **Commerces**: Configurent leur boutique, génèrent des QR codes, achètent des forfaits visiteurs
+- **Commerces**: Configurent leur boutique, gèrent leur solde crédit, génèrent des QR codes
 
 ## Fonctionnalités Principales
 
@@ -20,13 +20,16 @@ Application mobile permettant aux piétons de trouver des commerces partenaires 
 - Profil avec IBAN, BIC, Lydia
 
 ### Pour les Commerces
-- Configuration de boutique
+- Configuration de boutique avec photo
 - Tags avec critères de ciblage
 - Génération de QR codes (visite + achat)
-- Achat de forfaits visiteurs via Stripe
+- **NOUVEAU: Système de crédit** (recharge min 50€ via Stripe)
 - Statistiques
 
-## Business Model
+## Business Model - Système de Crédit
+
+### Principe
+Les commerçants rechargent un **solde crédit** (minimum 50€). Chaque visite validée débite automatiquement ce solde selon le calcul: **Score × Coefficient**.
 
 ### Formule de prix
 **Prix = Score × Coefficient**
@@ -61,7 +64,7 @@ Score obtenu: 82/100
 Commerce: Prêt-à-porter femme (coefficient 0.01)
 
 Calcul: 82 × 0.01 = 0.82€
-→ Commerçant paie: 0.82€
+→ Commerçant paie (débité du crédit): 0.82€
 → Visiteur reçoit: 0.66€ (80%)
 → Platform fee: 0.16€ (20%)
 ```
@@ -108,6 +111,7 @@ Femme, Homme, Non genré, Mixte
 - Expo Router
 - Zustand (state management)
 - Leaflet (carte web)
+- expo-image-picker (upload photo)
 
 ### Backend
 - FastAPI
@@ -117,39 +121,61 @@ Femme, Homme, Non genré, Mixte
 ### Intégrations
 - OpenAI Whisper (transcription vocale)
 - OpenAI GPT-4o-mini (extraction de critères)
-- Stripe (paiements)
+- Stripe (paiements - recharge crédit)
 
 ## État d'avancement
 
-### ✅ Implémenté (20 février 2026)
+### ✅ Implémenté (21 février 2026)
 - [x] Inscription/Connexion (particuliers et commerces)
 - [x] Carte interactive avec commerces
 - [x] Page profil enrichie (IBAN, BIC, adresse, pièce d'identité)
 - [x] Configuration boutique avec TOUS les critères
+- [x] **Système de crédit commerçant** (recharge min 50€ via Stripe)
+- [x] **Débit automatique du crédit** lors des visites
+- [x] **Upload photo boutique** avec stockage local
+- [x] Prix/récompense masqué sur page visiteur
 - [x] Endpoint recherche vocale `/api/voice/analyze`
-- [x] Filtres avancés dans la modal (8 catégories)
+- [x] Filtres avancés dans la modal (11 catégories)
 - [x] Système de QR codes (visite + achat)
-- [x] Paiements Stripe pour forfaits
 - [x] Système de retrait (minimum 20€)
+- [x] Calcul dynamique Score × Coefficient
 
-### 🔄 En cours / À tester
-- [ ] Test complet de la recherche vocale sur mobile
-- [ ] Test des filtres sur l'app mobile
-
-### 📋 À faire (Backlog)
+### 🔄 À venir (Backlog P1-P2)
+- [ ] Intégration frontend recherche vocale (enregistrement audio)
 - [ ] UI recherches sauvegardées
-- [ ] Tarification dynamique basée sur critères
 - [ ] Notifications push
 
 ## Endpoints API Principaux
+
+### Authentification
 - `POST /api/auth/register` - Inscription
 - `POST /api/auth/login` - Connexion
+- `GET /api/auth/me` - Profil utilisateur
+
+### Commerces
 - `GET /api/shops` - Liste des commerces
-- `POST /api/voice/analyze` - Analyse vocale
+- `GET /api/shops/{id}` - Détail d'un commerce
+- `GET /api/business/my-shop` - Mon commerce
 - `PUT /api/business/my-shop` - Mise à jour boutique
-- `POST /api/visits/validate` - Validation visite
+- `POST /api/business/upload-photo` - Upload photo boutique
+- `GET /api/uploads/{filename}` - Servir les fichiers uploadés
+
+### Paiements & Crédit
+- `POST /api/business/recharge-credit` - Recharger crédit (min 50€)
+- `GET /api/business/payment-status/{session_id}` - Statut paiement
+- `POST /api/webhook/stripe` - Webhook Stripe
+
+### Visites
+- `POST /api/visits/validate` - Validation visite (vérifie crédit, débite)
+- `POST /api/visits/estimate` - Estimation récompense
+- `GET /api/visits/history` - Historique visites
+
+### Recherche vocale
+- `POST /api/voice/analyze` - Analyse vocale
+
+### Portefeuille
+- `GET /api/wallet/balance` - Solde
 - `POST /api/wallet/withdraw` - Demande de retrait
-- `POST /api/business/checkout` - Paiement Stripe
 
 ## Modèle Shop (MongoDB)
 ```json
@@ -157,17 +183,29 @@ Femme, Homme, Non genré, Mixte
   "id": "uuid",
   "owner_id": "uuid",
   "name": "string",
+  "description": "string",
+  "storefront_photo": "string (URL)",
+  "credit_balance": 0.0,
   "categories": ["string"],
-  "events": ["string"],
-  "genders": ["string"],
-  "sizes": ["string"],
-  "ages": ["string"],
+  "products": ["string"],
   "budgets": ["string"],
-  "weather": ["string"],
-  "behavioral": ["string"],
+  "events": ["string"],
   "brands": ["string"],
+  "sizes": ["string"],
+  "distances": ["string"],
+  "behavioral": ["string"],
+  "weather": ["string"],
+  "ages": ["string"],
+  "genders": ["string"],
   "address": "string",
   "latitude": "float",
-  "longitude": "float"
+  "longitude": "float",
+  "opening_hours": {},
+  "is_configured": "boolean"
 }
 ```
+
+## Tests
+- Tests backend: `/app/backend/tests/test_credit_system.py`
+- Rapports: `/app/test_reports/iteration_2.json`
+- Taux de succès: 100% (26/26 tests passés)
