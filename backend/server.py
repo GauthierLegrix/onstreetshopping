@@ -1265,8 +1265,27 @@ async def validate_visit(request: ValidateVisitRequest, current_user: dict = Dep
     if not shop:
         raise HTTPException(status_code=404, detail="QR Code invalide ou expiré")
     
-    if shop.get("remaining_visitors", 0) <= 0:
-        raise HTTPException(status_code=400, detail="Ce commerce a épuisé son forfait visiteurs")
+    # Get user criteria for scoring
+    user_criteria = request.user_criteria or {}
+    
+    # Calculate visitor score using new business model
+    score_result = calculate_visitor_score(user_criteria, shop)
+    score = score_result["score"]
+    
+    # Calculate price based on score and shop category
+    price_result = calculate_visit_price(score, shop.get("categories", []))
+    
+    # Visitor gets 80% of the merchant price
+    reward_amount = price_result["visitor_reward"]
+    merchant_cost = price_result["merchant_price"]
+    
+    # Check if shop has enough credit balance
+    credit_balance = shop.get("credit_balance", 0)
+    if credit_balance < merchant_cost:
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Ce commerce n'a pas assez de crédit. Coût: {merchant_cost}€, Solde: {credit_balance:.2f}€"
+        )
     
     # Check daily limit
     daily_limit = shop.get("daily_visitor_limit", 0)
@@ -1289,20 +1308,6 @@ async def validate_visit(request: ValidateVisitRequest, current_user: dict = Dep
             raise HTTPException(status_code=400, detail="Vous avez déjà validé un achat dans ce commerce aujourd'hui")
         else:
             raise HTTPException(status_code=400, detail="Vous avez déjà validé votre visite dans ce commerce aujourd'hui")
-    
-    # Get user criteria for scoring
-    user_criteria = request.user_criteria or {}
-    
-    # Calculate visitor score using new business model
-    score_result = calculate_visitor_score(user_criteria, shop)
-    score = score_result["score"]
-    
-    # Calculate price based on score and shop category
-    price_result = calculate_visit_price(score, shop.get("categories", []))
-    
-    # Visitor gets 80% of the merchant price
-    reward_amount = price_result["visitor_reward"]
-    merchant_cost = price_result["merchant_price"]
     
     # Create visit record with detailed scoring info
     visit_data = {
@@ -1328,12 +1333,17 @@ async def validate_visit(request: ValidateVisitRequest, current_user: dict = Dep
         {"$set": {"wallet_balance": new_balance}}
     )
     
-    # Update shop counters
-    update_data = {"$inc": {"remaining_visitors": -1}}
+    # Deduct credit from shop and update counters
+    new_credit_balance = credit_balance - merchant_cost
+    update_data = {
+        "$set": {"credit_balance": new_credit_balance}
+    }
+    
     if shop.get("today_date") == today:
-        update_data["$inc"]["today_visitors"] = 1
+        update_data["$inc"] = {"today_visitors": 1}
     else:
-        update_data["$set"] = {"today_visitors": 1, "today_date": today}
+        update_data["$set"]["today_visitors"] = 1
+        update_data["$set"]["today_date"] = today
     
     await db.shops.update_one({"id": shop["id"]}, update_data)
     
@@ -1350,7 +1360,7 @@ async def validate_visit(request: ValidateVisitRequest, current_user: dict = Dep
     if is_purchase:
         reward_type = "Achat - " + reward_type
     
-    logger.info(f"Visit validated: user {current_user['id']} at shop {shop['name']}, score: {score}/100, reward: {reward_amount}€ ({reward_type})")
+    logger.info(f"Visit validated: user {current_user['id']} at shop {shop['name']}, score: {score}/100, reward: {reward_amount}€, merchant cost: {merchant_cost}€ ({reward_type})")
     
     return {
         "id": visit_data["id"],
