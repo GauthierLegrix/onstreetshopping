@@ -294,6 +294,91 @@ export default function ShopConfigScreen() {
     );
   };
 
+  const pickImage = async () => {
+    // Request permissions
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission requise', 'Nous avons besoin de votre permission pour accéder à la galerie.');
+      return;
+    }
+
+    // Pick image
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [16, 9],
+      quality: 0.8,
+    });
+
+    if (!result.canceled && result.assets[0]) {
+      uploadPhoto(result.assets[0]);
+    }
+  };
+
+  const takePhoto = async () => {
+    // Request camera permissions
+    const { status } = await ImagePicker.requestCameraPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission requise', 'Nous avons besoin de votre permission pour accéder à la caméra.');
+      return;
+    }
+
+    // Take photo
+    const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      aspect: [16, 9],
+      quality: 0.8,
+    });
+
+    if (!result.canceled && result.assets[0]) {
+      uploadPhoto(result.assets[0]);
+    }
+  };
+
+  const uploadPhoto = async (asset: ImagePicker.ImagePickerAsset) => {
+    setIsUploadingPhoto(true);
+    try {
+      const uri = asset.uri;
+      const filename = uri.split('/').pop() || 'photo.jpg';
+      const type = asset.mimeType || 'image/jpeg';
+
+      const formData = new FormData();
+      formData.append('file', {
+        uri,
+        name: filename,
+        type,
+      } as any);
+
+      const response = await businessAPI.uploadPhoto({
+        uri,
+        name: filename,
+        type,
+      });
+
+      if (response.photo_url) {
+        setStorefrontPhoto(response.photo_url);
+        Alert.alert('Succès', 'Photo téléchargée avec succès !');
+      }
+    } catch (error: any) {
+      const message = error.response?.data?.detail || 'Erreur lors du téléchargement';
+      Alert.alert('Erreur', message);
+    } finally {
+      setIsUploadingPhoto(false);
+    }
+  };
+
+  const showPhotoOptions = () => {
+    Alert.alert(
+      'Ajouter une photo',
+      'Comment souhaitez-vous ajouter une photo ?',
+      [
+        { text: 'Prendre une photo', onPress: takePhoto },
+        { text: 'Choisir dans la galerie', onPress: pickImage },
+        { text: 'Annuler', style: 'cancel' },
+      ]
+    );
+  };
+
   const handleSave = async () => {
     if (!name || !address) {
       Alert.alert('Erreur', 'Le nom et l\'adresse sont obligatoires');
