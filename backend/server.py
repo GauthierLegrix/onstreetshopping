@@ -1433,6 +1433,10 @@ async def validate_visit(request: ValidateVisitRequest, current_user: dict = Dep
     
     await db.shops.update_one({"id": shop["id"]}, update_data)
     
+    # Check for low credit and send notification to shop owner
+    updated_shop = {"credit_balance": new_credit_balance, "id": shop["id"]}
+    await check_and_notify_low_credit(updated_shop, shop["owner_id"])
+    
     # Determine reward quality based on score
     if score >= 80:
         reward_type = "Visiteur Premium"
