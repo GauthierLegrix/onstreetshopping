@@ -973,6 +973,78 @@ async def get_business_stats(current_user: dict = Depends(get_current_user)):
 
 # ==================== PAYMENT ENDPOINTS ====================
 
+# Minimum credit recharge amount
+MIN_CREDIT_RECHARGE = 50.0
+
+class CreditRechargeRequest(BaseModel):
+    amount: float
+
+@api_router.post("/business/recharge-credit")
+async def create_credit_recharge(request: Request, recharge_data: CreditRechargeRequest, current_user: dict = Depends(get_current_user)):
+    """Create a Stripe checkout session for credit recharge"""
+    if current_user.get("user_type") != "business":
+        raise HTTPException(status_code=403, detail="Accès réservé aux commerces")
+    
+    shop = await db.shops.find_one({"owner_id": current_user["id"]})
+    if not shop:
+        raise HTTPException(status_code=404, detail="Commerce non trouvé")
+    
+    # Validate amount (minimum 50€)
+    if recharge_data.amount < MIN_CREDIT_RECHARGE:
+        raise HTTPException(status_code=400, detail=f"Le montant minimum de recharge est de {MIN_CREDIT_RECHARGE}€")
+    
+    try:
+        from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionRequest
+        
+        # Get the origin URL from request headers
+        origin = request.headers.get('origin', 'https://qr-rewards-sandbox.preview.emergentagent.com')
+        host_url = str(request.base_url).rstrip('/')
+        webhook_url = f"{host_url}/api/webhook/stripe"
+        
+        stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
+        
+        success_url = f"{origin}/(business)/payment-success?session_id={{CHECKOUT_SESSION_ID}}"
+        cancel_url = f"{origin}/(business)/packages"
+        
+        checkout_request = CheckoutSessionRequest(
+            amount=float(recharge_data.amount),
+            currency="eur",
+            success_url=success_url,
+            cancel_url=cancel_url,
+            metadata={
+                "user_id": current_user["id"],
+                "shop_id": shop["id"],
+                "type": "credit_recharge",
+                "amount": str(recharge_data.amount)
+            }
+        )
+        
+        session = await stripe_checkout.create_checkout_session(checkout_request)
+        
+        # Create payment transaction record
+        payment_record = {
+            "id": str(uuid.uuid4()),
+            "user_id": current_user["id"],
+            "shop_id": shop["id"],
+            "type": "credit_recharge",
+            "amount": float(recharge_data.amount),
+            "currency": "eur",
+            "session_id": session.session_id,
+            "payment_status": "pending",
+            "created_at": datetime.utcnow()
+        }
+        await db.payment_transactions.insert_one(payment_record)
+        
+        return {
+            "url": session.url,
+            "session_id": session.session_id
+        }
+        
+    except Exception as e:
+        logger.error(f"Stripe checkout error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Erreur de paiement: {str(e)}")
+
+
 @api_router.post("/business/checkout")
 async def create_checkout(request: Request, checkout_data: CheckoutRequest, current_user: dict = Depends(get_current_user)):
     """Create a Stripe checkout session for visitor package"""
