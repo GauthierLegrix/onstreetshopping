@@ -233,8 +233,8 @@ export default function QRCodeScreen() {
         {/* Stats */}
         <View style={styles.statsRow}>
           <View style={styles.statItem}>
-            <Text style={styles.statValue}>{stats?.remaining_visitors || 0}</Text>
-            <Text style={styles.statLabel}>Visiteurs restants</Text>
+            <Text style={styles.statValue}>{shop?.credit_balance?.toFixed(2) || '0.00'}€</Text>
+            <Text style={styles.statLabel}>Crédit disponible</Text>
           </View>
           <View style={styles.statItem}>
             <Text style={styles.statValue}>{stats?.today_visitors || 0}</Text>
@@ -242,10 +242,10 @@ export default function QRCodeScreen() {
           </View>
         </View>
 
-        {stats?.remaining_visitors <= 0 && (
+        {(shop?.credit_balance || 0) < 10 && (
           <TouchableOpacity style={styles.buyBanner} onPress={() => router.push('/(business)/packages')}>
             <Ionicons name="warning" size={20} color={COLORS.warning} />
-            <Text style={styles.buyBannerText}>Plus de visiteurs ! Acheter un forfait</Text>
+            <Text style={styles.buyBannerText}>Crédit faible ! Recharger votre solde</Text>
             <Ionicons name="chevron-forward" size={20} color={COLORS.warning} />
           </TouchableOpacity>
         )}

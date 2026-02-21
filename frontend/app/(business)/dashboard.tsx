@@ -112,9 +112,9 @@ export default function BusinessDashboard() {
             <Text style={styles.statLabel}>Total visites</Text>
           </View>
           <View style={styles.statCard}>
-            <Ionicons name="ticket" size={28} color={COLORS.warning} />
-            <Text style={styles.statValue}>{stats?.remaining_visitors || 0}</Text>
-            <Text style={styles.statLabel}>Restants</Text>
+            <Ionicons name="wallet" size={28} color={COLORS.warning} />
+            <Text style={styles.statValue}>{shop?.credit_balance?.toFixed(2) || '0.00'}€</Text>
+            <Text style={styles.statLabel}>Crédit</Text>
           </View>
         </View>
 
