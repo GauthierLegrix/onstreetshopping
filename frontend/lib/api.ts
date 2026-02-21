@@ -153,6 +153,11 @@ export const businessAPI = {
     });
     return response.data;
   },
+
+  applyPromoCode: async (code: string) => {
+    const response = await api.post('/business/apply-promo', { code });
+    return response.data;
+  },
 };
 
 // Seed API
