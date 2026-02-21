@@ -650,6 +650,7 @@ async def register(user_data: UserCreate):
             "address": "",
             "latitude": 48.8566,
             "longitude": 2.3522,
+            "credit_balance": 0.0,  # Credit balance for paying visitors
             "reward_amount": 0.15,
             "opening_hours": None,
             "daily_visitor_limit": 0,
