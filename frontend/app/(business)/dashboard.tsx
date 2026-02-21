@@ -191,6 +191,32 @@ export default function BusinessDashboard() {
           </View>
           <Ionicons name="chevron-forward" size={24} color={COLORS.textSecondary} />
         </TouchableOpacity>
+
+        {/* Promo Code Section */}
+        <View style={styles.promoSection}>
+          <Text style={styles.promoTitle}>Code promo</Text>
+          <View style={styles.promoInputContainer}>
+            <TextInput
+              style={styles.promoInput}
+              placeholder="Entrez votre code"
+              placeholderTextColor={COLORS.textLight}
+              value={promoCode}
+              onChangeText={setPromoCode}
+              autoCapitalize="characters"
+            />
+            <TouchableOpacity 
+              style={[styles.promoButton, isApplyingPromo && styles.promoButtonDisabled]}
+              onPress={handleApplyPromo}
+              disabled={isApplyingPromo}
+            >
+              {isApplyingPromo ? (
+                <ActivityIndicator size="small" color={COLORS.white} />
+              ) : (
+                <Text style={styles.promoButtonText}>Appliquer</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
