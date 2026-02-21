@@ -140,6 +140,7 @@ export default function ShopConfigScreen() {
         setPhone(data.phone || '');
         setEmail(data.email || '');
         setDailyVisitorLimit(data.daily_visitor_limit ? String(data.daily_visitor_limit) : '');
+        setStorefrontPhoto(data.storefront_photo || null);
         if (data.opening_hours) {
           setOpeningHours(data.opening_hours);
         }
