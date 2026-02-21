@@ -90,6 +90,11 @@ export const walletAPI = {
     const response = await api.get('/wallet/transactions');
     return response.data;
   },
+
+  applyPromoCode: async (code: string) => {
+    const response = await api.post('/wallet/apply-promo', { code });
+    return response.data;
+  },
 };
 
 // Business APIs
