@@ -480,12 +480,12 @@ class Shop(BaseModel):
     ages: List[str] = []  # 0-12 mois to 65+ ans
     genders: List[str] = []  # Femme, Homme, Non genré, Mixte
     promos: List[str] = []
+    storefront_photo: Optional[str] = None  # Photo de la boutique
     address: str = ""
     latitude: float = 48.8566
     longitude: float = 2.3522
-    storefront_photo: Optional[str] = None
-    interior_photo: Optional[str] = None
-    reward_amount: float = 0.10
+    credit_balance: float = 0.0  # Solde crédit pour payer les visiteurs
+    reward_amount: float = 0.10  # Deprecated - kept for compatibility
     phone: Optional[str] = None
     email: Optional[str] = None
     opening_hours: Optional[Dict] = None  # Structured opening hours
