@@ -6,38 +6,39 @@ The user wants to build a mobile application called On Street Shopping.
 **Product Requirements:**
 - **User (Visitor) Features:**
     - Register/Login.
-    - View a map with partner businesses, centered on GPS or a searched city.
+    - View a map with partner businesses.
     - **Voice Search:** Use a voice command to find shops.
-    - **Advanced Filtering:** Filter shops by: Product (free text), Category, Budget, Event/Occasion, Brand (free text), Size, Distance, Behavior, Weather, Age, and Gender.
+    - **Advanced Filtering:** Filter shops by numerous criteria.
     - **Wallet & Withdrawals:** View wallet balance and request withdrawals.
-    - **QR Code Scanning:** Scan QR codes at businesses to earn rewards. The reward is 80% of the price paid by the merchant.
+    - **QR Code Scanning:** Scan QR codes at businesses to earn rewards (80% of the price paid by the merchant).
 - **Business (Commerce) Features:**
     - Register/Login.
-    - **Shop Configuration:** Configure shop profile (name, description, hours, etc.) and tag it with all the relevant criteria to be discoverable.
+    - **Shop Configuration:** Configure shop profile and discovery tags.
     - **Photo Upload:** Ability to add a photo to the shop's profile.
-    - **Credit System:** Instead of buying visitor packs, merchants now top up a credit balance (minimum 50€). The cost of each visitor is deducted from this balance.
-    - **Dynamic Pricing:** The cost per visitor is . The Score reflects how qualified the visitor is based on matching criteria, and the Coefficient is based on the shop's category.
-    - **QR Code Generation:** Access daily QR codes for visits.
+    - **Credit System:** Merchants top up a credit balance (minimum 50€). The cost of each visitor is deducted from this balance.
+    - **Dynamic Pricing:** The cost per visitor is .
+    - **QR Code Generation:** Access daily QR codes.
 - **UI/UX:**
-    - The price/reward amount should NOT be visible on the public-facing shop detail page for visitors.
+    - The price/reward amount must NOT be visible on the public-facing shop detail page.
     - The filter criteria must be displayed in a specific order.
 
 **User's preferred language**: French
 
 **what currently exists?**
-The application is a full-stack Expo/React Native and FastAPI/MongoDB project.
+The application is a full-stack Expo/React Native and FastAPI/MongoDB project. The core business logic has been successfully transitioned from a visitor package model to a dynamic credit balance system.
+
 - **Backend:**
-    - A new, dynamic, score-based business model has been implemented. The  endpoint calculates a score based on matching user/shop criteria, finds the shop's category coefficient from a CSV, calculates the price, and determines the 80% reward for the user. A new  endpoint exists for estimation.
-    - The  model in  has been updated to include all new filter criteria (, , , etc.), a  text field, and a new  field (not yet fully utilized).
-    - The backend for the voice search endpoint () has been fixed and now correctly uses the OpenAI integration.
+    - Endpoints for Stripe credit recharge (), photo uploads (), and payment status checks are fully implemented.
+    - The  endpoint now correctly checks for sufficient  in the merchant's shop and deducts the calculated visit cost.
+    - The Stripe webhook is configured to handle  events to update the .
+    - A directory  has been created to store shop photos.
 - **Frontend:**
-    - The map screen () and the business configuration screen () have been extensively updated to include UI for all the new filter criteria, re-ordered as requested by the user.
-    - A new Zustand store () has been created to hold the user's current search filters, making them globally accessible.
-    - The scan screen () now uses this store to send the user's criteria to the backend for scoring. It has also been significantly refactored to prevent a critical bug that caused an infinite error modal loop.
-    - The business packages screen () has been completely replaced with a new UI for topping up a credit balance, but the backend functionality is not yet connected.
+    - The merchant's shop configuration screen () now includes a fully functional photo upload feature using .
+    - The credit recharge page () is connected to the backend, allowing merchants to initiate a Stripe checkout session.
+    - The public-facing shop detail page () has been verified to not display any price or reward amount.
 
 **Last working item**:
-- **Last item agent was working:** Implementing the new business model for merchants. The agent was transitioning from a visitor package system to a credit balance system. The last action was adding the  field to the  model in  after having updated the frontend UI for recharging.
+- **Last item agent was working:** The user provided a new set of requests. The agent began working on them by analyzing the provided CSV of businesses and viewing the frontend files (, ) to identify the UI elements that need to be removed.
 - **Status:** IN PROGRESS
 - **Agent Testing Done:** N
 - **Which testing method agent to use?** both
@@ -45,11 +46,8 @@ The application is a full-stack Expo/React Native and FastAPI/MongoDB project.
 
 **All Pending/In progress Issue list**:
 - **Issue 1: Unstable Preview Environment (P1)**
-
-**Issues Detail:**
-- **Issue 1:**
-    - **Description:** The user has previously reported  errors, indicating the preview tunnel is unstable. While it has been working recently, the underlying cause was never found, and it remains a risk that could block development and testing.
-    - **Attempted fixes:** Restarting services. This is a temporary workaround.
+    - **Description:** The user has previously reported  errors, indicating the preview tunnel is unstable. The underlying cause was never found, and it remains a risk.
+    - **Attempted fixes:** Restarting services (temporary workaround).
     - **Next debug checklist:** If the issue reappears, check 
   Usage: expo [command] [options]
 
@@ -119,11 +117,288 @@ The application is a full-stack Expo/React Native and FastAPI/MongoDB project.
     upload:ios [path]                 Superseded by eas submit in eas-cli
     client:ios [path]                 Superseded by Expo Dev Clients
 
-[07:55:44]   Run a command with --help for more info 💡
-[07:55:44]     $ expo start --help
-[07:55:44] service logs (==> /var/log/supervisor/expo.err.log <==
+[08:29:07]   Run a command with --help for more info 💡
+[08:29:07]     $ expo start --help
+[08:29:07] service logs (==> /var/log/supervisor/expo.err.log <==
+CommandError: TypeError: Cannot read properties of undefined (reading 'body')
+Check the Ngrok status page for outages: https://status.ngrok.com/
+error Command failed with exit code 1.
+CommandError: TypeError: Cannot read properties of undefined (reading 'body')
+Check the Ngrok status page for outages: https://status.ngrok.com/
+error Command failed with exit code 1.
+CommandError: TypeError: Cannot read properties of undefined (reading 'body')
+Check the Ngrok status page for outages: https://status.ngrok.com/
+error Command failed with exit code 1.
+CommandError: failed to start tunnel
 
-==> /var/log/supervisor/expo.out.log <==) for the root cause of the crash. Consider calling the  if it becomes a blocker again.
+session closed
+
+Check the Ngrok status page for outages: https://status.ngrok.com/
+error Command failed with exit code 1.
+CommandError: TypeError: Cannot read properties of undefined (reading 'body')
+Check the Ngrok status page for outages: https://status.ngrok.com/
+error Command failed with exit code 1.
+CommandError: TypeError: Cannot read properties of undefined (reading 'body')
+Check the Ngrok status page for outages: https://status.ngrok.com/
+error Command failed with exit code 1.
+CommandError: TypeError: Cannot read properties of undefined (reading 'body')
+Check the Ngrok status page for outages: https://status.ngrok.com/
+error Command failed with exit code 1.
+CommandError: TypeError: Cannot read properties of undefined (reading 'body')
+Check the Ngrok status page for outages: https://status.ngrok.com/
+error Command failed with exit code 1.
+CommandError: TypeError: Cannot read properties of undefined (reading 'body')
+Check the Ngrok status page for outages: https://status.ngrok.com/
+error Command failed with exit code 1.
+CommandError: failed to start tunnel
+
+remote gone away
+
+Check the Ngrok status page for outages: https://status.ngrok.com/
+error Command failed with exit code 1.
+CommandError: TypeError: Cannot read properties of undefined (reading 'body')
+Check the Ngrok status page for outages: https://status.ngrok.com/
+error Command failed with exit code 1.
+CommandError: ngrok tunnel took too long to connect.
+error Command failed with exit code 1.
+CommandError: ngrok tunnel took too long to connect.
+error Command failed with exit code 1.
+CommandError: ngrok tunnel took too long to connect.
+error Command failed with exit code 1.
+CommandError: ngrok tunnel took too long to connect.
+error Command failed with exit code 1.
+CommandError: ngrok tunnel took too long to connect.
+error Command failed with exit code 1.
+CommandError: ngrok tunnel took too long to connect.
+error Command failed with exit code 1.
+CommandError: ngrok tunnel took too long to connect.
+error Command failed with exit code 1.
+CommandError: ngrok tunnel took too long to connect.
+error Command failed with exit code 1.
+CommandError: ngrok tunnel took too long to connect.
+error Command failed with exit code 1.
+CommandError: ngrok tunnel took too long to connect.
+error Command failed with exit code 1.
+The following packages should be updated for best compatibility with the installed expo version:
+  react-native-maps@1.27.1 - expected version: 1.20.1
+  react-native-svg@15.15.3 - expected version: 15.12.1
+Your project may not work correctly until you install the expected versions of the packages.
+"shadow*" style props are deprecated. Use "boxShadow".
+[expo-av]: Expo AV has been deprecated and will be removed in SDK 54. Use the `expo-audio` and `expo-video` packages to replace the required functionality.
+"shadow*" style props are deprecated. Use "boxShadow".
+[expo-av]: Expo AV has been deprecated and will be removed in SDK 54. Use the `expo-audio` and `expo-video` packages to replace the required functionality.
+"shadow*" style props are deprecated. Use "boxShadow".
+[expo-av]: Expo AV has been deprecated and will be removed in SDK 54. Use the `expo-audio` and `expo-video` packages to replace the required functionality.
+"shadow*" style props are deprecated. Use "boxShadow".
+[expo-av]: Expo AV has been deprecated and will be removed in SDK 54. Use the `expo-audio` and `expo-video` packages to replace the required functionality.
+"shadow*" style props are deprecated. Use "boxShadow".
+[expo-av]: Expo AV has been deprecated and will be removed in SDK 54. Use the `expo-audio` and `expo-video` packages to replace the required functionality.
+"shadow*" style props are deprecated. Use "boxShadow".
+[expo-av]: Expo AV has been deprecated and will be removed in SDK 54. Use the `expo-audio` and `expo-video` packages to replace the required functionality.
+"shadow*" style props are deprecated. Use "boxShadow".
+[expo-av]: Expo AV has been deprecated and will be removed in SDK 54. Use the `expo-audio` and `expo-video` packages to replace the required functionality.
+
+==> /var/log/supervisor/expo.out.log <==
+Starting Metro Bundler
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+yarn run v1.22.22
+$ /app/frontend/node_modules/.bin/expo start --tunnel --port 3000
+env: load .env
+env: export EXPO_TUNNEL_SUBDOMAIN EXPO_PACKAGER_HOSTNAME EXPO_PUBLIC_BACKEND_URL EXPO_USE_FAST_RESOLVER METRO_CACHE_ROOT
+Starting project at /app/frontend
+Fast resolver is enabled.
+Metro is running in CI mode, reloads are disabled. Remove CI=true to enable watch mode.
+Starting Metro Bundler
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+yarn run v1.22.22
+$ /app/frontend/node_modules/.bin/expo start --tunnel --port 3000
+env: load .env
+env: export EXPO_TUNNEL_SUBDOMAIN EXPO_PACKAGER_HOSTNAME EXPO_PUBLIC_BACKEND_URL EXPO_USE_FAST_RESOLVER METRO_CACHE_ROOT
+Starting project at /app/frontend
+Fast resolver is enabled.
+Metro is running in CI mode, reloads are disabled. Remove CI=true to enable watch mode.
+Starting Metro Bundler
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+yarn run v1.22.22
+$ /app/frontend/node_modules/.bin/expo start --tunnel --port 3000
+env: load .env
+env: export EXPO_TUNNEL_SUBDOMAIN EXPO_PACKAGER_HOSTNAME EXPO_PUBLIC_BACKEND_URL EXPO_USE_FAST_RESOLVER METRO_CACHE_ROOT
+Starting project at /app/frontend
+Fast resolver is enabled.
+Metro is running in CI mode, reloads are disabled. Remove CI=true to enable watch mode.
+Starting Metro Bundler
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+yarn run v1.22.22
+$ /app/frontend/node_modules/.bin/expo start --tunnel --port 3000
+env: load .env
+env: export EXPO_TUNNEL_SUBDOMAIN EXPO_PACKAGER_HOSTNAME EXPO_PUBLIC_BACKEND_URL EXPO_USE_FAST_RESOLVER METRO_CACHE_ROOT
+Starting project at /app/frontend
+Fast resolver is enabled.
+Metro is running in CI mode, reloads are disabled. Remove CI=true to enable watch mode.
+Starting Metro Bundler
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+yarn run v1.22.22
+$ /app/frontend/node_modules/.bin/expo start --tunnel --port 3000
+env: load .env
+env: export EXPO_TUNNEL_SUBDOMAIN EXPO_PACKAGER_HOSTNAME EXPO_PUBLIC_BACKEND_URL EXPO_USE_FAST_RESOLVER METRO_CACHE_ROOT
+Starting project at /app/frontend
+Fast resolver is enabled.
+Metro is running in CI mode, reloads are disabled. Remove CI=true to enable watch mode.
+Starting Metro Bundler
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+yarn run v1.22.22
+$ /app/frontend/node_modules/.bin/expo start --tunnel --port 3000
+env: load .env
+env: export EXPO_TUNNEL_SUBDOMAIN EXPO_PACKAGER_HOSTNAME EXPO_PUBLIC_BACKEND_URL EXPO_USE_FAST_RESOLVER METRO_CACHE_ROOT
+Starting project at /app/frontend
+Fast resolver is enabled.
+Metro is running in CI mode, reloads are disabled. Remove CI=true to enable watch mode.
+Starting Metro Bundler
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+yarn run v1.22.22
+$ /app/frontend/node_modules/.bin/expo start --tunnel --port 3000
+env: load .env
+env: export EXPO_TUNNEL_SUBDOMAIN EXPO_PACKAGER_HOSTNAME EXPO_PUBLIC_BACKEND_URL EXPO_USE_FAST_RESOLVER METRO_CACHE_ROOT
+Starting project at /app/frontend
+Fast resolver is enabled.
+Metro is running in CI mode, reloads are disabled. Remove CI=true to enable watch mode.
+Starting Metro Bundler
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+yarn run v1.22.22
+$ /app/frontend/node_modules/.bin/expo start --tunnel --port 3000
+env: load .env
+env: export EXPO_TUNNEL_SUBDOMAIN EXPO_PACKAGER_HOSTNAME EXPO_PUBLIC_BACKEND_URL EXPO_USE_FAST_RESOLVER METRO_CACHE_ROOT
+Starting project at /app/frontend
+Fast resolver is enabled.
+Metro is running in CI mode, reloads are disabled. Remove CI=true to enable watch mode.
+Starting Metro Bundler
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+yarn run v1.22.22
+$ /app/frontend/node_modules/.bin/expo start --tunnel --port 3000
+env: load .env
+env: export EXPO_TUNNEL_SUBDOMAIN EXPO_PACKAGER_HOSTNAME EXPO_PUBLIC_BACKEND_URL EXPO_USE_FAST_RESOLVER METRO_CACHE_ROOT
+Starting project at /app/frontend
+Fast resolver is enabled.
+Metro is running in CI mode, reloads are disabled. Remove CI=true to enable watch mode.
+Starting Metro Bundler
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+yarn run v1.22.22
+$ /app/frontend/node_modules/.bin/expo start --tunnel --port 3000
+env: load .env
+env: export EXPO_TUNNEL_SUBDOMAIN EXPO_PACKAGER_HOSTNAME EXPO_PUBLIC_BACKEND_URL EXPO_USE_FAST_RESOLVER METRO_CACHE_ROOT
+Starting project at /app/frontend
+Fast resolver is enabled.
+Metro is running in CI mode, reloads are disabled. Remove CI=true to enable watch mode.
+Starting Metro Bundler
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+yarn run v1.22.22
+$ /app/frontend/node_modules/.bin/expo start --tunnel --port 3000
+env: load .env
+env: export EXPO_TUNNEL_SUBDOMAIN EXPO_PACKAGER_HOSTNAME EXPO_PUBLIC_BACKEND_URL EXPO_USE_FAST_RESOLVER METRO_CACHE_ROOT
+Starting project at /app/frontend
+Fast resolver is enabled.
+Metro is running in CI mode, reloads are disabled. Remove CI=true to enable watch mode.
+Starting Metro Bundler
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+yarn run v1.22.22
+$ /app/frontend/node_modules/.bin/expo start --tunnel --port 3000
+env: load .env
+env: export EXPO_TUNNEL_SUBDOMAIN EXPO_PACKAGER_HOSTNAME EXPO_PUBLIC_BACKEND_URL EXPO_USE_FAST_RESOLVER METRO_CACHE_ROOT
+Starting project at /app/frontend
+Fast resolver is enabled.
+Metro is running in CI mode, reloads are disabled. Remove CI=true to enable watch mode.
+Starting Metro Bundler
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+yarn run v1.22.22
+$ /app/frontend/node_modules/.bin/expo start --tunnel --port 3000
+env: load .env
+env: export EXPO_TUNNEL_SUBDOMAIN EXPO_PACKAGER_HOSTNAME EXPO_PUBLIC_BACKEND_URL EXPO_USE_FAST_RESOLVER METRO_CACHE_ROOT
+Starting project at /app/frontend
+Fast resolver is enabled.
+Metro is running in CI mode, reloads are disabled. Remove CI=true to enable watch mode.
+Starting Metro Bundler
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+yarn run v1.22.22
+$ /app/frontend/node_modules/.bin/expo start --tunnel --port 3000
+env: load .env
+env: export EXPO_TUNNEL_SUBDOMAIN EXPO_PACKAGER_HOSTNAME EXPO_PUBLIC_BACKEND_URL EXPO_USE_FAST_RESOLVER METRO_CACHE_ROOT
+Starting project at /app/frontend
+Fast resolver is enabled.
+Metro is running in CI mode, reloads are disabled. Remove CI=true to enable watch mode.
+Starting Metro Bundler
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+yarn run v1.22.22
+$ /app/frontend/node_modules/.bin/expo start --tunnel --port 3000
+env: load .env
+env: export EXPO_TUNNEL_SUBDOMAIN EXPO_PACKAGER_HOSTNAME EXPO_PUBLIC_BACKEND_URL EXPO_USE_FAST_RESOLVER METRO_CACHE_ROOT
+Starting project at /app/frontend
+Fast resolver is enabled.
+Metro is running in CI mode, reloads are disabled. Remove CI=true to enable watch mode.
+Starting Metro Bundler
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+yarn run v1.22.22
+$ /app/frontend/node_modules/.bin/expo start --tunnel --port 3000
+env: load .env
+env: export EXPO_TUNNEL_SUBDOMAIN EXPO_PACKAGER_HOSTNAME EXPO_PUBLIC_BACKEND_URL EXPO_USE_FAST_RESOLVER METRO_CACHE_ROOT
+Starting project at /app/frontend
+Fast resolver is enabled.
+Metro is running in CI mode, reloads are disabled. Remove CI=true to enable watch mode.
+Starting Metro Bundler
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+yarn run v1.22.22
+$ /app/frontend/node_modules/.bin/expo start --tunnel --port 3000
+env: load .env
+env: export EXPO_TUNNEL_SUBDOMAIN EXPO_PACKAGER_HOSTNAME EXPO_PUBLIC_BACKEND_URL EXPO_USE_FAST_RESOLVER METRO_CACHE_ROOT
+Starting project at /app/frontend
+Fast resolver is enabled.
+Metro is running in CI mode, reloads are disabled. Remove CI=true to enable watch mode.
+Starting Metro Bundler
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+yarn run v1.22.22
+$ /app/frontend/node_modules/.bin/expo start --tunnel --port 3000
+env: load .env
+env: export EXPO_TUNNEL_SUBDOMAIN EXPO_PACKAGER_HOSTNAME EXPO_PUBLIC_BACKEND_URL EXPO_USE_FAST_RESOLVER METRO_CACHE_ROOT
+Starting project at /app/frontend
+Fast resolver is enabled.
+Metro is running in CI mode, reloads are disabled. Remove CI=true to enable watch mode.
+Starting Metro Bundler
+Tunnel connected.
+Tunnel ready.
+Waiting on http://localhost:3000
+Logs for your project will appear below.
+Web node_modules/expo-router/entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+λ Bundled 2417ms node_modules/expo-router/node/render.js (782 modules)
+Web Bundled 3309ms node_modules/expo-router/entry.js (1033 modules)
+λ Bundled 24ms node_modules/expo-router/node/render.js (1 module)
+Web Bundled 410ms node_modules/expo-router/entry.js (1 module)
+λ Bundled 27ms node_modules/expo-router/node/render.js (1 module)
+Web Bundled 314ms node_modules/expo-router/entry.js (1 module)
+Web Bundled 547ms node_modules/expo-router/entry.js (927 modules)
+Web node_modules/expo-router/entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+λ Bundled 29ms node_modules/expo-router/node/render.js (1 module)
+Web Bundled 480ms node_modules/expo-router/entry.js (1 module)
+λ Bundled 25ms node_modules/expo-router/node/render.js (1 module)
+Web Bundled 304ms node_modules/expo-router/entry.js (1 module)
+Web Bundled 29ms node_modules/expo-router/entry.js (1 module)
+iOS node_modules/expo-router/entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+iOS Bundled 2143ms node_modules/expo-router/entry.js (1601 modules)
+ WARN  [expo-av]: Expo AV has been deprecated and will be removed in SDK 54. Use the `expo-audio` and `expo-video` packages to replace the required functionality.
+Web node_modules/expo-router/entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+λ Bundled 51ms node_modules/expo-router/node/render.js (1 module)
+Web Bundled 471ms node_modules/expo-router/entry.js (1 module)
+Web Bundled 84ms node_modules/expo-router/entry.js (1 module)
+Web node_modules/expo-router/entry.js ░░░░░░░░░░░░░░░░  0.0% (0/1)
+λ Bundled 28ms node_modules/expo-router/node/render.js (1 module)
+Web Bundled 377ms node_modules/expo-router/entry.js (1 module)
+Web Bundled 28ms node_modules/expo-router/entry.js (1 module)
+yarn run v1.22.22
+$ /app/frontend/node_modules/.bin/expo start --tunnel --port 3000
+env: load .env
+env: export EXPO_TUNNEL_SUBDOMAIN EXPO_PACKAGER_HOSTNAME EXPO_PUBLIC_BACKEND_URL EXPO_USE_FAST_RESOLVER METRO_CACHE_ROOT
+Starting project at /app/frontend
+Fast resolver is enabled.
+Metro is running in CI mode, reloads are disabled. Remove CI=true to enable watch mode.
+Starting Metro Bundler) for the root cause. Consider calling the  if it becomes a blocker.
     - **Why fix this issue and what will be achieved with the fix?** Stabilizing the environment is crucial for consistent user testing and feedback.
     - **Status:** NOT STARTED
     - **Is recurring issue?** Y
@@ -131,43 +406,34 @@ The application is a full-stack Expo/React Native and FastAPI/MongoDB project.
     - **Blocked on other issue:** none
 
 **In progress Task List**:
-- **Task 1: Complete Business Credit System & Photo Upload (P0)**
-
-**Task Detail:**
-- **Task 1:**
+- **Task 1: Implement New User Requests (P0)**
+    - **Description:** The user requested three changes: add a low-balance notification, remove remaining visitor counts from the UI, and seed the database with a list of businesses from a CSV.
     - **Where to resume:**
-        1.  **Backend ():**
-            - Create a new Stripe checkout session endpoint () that takes an amount and, upon success, updates the  for the business's shop.
-            - Modify the  endpoint to check if the shop's  is sufficient *before* validating a visit. If it is, deduct the calculated visitor cost from the balance.
-        2.  **Frontend:**
-            - Connect the Recharge button in  to the new backend endpoint.
-            - Implement the photo upload feature for businesses, which involves adding an upload component to  and a corresponding backend endpoint to handle the file and save the path to the  model.
-        3.  **Frontend ():** Remove the reward/price display from the visitor-facing shop detail page.
-    - **What will be achieved with this?** The entire business-side flow will be aligned with the new credit-based business model, and a key feature (shop photos) will be added.
+        1.  **Frontend (, ):** Remove the UI blocks related to visiteurs restants and tickets restants.
+        2.  **Backend ():** Implement logic to send a notification (e.g., email) when a merchant's  drops below a threshold (e.g., 10€). This will likely involve modifying the  endpoint.
+        3.  **Backend ():** Create a new admin/seeding endpoint to parse the  file, create new user and shop entries, and prepend a 0 to the phone numbers as noted by the user.
+    - **What will be achieved with this?** This will complete the user's latest feature requests, improving merchant UX and populating the app with initial data.
     - **Status:** IN PROGRESS
     - **Should Test frontend/backend/both after fix?** both
     - **Blocked on something:** None
 
 **Upcoming and Future Tasks**
 - **Upcoming Tasks:**
-    - **P1: Complete Voice Search Integration:** The backend is fixed. The frontend () still needs the logic to record audio using , send the file to , and apply the returned criteria to the filters.
-    - **P2: Implement Saved Searches:** The  exists, but the UI is missing. Add UI to the  screen to save and apply filter sets.
+    - **P1: Complete Voice Search Integration:** The backend is fixed. The frontend () needs logic to record audio, send it to , and apply the returned criteria.
+    - **P2: Implement Saved Searches:** Add UI to the  screen to save and apply filter sets using the existing .
     - **P3: Implement Withdrawal Flow:** Create a backend endpoint () to allow users to withdraw from their wallet balance (min 20€).
 - **Future Tasks:**
-    - **Dual QR Code Logic:** The concept of a separate purchase QR code needs to be re-evaluated and integrated into the new scoring model if still required.
-    - **Keyboard Handling:** Verify and fix any keyboard overlap issues, particularly on the city search input.
+    - **Dual QR Code Logic:** Re-evaluate if a separate purchase QR code is needed within the new scoring model.
+    - **Keyboard Handling:** Verify and fix any keyboard overlap issues, particularly on the city search and registration inputs.
 
 **Completed work in this session**
-- **New Business Model Implemented:** Replaced the entire reward system with a dynamic, score-based pricing model (). The backend calculates rewards based on user search criteria matching shop tags.
-- **All Filter Criteria Implemented:** Added and re-ordered a large set of new criteria (Product, Budget, Event, Weather, etc.) across the backend, map filters, and business configuration pages.
-- **Critical Bug Fix (QR Scan Loop):** Resolved an infinite modal loop on the scan screen by refactoring the camera handling and API call logic.
-- **Global Criteria State:** Created a Zustand store to synchronize user's active filters between the map and scan screens, which was essential for the new scoring model to work.
-- **Backend Voice Search Fixed:** The  endpoint was repaired by the testing agent and now correctly interfaces with the OpenAI service.
-- **Business UI Updated:** Replaced the old visitor packages UI with a new credit recharge interface (frontend only).
-- **Backend Linting/Refactoring:** Fixed several Python code issues, including class name conflicts and duplicate definitions.
+- **Business Credit System (DONE):** Fully implemented the transition to a credit-based system. This includes the backend Stripe checkout endpoint, webhook handler to update credits, and logic to debit the balance on each validated visit.
+- **Shop Photo Upload (DONE):** Implemented the feature for merchants to upload a photo for their shop, including the backend storage endpoint and the frontend UI in the shop configuration screen.
+- **Hid Price from Visitor View (DONE):** Verified and confirmed that the public-facing shop detail page does not display the reward amount, as requested.
+- **Comprehensive Testing (DONE):** The new features were tested manually via curl and then validated by the . The testing agent found and fixed a minor bug where  was not initialized to 0.0 upon shop creation.
 
 **Earlier issues found/mentioned but not fixed**
-- **Keyboard issue on :** Mentioned in the original handoff, it's unclear if this was ever resolved. Should be re-verified.
+- **Keyboard issue on :** An old issue mentioned in a previous handoff; it's still unclear if this was ever resolved and should be re-verified.
 
 **Known issue recurrence from previous fork**
 - None.
@@ -176,8 +442,8 @@ The application is a full-stack Expo/React Native and FastAPI/MongoDB project.
 
 
 **Key Technical Concepts**
-- **Frontend:** React Native, Expo, Expo Router, Zustand, Axios
-- **Backend:** Python, FastAPI
+- **Frontend:** React Native, Expo, Expo Router, Zustand, Axios, 
+- **Backend:** Python, FastAPI, 
 - **Database:** MongoDB
 - **AI/ML:** OpenAI for voice transcription (via Emergent LLM Key)
 - **Payments:** Stripe
@@ -187,51 +453,48 @@ The application is a full-stack Expo/React Native and FastAPI/MongoDB project.
 - **shops:** 
 
 **changes in tech stack**
-- Added  for global state management ().
+- Added  to  for file uploads.
 
 **All files of reference**
-- : Contains the core business logic, including the new  scoring and the  model.
-- : New file that loads the CSVs for the pricing model.
-- : Main user screen with all the new filter controls. Syncs with .
-- : QR code scanner. Now uses  and has robust error/state handling.
-- : Configuration screen for merchants with all new criteria fields.
-- : The rewritten screen for merchant credit recharges.
-- : New global state for sharing active search filters.
+- : Core logic for credits, photo uploads, and visit validation.
+- : Merchant shop configuration with photo upload UI.
+- : Merchant credit recharge UI.
+- : API client functions for new features.
+- : To be modified for new request.
+- : To be modified for new request.
+- : User-provided data for seeding.
 
 **key api endpoints**
-- : Core endpoint, heavily modified. Now takes user criteria, calculates score/price, and credits the user.
-- : New endpoint to estimate a reward without scanning.
-- : Filters shops based on all new criteria.
-- : Saves all new criteria for a shop.
-- : Backend functionality is now fixed.
+- : **New.** Creates a Stripe checkout session for credit top-up.
+- : **New.** Handles shop photo uploads.
+- : **Updated.** Checks status of credit recharge payments.
+- : **Updated.** Now debits the calculated cost from the shop's .
+- : **Updated.** Handles  for credit recharges.
 
 **Critical Info for New Agent**
-- **Business Logic is Volatile:** The user makes significant, frequent changes to core business logic (e.g., the entire pricing model was replaced). Always confirm requirements before deep implementation.
-- **Credit System is Half-Done:** The current P0 task is to complete the new business credit system. The frontend UI is mostly done, but the backend (Stripe endpoint, debiting logic) is missing.
-- **State Management:** A new global state () using Zustand is critical for the scoring system to work. It syncs the filters from  to be available in .
+- The immediate priority is the **In progress Task List (P0)**, which consists of the user's latest three requests: low-balance notifications, removing remaining visitor UI, and seeding the database from the provided CSV.
+- For the seeding task, remember to parse the CSV and create both  (with ) and  documents in the database. A key requirement is to prepend a 0 to the phone numbers from the CSV.
+- The  issue is a lingering risk. Be prepared to debug it if the preview environment becomes unstable.
 
 **documents and test reports created in this job**
 - 
 - 
-- 
 
 **Last 10 User Messages and any pending HUMAN messages**
-- **Chat 313:** **New Request:** Change business model to credit recharge (min 50€), remove price from visitor-facing shop page, and add photo upload for businesses. (IN PROGRESS)
-- **Chat 303:** **Bug Report:** The infinite modal loop persists. (RESOLVED)
-- **Chat 285:** **Bug Report:** Scoring now works, but an infinite modal loop with already validated error occurs. (IN PROGRESS, then resolved)
-- **Chat 257:** **Bug Report:** After scanning, user got won 0 then an infinite Error modal loop. (RESOLVED)
-- **Chat 210:** User provided CSV files for the new business model. (DONE)
-- **Chat 207:** **New Request (Major Pivot):** Change the business model entirely to a dynamic  formula. (DONE)
-- **Chat 205:** User confirms the previous UI changes are working after restarting the app. (RESOLVED)
-- **Chat 195:** User reported not seeing the UI changes for re-ordered criteria. (RESOLVED)
-- **Chat 136:** **New Request:** Add Product criterion and re-order all filters. (DONE)
-- **Chat 4-5:** User confirmed the initial plan and provided the complete list of new filter criteria. (DONE)
+1.  **User (Latest):** Requested three new changes:
+    - Add an automatic notification for low credit balance (< 10€).
+    - Remove the remaining tickets/visitors count from the business home and QR code pages.
+    - Add a list of businesses from an uploaded CSV file, noting a 0 is missing from phone numbers.
+2.  **Agent:** Finished the previous task (credit system + photo upload), updated PRD, and proposed an enhancement (low credit notification).
+3.  **Agent:** Successfully used the testing agent, which passed 26/26 tests and fixed a minor bug in .
+4.  **Agent:** Successfully debugged and tested the  endpoint by creating a new 'business' type user.
+5.  **User:** Confirmed the plan and provided choices for Stripe key, storage, and priority.
 
 **Project Health Check:**
 - **Broken:**
-    - The merchant payment flow is non-functional as it is mid-transition from packages to the new credit balance system.
+    - Nothing is critically broken. The merchant payment flow is now functional.
 - **Mocked:**
-    - The withdrawal functionality is UI only.
+    - User wallet withdrawal functionality is UI only.
     - Saved searches have a store but no UI.
 - **At Risk:**
     - The preview environment has a history of instability ( errors).
@@ -241,12 +504,13 @@ The application is a full-stack Expo/React Native and FastAPI/MongoDB project.
 - **OpenAI GPT-4o** (Voice Search) — uses Emergent LLM Key.
 
 **Testing status**
-- **Testing agent used after significant changes:** YES, it found and fixed the voice search backend endpoint.
+- **Testing agent used after significant changes:** YES. The entire credit system and photo upload feature was validated. The agent passed 26/26 tests and fixed one bug.
 - **Troubleshoot agent used after agent stuck in loop:** NO
 - **Test files created:** None.
-- **Known regressions:** The entire merchant payment system is currently non-functional due to the business model pivot.
+- **Known regressions:** None. The previous regression (broken payment flow) has been fixed.
+
+**Credentials to test flow:**
+A test business user can be created with the role business to test merchant-specific endpoints like credit recharge.
 
 **What agent forgot to execute**
-- From the user's latest request (Chat 313), the agent has started on the credit system but has not yet started:
-    - Removing the price/reward from the visitor-facing shop detail page ().
-    - Implementing the photo upload feature for businesses.</analysis>
+The agent successfully completed all items from the previous user request (Chat 313 from handoff), including photo upload and hiding the price. It was actively beginning the user's newest requests when the session ended. Nothing was forgotten.</analysis>
