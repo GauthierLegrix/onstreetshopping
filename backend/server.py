@@ -1679,6 +1679,216 @@ async def seed_data():
     """Seed the database with demo shops"""
     return {"message": "Les commerces sont maintenant créés par les utilisateurs business"}
 
+
+# ==================== NOTIFICATIONS ====================
+
+class Notification(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    title: str
+    message: str
+    notification_type: str  # "low_credit", "visit", "payment", "system"
+    is_read: bool = False
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+
+async def create_notification(user_id: str, title: str, message: str, notification_type: str):
+    """Helper function to create a notification"""
+    notification = {
+        "id": str(uuid.uuid4()),
+        "user_id": user_id,
+        "title": title,
+        "message": message,
+        "notification_type": notification_type,
+        "is_read": False,
+        "created_at": datetime.utcnow()
+    }
+    await db.notifications.insert_one(notification)
+    return notification
+
+
+async def check_and_notify_low_credit(shop: dict, owner_id: str):
+    """Check if credit balance is low and create notification if needed"""
+    LOW_CREDIT_THRESHOLD = 10.0
+    
+    credit_balance = shop.get("credit_balance", 0)
+    if credit_balance < LOW_CREDIT_THRESHOLD:
+        # Check if a low_credit notification was already sent today
+        today = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+        existing = await db.notifications.find_one({
+            "user_id": owner_id,
+            "notification_type": "low_credit",
+            "created_at": {"$gte": today}
+        })
+        
+        if not existing:
+            await create_notification(
+                user_id=owner_id,
+                title="⚠️ Crédit faible",
+                message=f"Votre solde crédit est de {credit_balance:.2f}€. Rechargez pour continuer à recevoir des visiteurs.",
+                notification_type="low_credit"
+            )
+            logger.info(f"Low credit notification sent for shop {shop['id']} (balance: {credit_balance}€)")
+
+
+@api_router.get("/notifications")
+async def get_notifications(current_user: dict = Depends(get_current_user)):
+    """Get user's notifications"""
+    notifications = await db.notifications.find(
+        {"user_id": current_user["id"]}
+    ).sort("created_at", -1).to_list(50)
+    return serialize_docs(notifications)
+
+
+@api_router.get("/notifications/unread-count")
+async def get_unread_count(current_user: dict = Depends(get_current_user)):
+    """Get count of unread notifications"""
+    count = await db.notifications.count_documents({
+        "user_id": current_user["id"],
+        "is_read": False
+    })
+    return {"unread_count": count}
+
+
+@api_router.put("/notifications/{notification_id}/read")
+async def mark_notification_read(notification_id: str, current_user: dict = Depends(get_current_user)):
+    """Mark a notification as read"""
+    result = await db.notifications.update_one(
+        {"id": notification_id, "user_id": current_user["id"]},
+        {"$set": {"is_read": True}}
+    )
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Notification non trouvée")
+    return {"success": True}
+
+
+@api_router.put("/notifications/read-all")
+async def mark_all_notifications_read(current_user: dict = Depends(get_current_user)):
+    """Mark all notifications as read"""
+    await db.notifications.update_many(
+        {"user_id": current_user["id"]},
+        {"$set": {"is_read": True}}
+    )
+    return {"success": True}
+
+
+# ==================== SEED COMMERCES FROM CSV ====================
+
+@api_router.post("/admin/seed-commerces")
+async def seed_commerces_from_csv():
+    """
+    Seed the database with commerces from the Strasbourg CSV file.
+    This is a one-time operation.
+    """
+    import csv
+    import io
+    import httpx
+    
+    CSV_URL = "https://customer-assets.emergentagent.com/job_32560a62-4bd2-435a-bd57-371eea36991b/artifacts/ehr14v32_Commerces%20Strasbourg%20%231%20-%20tous_commerces_strasbourg.csv"
+    
+    try:
+        # Download CSV
+        async with httpx.AsyncClient() as client:
+            response = await client.get(CSV_URL)
+            response.raise_for_status()
+            csv_content = response.text
+        
+        # Parse CSV
+        reader = csv.DictReader(io.StringIO(csv_content))
+        
+        created_users = 0
+        created_shops = 0
+        skipped = 0
+        
+        for row in reader:
+            categorie = row.get("categorie", "").strip()
+            nom = row.get("nom", "").strip()
+            adresse = row.get("adresse", "").strip()
+            telephone = row.get("telephone", "").strip()
+            password = row.get("password", "").strip()
+            
+            # Skip rows with missing essential data
+            if not nom or not telephone or not password:
+                skipped += 1
+                continue
+            
+            # Add leading "0" to phone number
+            if not telephone.startswith("0"):
+                telephone = "0" + telephone
+            
+            # Check if user already exists
+            existing_user = await db.users.find_one({"phone": telephone})
+            if existing_user:
+                skipped += 1
+                continue
+            
+            # Create user
+            user_id = str(uuid.uuid4())
+            user_dict = {
+                "id": user_id,
+                "phone": telephone,
+                "first_name": nom[:50] if len(nom) > 50 else nom,  # Use shop name as first name
+                "user_type": "business",
+                "password_hash": get_password_hash(password),
+                "wallet_balance": 0.0,
+                "created_at": datetime.utcnow()
+            }
+            await db.users.insert_one(user_dict)
+            created_users += 1
+            
+            # Create shop
+            shop_id = str(uuid.uuid4())
+            shop_dict = {
+                "id": shop_id,
+                "owner_id": user_id,
+                "name": nom,
+                "description": f"Commerce de type {categorie} à Strasbourg",
+                "products": [],
+                "categories": [categorie] if categorie else [],
+                "budgets": [],
+                "events": [],
+                "brands": [],
+                "sizes": [],
+                "distances": [],
+                "behavioral": [],
+                "weather": [],
+                "ages": [],
+                "genders": [],
+                "promos": [],
+                "address": adresse,
+                "latitude": 48.5734,  # Default to Strasbourg center
+                "longitude": 7.7521,
+                "phone": telephone,
+                "credit_balance": 0.0,
+                "reward_amount": 0.15,
+                "opening_hours": None,
+                "daily_visitor_limit": 0,
+                "is_configured": True if (nom and adresse) else False,
+                "daily_qr_code": None,
+                "daily_qr_date": None,
+                "expected_visitors": 0,
+                "remaining_visitors": 0,
+                "today_visitors": 0,
+                "today_date": None,
+                "created_at": datetime.utcnow()
+            }
+            await db.shops.insert_one(shop_dict)
+            created_shops += 1
+        
+        logger.info(f"Seeding complete: {created_users} users, {created_shops} shops, {skipped} skipped")
+        
+        return {
+            "success": True,
+            "message": f"Import terminé avec succès",
+            "created_users": created_users,
+            "created_shops": created_shops,
+            "skipped": skipped
+        }
+        
+    except Exception as e:
+        logger.error(f"Error seeding commerces: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Erreur lors de l'import: {str(e)}")
+
 # ==================== HEALTH CHECK ====================
 
 @api_router.get("/health")
