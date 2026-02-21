@@ -992,7 +992,7 @@ async def create_checkout(request: Request, checkout_data: CheckoutRequest, curr
         from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionRequest
         
         # Get the origin URL from request headers
-        origin = request.headers.get('origin', 'https://pedestrian-rewards.preview.emergentagent.com')
+        origin = request.headers.get('origin', 'https://qr-rewards-sandbox.preview.emergentagent.com')
         host_url = str(request.base_url).rstrip('/')
         webhook_url = f"{host_url}/api/webhook/stripe"
         

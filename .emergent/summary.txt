@@ -1,0 +1,252 @@
+<analysis>**original_problem_statement:**
+The user wants to build a mobile application called On Street Shopping.
+
+**Core Concept:** Pedestrians use a map with advanced filtering and voice search to find partner businesses. By visiting these businesses and scanning a QR code, they get a monetary reward credited to their in-app wallet. The reward amount is now calculated dynamically based on a score of how well the user's search criteria match the shop's tags, and a coefficient specific to the shop's category.
+
+**Product Requirements:**
+- **User (Visitor) Features:**
+    - Register/Login.
+    - View a map with partner businesses, centered on GPS or a searched city.
+    - **Voice Search:** Use a voice command to find shops.
+    - **Advanced Filtering:** Filter shops by: Product (free text), Category, Budget, Event/Occasion, Brand (free text), Size, Distance, Behavior, Weather, Age, and Gender.
+    - **Wallet & Withdrawals:** View wallet balance and request withdrawals.
+    - **QR Code Scanning:** Scan QR codes at businesses to earn rewards. The reward is 80% of the price paid by the merchant.
+- **Business (Commerce) Features:**
+    - Register/Login.
+    - **Shop Configuration:** Configure shop profile (name, description, hours, etc.) and tag it with all the relevant criteria to be discoverable.
+    - **Photo Upload:** Ability to add a photo to the shop's profile.
+    - **Credit System:** Instead of buying visitor packs, merchants now top up a credit balance (minimum 50€). The cost of each visitor is deducted from this balance.
+    - **Dynamic Pricing:** The cost per visitor is . The Score reflects how qualified the visitor is based on matching criteria, and the Coefficient is based on the shop's category.
+    - **QR Code Generation:** Access daily QR codes for visits.
+- **UI/UX:**
+    - The price/reward amount should NOT be visible on the public-facing shop detail page for visitors.
+    - The filter criteria must be displayed in a specific order.
+
+**User's preferred language**: French
+
+**what currently exists?**
+The application is a full-stack Expo/React Native and FastAPI/MongoDB project.
+- **Backend:**
+    - A new, dynamic, score-based business model has been implemented. The  endpoint calculates a score based on matching user/shop criteria, finds the shop's category coefficient from a CSV, calculates the price, and determines the 80% reward for the user. A new  endpoint exists for estimation.
+    - The  model in  has been updated to include all new filter criteria (, , , etc.), a  text field, and a new  field (not yet fully utilized).
+    - The backend for the voice search endpoint () has been fixed and now correctly uses the OpenAI integration.
+- **Frontend:**
+    - The map screen () and the business configuration screen () have been extensively updated to include UI for all the new filter criteria, re-ordered as requested by the user.
+    - A new Zustand store () has been created to hold the user's current search filters, making them globally accessible.
+    - The scan screen () now uses this store to send the user's criteria to the backend for scoring. It has also been significantly refactored to prevent a critical bug that caused an infinite error modal loop.
+    - The business packages screen () has been completely replaced with a new UI for topping up a credit balance, but the backend functionality is not yet connected.
+
+**Last working item**:
+- **Last item agent was working:** Implementing the new business model for merchants. The agent was transitioning from a visitor package system to a credit balance system. The last action was adding the  field to the  model in  after having updated the frontend UI for recharging.
+- **Status:** IN PROGRESS
+- **Agent Testing Done:** N
+- **Which testing method agent to use?** both
+- **User Testing Done:** N
+
+**All Pending/In progress Issue list**:
+- **Issue 1: Unstable Preview Environment (P1)**
+
+**Issues Detail:**
+- **Issue 1:**
+    - **Description:** The user has previously reported  errors, indicating the preview tunnel is unstable. While it has been working recently, the underlying cause was never found, and it remains a risk that could block development and testing.
+    - **Attempted fixes:** Restarting services. This is a temporary workaround.
+    - **Next debug checklist:** If the issue reappears, check 
+  Usage: expo [command] [options]
+
+  Options:
+  
+    -V, --version                     output the version number
+    --non-interactive                 Fail, if an interactive prompt would be required to continue.
+    -h, --help                        output usage information
+  
+  Commands:
+
+    init [name]                       Create a new Expo project
+    start [path]                      Start a local dev server for the app
+    start:web [path]                  Start a Webpack dev server for the web app
+    export [path]                     Export the static files of the app for hosting it on a web server
+    install [packages...]             Install a module or other package to a project
+    run:android [path]                Run the Android app binary locally
+    run:ios [path]                    Run the iOS app binary locally
+    send [path]                       Share the project's URL to an email address
+
+    login                             Login to an Expo account
+    logout                            Logout of an Expo account
+    register                          Sign up for a new Expo account
+    whoami                            Return the currently authenticated account
+
+    client:install:ios                Install Expo Go for iOS on the simulator
+    client:install:android            Install Expo Go for Android on a connected device or emulator
+
+    config [path]                     Show the project config
+    doctor [path]                     Diagnose issues with the project
+    upgrade [sdk-version]             Upgrade the project packages and config for the given SDK version
+
+    customize:web [path]              Eject the default web files for customization
+    prebuild [path]                   Create native iOS and Android project files before building natively.
+                                      Learn more: https://docs.expo.dev/workflow/customizing/
+
+    build:web [path]                  Build the web app for production
+
+    credentials:manager [path]        Superseded by eas credentials in eas-cli
+
+    url [path]                        Log a URL for opening the project in Expo Go
+    url:ipa [path]                    Log the download URL for the standalone iOS binary
+    url:apk [path]                    Log the download URL for the standalone Android binary
+
+    webhooks [path]                   List all webhooks for a project
+    webhooks:add [path]               Add a webhook to a project
+    webhooks:remove [path]            Delete a webhook
+    webhooks:update [path]            Update an existing webhook
+
+    build:ios [path]                  Superseded by eas build in eas-cli
+    build:android [path]              Superseded by eas build in eas-cli
+    build:status [path]               Superseded by eas build:list in eas-cli
+    eject [path]                      Superseded by expo prebuild
+    fetch:ios:certs [path]            Superseded by eas credentials in eas-cli
+    fetch:android:keystore [path]     Superseded by eas credentials in eas-cli
+    fetch:android:hashes [path]       Superseded by eas credentials in eas-cli
+    fetch:android:upload-cert [path]  Superseded by eas credentials in eas-cli
+    publish [path]                    Superseded by eas update in eas-cli
+    publish:set [path]                Superseded by eas update:republish in eas-cli
+    publish:rollback [path]           Superseded by eas update:republish in eas-cli
+    publish:history [path]            Superseded by eas update:list in eas-cli
+    publish:details [path]            Superseded by eas update:view in eas-cli
+    push:android:upload [path]        Superseded by eas credentials in eas-cli
+    push:android:show [path]          Superseded by eas credentials in eas-cli
+    push:android:clear [path]         Superseded by eas credentials in eas-cli
+    upload:android [path]             Superseded by eas submit in eas-cli
+    upload:ios [path]                 Superseded by eas submit in eas-cli
+    client:ios [path]                 Superseded by Expo Dev Clients
+
+[07:55:44]   Run a command with --help for more info 💡
+[07:55:44]     $ expo start --help
+[07:55:44] service logs (==> /var/log/supervisor/expo.err.log <==
+
+==> /var/log/supervisor/expo.out.log <==) for the root cause of the crash. Consider calling the  if it becomes a blocker again.
+    - **Why fix this issue and what will be achieved with the fix?** Stabilizing the environment is crucial for consistent user testing and feedback.
+    - **Status:** NOT STARTED
+    - **Is recurring issue?** Y
+    - **Should Test frontend/backend/both after fix?** frontend (by user)
+    - **Blocked on other issue:** none
+
+**In progress Task List**:
+- **Task 1: Complete Business Credit System & Photo Upload (P0)**
+
+**Task Detail:**
+- **Task 1:**
+    - **Where to resume:**
+        1.  **Backend ():**
+            - Create a new Stripe checkout session endpoint () that takes an amount and, upon success, updates the  for the business's shop.
+            - Modify the  endpoint to check if the shop's  is sufficient *before* validating a visit. If it is, deduct the calculated visitor cost from the balance.
+        2.  **Frontend:**
+            - Connect the Recharge button in  to the new backend endpoint.
+            - Implement the photo upload feature for businesses, which involves adding an upload component to  and a corresponding backend endpoint to handle the file and save the path to the  model.
+        3.  **Frontend ():** Remove the reward/price display from the visitor-facing shop detail page.
+    - **What will be achieved with this?** The entire business-side flow will be aligned with the new credit-based business model, and a key feature (shop photos) will be added.
+    - **Status:** IN PROGRESS
+    - **Should Test frontend/backend/both after fix?** both
+    - **Blocked on something:** None
+
+**Upcoming and Future Tasks**
+- **Upcoming Tasks:**
+    - **P1: Complete Voice Search Integration:** The backend is fixed. The frontend () still needs the logic to record audio using , send the file to , and apply the returned criteria to the filters.
+    - **P2: Implement Saved Searches:** The  exists, but the UI is missing. Add UI to the  screen to save and apply filter sets.
+    - **P3: Implement Withdrawal Flow:** Create a backend endpoint () to allow users to withdraw from their wallet balance (min 20€).
+- **Future Tasks:**
+    - **Dual QR Code Logic:** The concept of a separate purchase QR code needs to be re-evaluated and integrated into the new scoring model if still required.
+    - **Keyboard Handling:** Verify and fix any keyboard overlap issues, particularly on the city search input.
+
+**Completed work in this session**
+- **New Business Model Implemented:** Replaced the entire reward system with a dynamic, score-based pricing model (). The backend calculates rewards based on user search criteria matching shop tags.
+- **All Filter Criteria Implemented:** Added and re-ordered a large set of new criteria (Product, Budget, Event, Weather, etc.) across the backend, map filters, and business configuration pages.
+- **Critical Bug Fix (QR Scan Loop):** Resolved an infinite modal loop on the scan screen by refactoring the camera handling and API call logic.
+- **Global Criteria State:** Created a Zustand store to synchronize user's active filters between the map and scan screens, which was essential for the new scoring model to work.
+- **Backend Voice Search Fixed:** The  endpoint was repaired by the testing agent and now correctly interfaces with the OpenAI service.
+- **Business UI Updated:** Replaced the old visitor packages UI with a new credit recharge interface (frontend only).
+- **Backend Linting/Refactoring:** Fixed several Python code issues, including class name conflicts and duplicate definitions.
+
+**Earlier issues found/mentioned but not fixed**
+- **Keyboard issue on :** Mentioned in the original handoff, it's unclear if this was ever resolved. Should be re-verified.
+
+**Known issue recurrence from previous fork**
+- None.
+
+**Code Architecture**
+
+
+**Key Technical Concepts**
+- **Frontend:** React Native, Expo, Expo Router, Zustand, Axios
+- **Backend:** Python, FastAPI
+- **Database:** MongoDB
+- **AI/ML:** OpenAI for voice transcription (via Emergent LLM Key)
+- **Payments:** Stripe
+
+**key DB schema**
+- **users:** 
+- **shops:** 
+
+**changes in tech stack**
+- Added  for global state management ().
+
+**All files of reference**
+- : Contains the core business logic, including the new  scoring and the  model.
+- : New file that loads the CSVs for the pricing model.
+- : Main user screen with all the new filter controls. Syncs with .
+- : QR code scanner. Now uses  and has robust error/state handling.
+- : Configuration screen for merchants with all new criteria fields.
+- : The rewritten screen for merchant credit recharges.
+- : New global state for sharing active search filters.
+
+**key api endpoints**
+- : Core endpoint, heavily modified. Now takes user criteria, calculates score/price, and credits the user.
+- : New endpoint to estimate a reward without scanning.
+- : Filters shops based on all new criteria.
+- : Saves all new criteria for a shop.
+- : Backend functionality is now fixed.
+
+**Critical Info for New Agent**
+- **Business Logic is Volatile:** The user makes significant, frequent changes to core business logic (e.g., the entire pricing model was replaced). Always confirm requirements before deep implementation.
+- **Credit System is Half-Done:** The current P0 task is to complete the new business credit system. The frontend UI is mostly done, but the backend (Stripe endpoint, debiting logic) is missing.
+- **State Management:** A new global state () using Zustand is critical for the scoring system to work. It syncs the filters from  to be available in .
+
+**documents and test reports created in this job**
+- 
+- 
+- 
+
+**Last 10 User Messages and any pending HUMAN messages**
+- **Chat 313:** **New Request:** Change business model to credit recharge (min 50€), remove price from visitor-facing shop page, and add photo upload for businesses. (IN PROGRESS)
+- **Chat 303:** **Bug Report:** The infinite modal loop persists. (RESOLVED)
+- **Chat 285:** **Bug Report:** Scoring now works, but an infinite modal loop with already validated error occurs. (IN PROGRESS, then resolved)
+- **Chat 257:** **Bug Report:** After scanning, user got won 0 then an infinite Error modal loop. (RESOLVED)
+- **Chat 210:** User provided CSV files for the new business model. (DONE)
+- **Chat 207:** **New Request (Major Pivot):** Change the business model entirely to a dynamic  formula. (DONE)
+- **Chat 205:** User confirms the previous UI changes are working after restarting the app. (RESOLVED)
+- **Chat 195:** User reported not seeing the UI changes for re-ordered criteria. (RESOLVED)
+- **Chat 136:** **New Request:** Add Product criterion and re-order all filters. (DONE)
+- **Chat 4-5:** User confirmed the initial plan and provided the complete list of new filter criteria. (DONE)
+
+**Project Health Check:**
+- **Broken:**
+    - The merchant payment flow is non-functional as it is mid-transition from packages to the new credit balance system.
+- **Mocked:**
+    - The withdrawal functionality is UI only.
+    - Saved searches have a store but no UI.
+- **At Risk:**
+    - The preview environment has a history of instability ( errors).
+
+**3rd Party Integrations**
+- **Stripe** (Payments) — requires User API Key.
+- **OpenAI GPT-4o** (Voice Search) — uses Emergent LLM Key.
+
+**Testing status**
+- **Testing agent used after significant changes:** YES, it found and fixed the voice search backend endpoint.
+- **Troubleshoot agent used after agent stuck in loop:** NO
+- **Test files created:** None.
+- **Known regressions:** The entire merchant payment system is currently non-functional due to the business model pivot.
+
+**What agent forgot to execute**
+- From the user's latest request (Chat 313), the agent has started on the credit system but has not yet started:
+    - Removing the price/reward from the visitor-facing shop detail page ().
+    - Implementing the photo upload feature for businesses.</analysis>

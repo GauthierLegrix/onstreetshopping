@@ -10,7 +10,7 @@ import sys
 from datetime import datetime
 
 # Configuration from request
-BACKEND_URL = "https://pedestrian-rewards.preview.emergentagent.com/api"
+BACKEND_URL = "https://qr-rewards-sandbox.preview.emergentagent.com/api"
 TEST_USER = {
     "phone": "0611111111",
     "first_name": "Marie", 
