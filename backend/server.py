@@ -1127,7 +1127,8 @@ async def get_payment_status(session_id: str, request: Request, current_user: di
     
     # If already processed, return current status
     if payment["payment_status"] == "paid":
-        return {"status": "paid", "message": "Paiement déjà traité"}
+        amount_credited = payment.get("amount", 0)
+        return {"status": "paid", "message": "Paiement déjà traité", "amount_credited": amount_credited}
     
     try:
         from emergentintegrations.payments.stripe.checkout import StripeCheckout
@@ -1145,22 +1146,44 @@ async def get_payment_status(session_id: str, request: Request, current_user: di
                 {"$set": {"payment_status": "paid"}}
             )
             
-            # Update shop with new visitor quota
             shop = await db.shops.find_one({"id": payment["shop_id"]})
-            new_remaining = shop.get("remaining_visitors", 0) + payment["visitors_purchased"]
-            new_expected = shop.get("expected_visitors", 0) + payment["visitors_purchased"]
             
-            await db.shops.update_one(
-                {"id": payment["shop_id"]},
-                {"$set": {
-                    "remaining_visitors": new_remaining,
-                    "expected_visitors": new_expected
-                }}
-            )
+            # Check if this is a credit recharge or a visitor package
+            payment_type = payment.get("type", "package")
             
-            logger.info(f"Payment successful for shop {payment['shop_id']}: +{payment['visitors_purchased']} visitors")
-            
-            return {"status": "paid", "message": "Paiement réussi", "visitors_added": payment["visitors_purchased"]}
+            if payment_type == "credit_recharge":
+                # Add credit to shop balance
+                new_credit_balance = shop.get("credit_balance", 0) + payment["amount"]
+                
+                await db.shops.update_one(
+                    {"id": payment["shop_id"]},
+                    {"$set": {"credit_balance": new_credit_balance}}
+                )
+                
+                logger.info(f"Credit recharge successful for shop {payment['shop_id']}: +{payment['amount']}€")
+                
+                return {
+                    "status": "paid", 
+                    "message": "Recharge réussie", 
+                    "amount_credited": payment["amount"],
+                    "new_balance": new_credit_balance
+                }
+            else:
+                # Legacy: Update shop with new visitor quota
+                new_remaining = shop.get("remaining_visitors", 0) + payment.get("visitors_purchased", 0)
+                new_expected = shop.get("expected_visitors", 0) + payment.get("visitors_purchased", 0)
+                
+                await db.shops.update_one(
+                    {"id": payment["shop_id"]},
+                    {"$set": {
+                        "remaining_visitors": new_remaining,
+                        "expected_visitors": new_expected
+                    }}
+                )
+                
+                logger.info(f"Payment successful for shop {payment['shop_id']}: +{payment.get('visitors_purchased', 0)} visitors")
+                
+                return {"status": "paid", "message": "Paiement réussi", "visitors_added": payment.get("visitors_purchased", 0)}
         
         return {"status": status.payment_status, "message": "Paiement en attente"}
         
