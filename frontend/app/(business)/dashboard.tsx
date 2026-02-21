@@ -132,8 +132,8 @@ export default function BusinessDashboard() {
         <Text style={styles.sectionTitle}>Actions rapides</Text>
         
         <TouchableOpacity
-          style={[styles.actionCard, stats?.remaining_visitors <= 0 && styles.actionCardDisabled]}
-          onPress={() => stats?.remaining_visitors > 0 ? router.push('/(business)/qr-code') : Alert.alert('Forfait requis', 'Achetez un forfait visiteurs pour générer un QR code')}
+          style={[styles.actionCard, (shop?.credit_balance || 0) <= 0 && styles.actionCardDisabled]}
+          onPress={() => (shop?.credit_balance || 0) > 0 ? router.push('/(business)/qr-code') : Alert.alert('Crédit requis', 'Rechargez votre crédit pour générer un QR code')}
         >
           <View style={[styles.actionIcon, { backgroundColor: stats?.is_qr_active ? 'rgba(16,185,129,0.15)' : COLORS.backgroundSecondary }]}>
             <Ionicons name="qr-code" size={28} color={stats?.is_qr_active ? COLORS.success : COLORS.primary} />
