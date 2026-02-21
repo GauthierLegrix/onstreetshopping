@@ -126,8 +126,26 @@ export const businessAPI = {
     return response.data;
   },
 
+  createRecharge: async (amount: number) => {
+    const response = await api.post('/business/recharge-credit', {
+      amount: amount,
+    });
+    return response.data;
+  },
+
   getPaymentStatus: async (sessionId: string) => {
     const response = await api.get(`/business/payment-status/${sessionId}`);
+    return response.data;
+  },
+
+  uploadPhoto: async (file: any) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await api.post('/business/upload-photo', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
     return response.data;
   },
 };
