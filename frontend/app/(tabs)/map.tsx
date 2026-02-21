@@ -87,7 +87,7 @@ export default function MapScreen() {
   
   // Location state
   const [userLocation, setUserLocation] = useState<{lat: number, lng: number} | null>(null);
-  const [mapCenter, setMapCenter] = useState<{lat: number, lng: number}>({lat: 48.8566, lng: 2.3522});
+  const [mapCenter, setMapCenter] = useState<{lat: number, lng: number}>({lat: 48.5734, lng: 7.7521}); // Strasbourg
   
   // Search state
   const [searchQuery, setSearchQuery] = useState('');
