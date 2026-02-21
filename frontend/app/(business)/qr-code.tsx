@@ -191,9 +191,9 @@ export default function QRCodeScreen() {
         <Text style={styles.noQrText}>{description}</Text>
         
         <TouchableOpacity
-          style={[styles.generateButton, { backgroundColor: color }, (isGenerating || stats?.remaining_visitors <= 0) && styles.generateButtonDisabled]}
+          style={[styles.generateButton, { backgroundColor: color }, (isGenerating || (shop?.credit_balance || 0) <= 0) && styles.generateButtonDisabled]}
           onPress={handleGenerate}
-          disabled={isGenerating || stats?.remaining_visitors <= 0}
+          disabled={isGenerating || (shop?.credit_balance || 0) <= 0}
         >
           {isGenerating ? (
             <ActivityIndicator color={COLORS.white} />
