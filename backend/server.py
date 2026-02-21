@@ -805,7 +805,7 @@ async def get_shops():
     """Get all configured shops (for individuals)"""
     shops = await db.shops.find({
         "is_configured": True,
-        "remaining_visitors": {"$gt": 0}
+        "credit_balance": {"$gt": 0}
     }).to_list(1000)
     return serialize_docs(shops)
 
