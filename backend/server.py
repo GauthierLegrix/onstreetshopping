@@ -868,8 +868,8 @@ async def generate_qr_code(current_user: dict = Depends(get_current_user)):
     if not shop:
         raise HTTPException(status_code=404, detail="Commerce non trouvé")
     
-    if shop.get("remaining_visitors", 0) <= 0:
-        raise HTTPException(status_code=400, detail="Vous devez acheter un forfait visiteurs avant de générer un QR code")
+    if shop.get("credit_balance", 0) <= 0:
+        raise HTTPException(status_code=400, detail="Vous devez recharger votre crédit avant de générer un QR code")
     
     today = datetime.utcnow().strftime("%Y-%m-%d")
     
@@ -894,7 +894,7 @@ async def generate_qr_code(current_user: dict = Depends(get_current_user)):
     return {
         "qr_code": qr_code,
         "date": today,
-        "remaining_visitors": shop.get("remaining_visitors", 0),
+        "credit_balance": shop.get("credit_balance", 0),
         "today_visitors": shop.get("today_visitors", 0),
         "daily_visitor_limit": shop.get("daily_visitor_limit", 0),
         "type": "visit"
@@ -910,8 +910,8 @@ async def generate_purchase_qr(current_user: dict = Depends(get_current_user)):
     if not shop:
         raise HTTPException(status_code=404, detail="Commerce non trouvé")
     
-    if shop.get("remaining_visitors", 0) <= 0:
-        raise HTTPException(status_code=400, detail="Vous n'avez plus de visiteurs disponibles. Achetez un forfait.")
+    if shop.get("credit_balance", 0) <= 0:
+        raise HTTPException(status_code=400, detail="Vous n'avez plus de crédit. Rechargez votre solde.")
     
     today = datetime.utcnow().strftime("%Y-%m-%d")
     
@@ -929,7 +929,7 @@ async def generate_purchase_qr(current_user: dict = Depends(get_current_user)):
     return {
         "qr_code": purchase_qr,
         "date": today,
-        "remaining_visitors": shop.get("remaining_visitors", 0),
+        "credit_balance": shop.get("credit_balance", 0),
         "type": "purchase"
     }
 
@@ -966,7 +966,7 @@ async def get_business_stats(current_user: dict = Depends(get_current_user)):
     return {
         "total_visits": total_visits,
         "today_visitors": today_visitors,
-        "remaining_visitors": shop.get("remaining_visitors", 0),
+        "credit_balance": shop.get("credit_balance", 0),
         "expected_visitors": shop.get("expected_visitors", 0),
         "daily_visitor_limit": shop.get("daily_visitor_limit", 0),
         "is_qr_active": shop.get("daily_qr_date") == today
