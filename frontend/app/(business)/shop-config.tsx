@@ -86,6 +86,8 @@ export default function ShopConfigScreen() {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [dailyVisitorLimit, setDailyVisitorLimit] = useState('');
+  const [storefrontPhoto, setStorefrontPhoto] = useState<string | null>(null);
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [openingHours, setOpeningHours] = useState<Record<string, { open: string; close: string } | null>>({
     monday: { open: '09:00', close: '18:00' },
     tuesday: { open: '09:00', close: '18:00' },
