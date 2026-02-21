@@ -1216,22 +1216,107 @@ async def stripe_webhook(request: Request):
                 
                 shop = await db.shops.find_one({"id": payment["shop_id"]})
                 if shop:
-                    new_remaining = shop.get("remaining_visitors", 0) + payment["visitors_purchased"]
-                    new_expected = shop.get("expected_visitors", 0) + payment["visitors_purchased"]
+                    payment_type = payment.get("type", "package")
                     
-                    await db.shops.update_one(
-                        {"id": payment["shop_id"]},
-                        {"$set": {
-                            "remaining_visitors": new_remaining,
-                            "expected_visitors": new_expected
-                        }}
-                    )
+                    if payment_type == "credit_recharge":
+                        # Add credit to shop balance
+                        new_credit_balance = shop.get("credit_balance", 0) + payment["amount"]
+                        await db.shops.update_one(
+                            {"id": payment["shop_id"]},
+                            {"$set": {"credit_balance": new_credit_balance}}
+                        )
+                        logger.info(f"Webhook: Credit recharge for shop {payment['shop_id']}: +{payment['amount']}€")
+                    else:
+                        # Legacy: Update visitor quota
+                        new_remaining = shop.get("remaining_visitors", 0) + payment.get("visitors_purchased", 0)
+                        new_expected = shop.get("expected_visitors", 0) + payment.get("visitors_purchased", 0)
+                        
+                        await db.shops.update_one(
+                            {"id": payment["shop_id"]},
+                            {"$set": {
+                                "remaining_visitors": new_remaining,
+                                "expected_visitors": new_expected
+                            }}
+                        )
+                        logger.info(f"Webhook: Payment for shop {payment['shop_id']}: +{payment.get('visitors_purchased', 0)} visitors")
         
         return {"status": "ok"}
         
     except Exception as e:
         logger.error(f"Webhook error: {str(e)}")
         return {"status": "error", "message": str(e)}
+
+
+# ==================== PHOTO UPLOAD ENDPOINT ====================
+
+UPLOAD_DIR = Path(__file__).parent / "uploads"
+UPLOAD_DIR.mkdir(exist_ok=True)
+
+@api_router.post("/business/upload-photo")
+async def upload_shop_photo(file: UploadFile = File(...), current_user: dict = Depends(get_current_user)):
+    """Upload a storefront photo for the business"""
+    if current_user.get("user_type") != "business":
+        raise HTTPException(status_code=403, detail="Accès réservé aux commerces")
+    
+    shop = await db.shops.find_one({"owner_id": current_user["id"]})
+    if not shop:
+        raise HTTPException(status_code=404, detail="Commerce non trouvé")
+    
+    # Validate file type
+    allowed_types = ["image/jpeg", "image/png", "image/webp", "image/gif"]
+    if file.content_type not in allowed_types:
+        raise HTTPException(status_code=400, detail="Type de fichier non autorisé. Utilisez JPG, PNG, WebP ou GIF.")
+    
+    # Generate unique filename
+    file_ext = file.filename.split(".")[-1] if "." in file.filename else "jpg"
+    unique_filename = f"{shop['id']}_{uuid.uuid4().hex[:8]}.{file_ext}"
+    file_path = UPLOAD_DIR / unique_filename
+    
+    try:
+        # Save the file
+        content = await file.read()
+        
+        # Limit file size to 5MB
+        if len(content) > 5 * 1024 * 1024:
+            raise HTTPException(status_code=400, detail="Le fichier est trop volumineux. Maximum 5MB.")
+        
+        with open(file_path, "wb") as f:
+            f.write(content)
+        
+        # Update shop with photo path
+        photo_url = f"/api/uploads/{unique_filename}"
+        await db.shops.update_one(
+            {"id": shop["id"]},
+            {"$set": {"storefront_photo": photo_url}}
+        )
+        
+        logger.info(f"Photo uploaded for shop {shop['id']}: {unique_filename}")
+        
+        return {
+            "success": True,
+            "photo_url": photo_url,
+            "message": "Photo téléchargée avec succès"
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Photo upload error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Erreur lors du téléchargement: {str(e)}")
+
+
+# ==================== SERVE UPLOADED FILES ====================
+
+from fastapi.responses import FileResponse
+
+@api_router.get("/uploads/{filename}")
+async def get_uploaded_file(filename: str):
+    """Serve uploaded files"""
+    file_path = UPLOAD_DIR / filename
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="Fichier non trouvé")
+    return FileResponse(file_path)
+
 
 # ==================== VISIT ENDPOINTS ====================
 
