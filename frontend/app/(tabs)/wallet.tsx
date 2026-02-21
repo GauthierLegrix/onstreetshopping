@@ -30,6 +30,8 @@ export default function WalletScreen() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [promoCode, setPromoCode] = useState('');
+  const [isApplyingPromo, setIsApplyingPromo] = useState(false);
 
   const fetchData = async () => {
     try {
@@ -44,6 +46,26 @@ export default function WalletScreen() {
     } finally {
       setIsLoading(false);
       setRefreshing(false);
+    }
+  };
+
+  const handleApplyPromo = async () => {
+    if (!promoCode.trim()) {
+      Alert.alert('Erreur', 'Veuillez entrer un code promo');
+      return;
+    }
+    
+    setIsApplyingPromo(true);
+    try {
+      const result = await walletAPI.applyPromoCode(promoCode.trim());
+      Alert.alert('Succès', result.message);
+      updateWalletBalance(result.new_balance);
+      setPromoCode('');
+    } catch (error: any) {
+      const message = error.response?.data?.detail || 'Code promo invalide';
+      Alert.alert('Erreur', message);
+    } finally {
+      setIsApplyingPromo(false);
     }
   };
 
