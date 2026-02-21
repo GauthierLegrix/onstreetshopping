@@ -140,10 +140,16 @@ Femme, Homme, Non genré, Mixte
 - [x] Système de retrait (minimum 20€)
 - [x] Calcul dynamique Score × Coefficient
 
+### ✅ Implémenté (Session 21 Feb 2026)
+- [x] Système de notifications in-app (solde faible < 10€)
+- [x] Suppression des compteurs "visiteurs restants" - remplacé par "Crédit disponible"
+- [x] Import des 304 commerces Strasbourg depuis CSV (endpoint /api/admin/seed-commerces)
+- [x] Endpoints notifications: GET /api/notifications, GET /api/notifications/unread-count, PUT /api/notifications/{id}/read
+
 ### 🔄 À venir (Backlog P1-P2)
 - [ ] Intégration frontend recherche vocale (enregistrement audio)
 - [ ] UI recherches sauvegardées
-- [ ] Notifications push
+- [ ] UI notifications (badge, liste, marquage lu)
 
 ## Endpoints API Principaux
 
@@ -205,7 +211,20 @@ Femme, Homme, Non genré, Mixte
 }
 ```
 
+### Notifications
+- `GET /api/notifications` - Liste des notifications
+- `GET /api/notifications/unread-count` - Nombre non lues
+- `PUT /api/notifications/{id}/read` - Marquer comme lue
+- `PUT /api/notifications/read-all` - Marquer toutes comme lues
+
+### Admin
+- `POST /api/admin/seed-commerces` - Import CSV commerces Strasbourg
+
 ## Tests
-- Tests backend: `/app/backend/tests/test_credit_system.py`
-- Rapports: `/app/test_reports/iteration_2.json`
-- Taux de succès: 100% (26/26 tests passés)
+- Tests backend: `/app/backend/tests/test_credit_system.py`, `/app/backend/tests/test_notifications_and_seed.py`
+- Rapports: `/app/test_reports/iteration_3.json`
+- Taux de succès: 100% (37/37 tests passés)
+
+## Données de test
+- 304 commerces Strasbourg importés du CSV
+- Exemple connexion: phone `0388151001`, password `2ngrEl` (Claire's)
