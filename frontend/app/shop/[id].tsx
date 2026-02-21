@@ -127,10 +127,6 @@ export default function ShopDetailScreen() {
           <View style={styles.bannerPlaceholder}>
             <Ionicons name="storefront" size={64} color={COLORS.primary} />
           </View>
-          <View style={styles.rewardBadge}>
-            <Ionicons name="wallet" size={16} color={COLORS.white} />
-            <Text style={styles.rewardBadgeText}>+{shop.reward_amount.toFixed(2)}€</Text>
-          </View>
         </View>
 
         {/* Shop Info */}
@@ -153,10 +149,7 @@ export default function ShopDetailScreen() {
           </View>
           <View style={styles.qrContent}>
             <Text style={styles.qrTitle}>QR Code en boutique</Text>
-            <Text style={styles.qrSubtitle}>Scannez pour valider votre visite</Text>
-          </View>
-          <View style={styles.qrReward}>
-            <Text style={styles.qrRewardText}>+{shop.reward_amount.toFixed(2)}€</Text>
+            <Text style={styles.qrSubtitle}>Scannez pour valider votre visite et gagner une récompense calculée selon vos critères de recherche</Text>
           </View>
         </View>
 
