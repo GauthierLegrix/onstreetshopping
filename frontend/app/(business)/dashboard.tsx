@@ -149,11 +149,11 @@ export default function BusinessDashboard() {
 
         <TouchableOpacity style={styles.actionCard} onPress={() => router.push('/(business)/packages')}>
           <View style={styles.actionIcon}>
-            <Ionicons name="cart" size={28} color={COLORS.primary} />
+            <Ionicons name="wallet" size={28} color={COLORS.primary} />
           </View>
           <View style={styles.actionContent}>
-            <Text style={styles.actionTitle}>Acheter des visiteurs</Text>
-            <Text style={styles.actionSubtitle}>Forfaits à partir de 100 visiteurs</Text>
+            <Text style={styles.actionTitle}>Recharger mon crédit</Text>
+            <Text style={styles.actionSubtitle}>Minimum 50€ de crédit</Text>
           </View>
           <Ionicons name="chevron-forward" size={24} color={COLORS.textSecondary} />
         </TouchableOpacity>
