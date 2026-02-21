@@ -252,4 +252,11 @@ const styles = StyleSheet.create({
   actionContent: { flex: 1 },
   actionTitle: { fontSize: 16, fontWeight: '600', color: COLORS.text },
   actionSubtitle: { fontSize: 13, color: COLORS.textSecondary, marginTop: 2 },
+  promoSection: { marginTop: 8, backgroundColor: COLORS.white, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: COLORS.border, ...SHADOWS.small },
+  promoTitle: { fontSize: 16, fontWeight: '600', color: COLORS.text, marginBottom: 12 },
+  promoInputContainer: { flexDirection: 'row', gap: 12 },
+  promoInput: { flex: 1, backgroundColor: COLORS.backgroundSecondary, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12, fontSize: 16, color: COLORS.text, borderWidth: 1, borderColor: COLORS.border },
+  promoButton: { backgroundColor: COLORS.primary, borderRadius: 12, paddingHorizontal: 20, paddingVertical: 12, justifyContent: 'center', alignItems: 'center' },
+  promoButtonDisabled: { opacity: 0.6 },
+  promoButtonText: { color: COLORS.white, fontSize: 14, fontWeight: '600' },
 });
