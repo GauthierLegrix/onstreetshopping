@@ -12,6 +12,7 @@ import {
   Platform,
   Modal,
   FlatList,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -32,6 +33,7 @@ import {
   SIZE_GROUPS,
   CRITERIA_ICONS
 } from '../../lib/categories';
+import * as ImagePicker from 'expo-image-picker';
 
 const DAYS = [
   { key: 'monday', label: 'Lundi' },
