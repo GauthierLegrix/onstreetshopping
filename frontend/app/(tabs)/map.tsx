@@ -108,10 +108,14 @@ export default function MapScreen() {
   
   // Filter state - ordered as requested
   const [productSearch, setProductSearch] = useState('');  // Produit (champ libre)
+  const [productSuggestions, setProductSuggestions] = useState<string[]>([]);
+  const [showProductSuggestions, setShowProductSuggestions] = useState(false);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);  // Catégorie
   const [selectedBudgets, setSelectedBudgets] = useState<string[]>([]);  // Budget
   const [selectedEvents, setSelectedEvents] = useState<string[]>([]);  // Événement
   const [brandSearch, setBrandSearch] = useState('');  // Marque (champ libre)
+  const [brandSuggestions, setBrandSuggestions] = useState<string[]>([]);
+  const [showBrandSuggestions, setShowBrandSuggestions] = useState(false);
   const [selectedSizes, setSelectedSizes] = useState<string[]>([]);  // Taille
   const [selectedDistances, setSelectedDistances] = useState<string[]>([]);  // Distance
   const [selectedBehavioral, setSelectedBehavioral] = useState<string[]>([]);  // Comportement
