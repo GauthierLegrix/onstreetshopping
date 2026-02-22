@@ -308,7 +308,10 @@ const styles = StyleSheet.create({
   contactContent: { flex: 1 },
   contactLabel: { fontSize: 12, color: COLORS.textSecondary, marginBottom: 4 },
   contactValue: { fontSize: 14, color: COLORS.text },
-  bottomCTA: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: COLORS.white, paddingHorizontal: 16, paddingVertical: 16, paddingBottom: 32, borderTopWidth: 1, borderTopColor: COLORS.border },
-  scanButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.primary, paddingVertical: 16, borderRadius: 12, gap: 8, ...SHADOWS.small },
+  bottomCTA: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: COLORS.white, paddingHorizontal: 16, paddingVertical: 16, paddingBottom: 32, borderTopWidth: 1, borderTopColor: COLORS.border, flexDirection: 'row', gap: 12 },
+  navigateButton: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.success, paddingVertical: 16, borderRadius: 12, gap: 8, ...SHADOWS.small },
+  navigateButtonText: { fontSize: 16, fontWeight: '600', color: COLORS.white },
+  scanButton: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.primary, paddingVertical: 16, borderRadius: 12, gap: 8, ...SHADOWS.small },
   scanButtonText: { fontSize: 16, fontWeight: '600', color: COLORS.white },
+  bannerImage: { width: '100%', height: 200 },
 });
