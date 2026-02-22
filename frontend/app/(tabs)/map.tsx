@@ -267,8 +267,10 @@ export default function MapScreen() {
     }
     
     setFilteredShops(filtered);
-    
-    // Auto-save search if we have meaningful filters
+  }, [shops, productSearch, selectedCategories, selectedBudgets, selectedEvents, brandSearch, selectedSizes, selectedDistances, selectedBehavioral, selectedWeather, selectedAges, selectedGenders]);
+
+  // Save search when applying filters
+  const handleApplyFilters = () => {
     const hasFilters = productSearch.trim() || selectedCategories.length > 0 || selectedBudgets.length > 0 ||
                        selectedEvents.length > 0 || brandSearch.trim() || selectedSizes.length > 0 ||
                        selectedDistances.length > 0 || selectedBehavioral.length > 0 || selectedWeather.length > 0 ||
@@ -284,7 +286,8 @@ export default function MapScreen() {
         brand: brandSearch,
       });
     }
-  }, [shops, productSearch, selectedCategories, selectedBudgets, selectedEvents, brandSearch, selectedSizes, selectedDistances, selectedBehavioral, selectedWeather, selectedAges, selectedGenders]);
+    setShowFilters(false);
+  };
 
   // City search with French API
   const searchCity = useCallback(async (query: string) => {
