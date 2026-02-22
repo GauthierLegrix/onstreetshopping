@@ -22,7 +22,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { WebView } from 'react-native-webview';
 import * as Location from 'expo-location';
 import { Audio } from 'expo-av';
-import { shopAPI, walletAPI } from '../../lib/api';
+import { shopAPI, walletAPI, autocompleteAPI } from '../../lib/api';
 import { useAuthStore } from '../../lib/authStore';
 import { useSavedSearchStore, SavedSearch } from '../../lib/savedSearchStore';
 import { useSearchCriteriaStore } from '../../lib/searchCriteriaStore';
