@@ -1311,6 +1311,7 @@ async def upload_shop_photo(file: UploadFile = File(...), current_user: dict = D
 from fastapi.responses import FileResponse
 
 @api_router.get("/uploads/{filename}")
+@api_router.head("/uploads/{filename}")
 async def get_uploaded_file(filename: str):
     """Serve uploaded files"""
     file_path = UPLOAD_DIR / filename
