@@ -1404,7 +1404,7 @@ const styles = StyleSheet.create({
   filterChipTextSelected: { color: COLORS.white, fontWeight: '500' },
   brandInput: { backgroundColor: COLORS.backgroundSecondary, borderRadius: 12, padding: 14, fontSize: 15, color: COLORS.text, borderWidth: 1, borderColor: COLORS.border },
   autocompleteContainer: { position: 'relative', marginBottom: 16, zIndex: 100 },
-  suggestionsContainer: { position: 'absolute', top: '100%', left: 0, right: 0, backgroundColor: COLORS.white, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border, maxHeight: 200, ...SHADOWS.medium, zIndex: 1000 },
+  autocompleteSuggestions: { position: 'absolute', top: '100%', left: 0, right: 0, backgroundColor: COLORS.white, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border, maxHeight: 200, ...SHADOWS.medium, zIndex: 1000 },
   suggestionItem: { padding: 14, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   suggestionText: { fontSize: 15, color: COLORS.text },
   modalFooter: { flexDirection: 'row', padding: 16, gap: 12, borderTopWidth: 1, borderTopColor: COLORS.border },
