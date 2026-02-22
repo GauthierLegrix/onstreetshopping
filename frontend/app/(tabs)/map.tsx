@@ -187,20 +187,22 @@ export default function MapScreen() {
     fetchData();
   }, []);
 
-  // Refresh wallet balance when screen is focused
-  useFocusEffect(
-    useCallback(() => {
-      const refreshBalance = async () => {
-        try {
-          const walletData = await walletAPI.getBalance();
-          setWalletBalance(walletData.balance || 0);
-        } catch (error) {
-          console.log('Error refreshing balance');
-        }
-      };
-      refreshBalance();
-    }, [])
-  );
+  // Refresh wallet balance when returning to map (using interval as fallback)
+  useEffect(() => {
+    const refreshBalance = async () => {
+      try {
+        const walletData = await walletAPI.getBalance();
+        setWalletBalance(walletData.balance || 0);
+      } catch (error) {
+        console.log('Error refreshing balance');
+      }
+    };
+    
+    // Refresh on mount and every 30 seconds
+    refreshBalance();
+    const interval = setInterval(refreshBalance, 30000);
+    return () => clearInterval(interval);
+  }, []);
 
   // Apply filters and auto-save search
   useEffect(() => {
