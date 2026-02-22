@@ -1212,7 +1212,7 @@ export default function MapScreen() {
                 <TouchableOpacity style={styles.clearFilterButton} onPress={clearFilters}>
                   <Text style={styles.clearFilterButtonText}>Réinitialiser</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.applyFilterButton} onPress={() => setShowFilters(false)}>
+                <TouchableOpacity style={styles.applyFilterButton} onPress={handleApplyFilters}>
                   <Text style={styles.applyFilterButtonText}>Appliquer ({filteredShops.length})</Text>
                 </TouchableOpacity>
               </View>
