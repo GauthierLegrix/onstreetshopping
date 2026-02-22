@@ -1164,7 +1164,7 @@ export default function MapScreen() {
                     onChangeText={handleBrandChange}
                   />
                   {showBrandSuggestions && brandSuggestions.length > 0 && (
-                    <View style={styles.suggestionsContainer}>
+                    <View style={styles.autocompleteSuggestions}>
                       {brandSuggestions.map((brand, index) => (
                         <TouchableOpacity
                           key={index}
