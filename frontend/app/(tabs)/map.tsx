@@ -699,7 +699,7 @@ export default function MapScreen() {
             <Ionicons name="search" size={20} color={COLORS.textSecondary} />
             <TextInput
               style={styles.searchInput}
-              placeholder="Où voulez-vous faire du shopping ?"
+              placeholder="Choisissez une ville"
               placeholderTextColor={COLORS.textLight}
               value={searchQuery}
               onChangeText={handleSearchChange}
