@@ -1227,7 +1227,7 @@ const styles = StyleSheet.create({
   loadingText: { color: COLORS.textSecondary, marginTop: 16, fontSize: 14 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: COLORS.border, backgroundColor: COLORS.white },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  logoMini: { width: 32, height: 32, borderRadius: 16, backgroundColor: COLORS.primary, justifyContent: 'center', alignItems: 'center' },
+  logoMini: { width: 32, height: 32, borderRadius: 8 },
   headerTitle: { fontSize: 18, fontWeight: '600', color: COLORS.text },
   walletBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: COLORS.backgroundSecondary, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20 },
   walletText: { color: COLORS.primary, fontSize: 14, fontWeight: '600' },
