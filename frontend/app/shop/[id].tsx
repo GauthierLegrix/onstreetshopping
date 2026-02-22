@@ -239,11 +239,30 @@ export default function ShopDetailScreen() {
       {/* Bottom CTA */}
       <View style={styles.bottomCTA}>
         <TouchableOpacity
+          style={styles.navigateButton}
+          onPress={() => {
+            const destination = `${shop.latitude},${shop.longitude}`;
+            const url = Platform.select({
+              ios: `maps://app?daddr=${destination}&dirflg=w`,
+              android: `google.navigation:q=${destination}&mode=w`,
+            });
+            if (url) {
+              Linking.openURL(url).catch(() => {
+                // Fallback to Google Maps web
+                Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${destination}&travelmode=walking`);
+              });
+            }
+          }}
+        >
+          <Ionicons name="navigate" size={20} color={COLORS.white} />
+          <Text style={styles.navigateButtonText}>Y aller à pied</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
           style={styles.scanButton}
           onPress={() => router.push('/(tabs)/scan')}
         >
           <Ionicons name="qr-code" size={20} color={COLORS.white} />
-          <Text style={styles.scanButtonText}>Scanner le QR code</Text>
+          <Text style={styles.scanButtonText}>Scanner</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
