@@ -130,9 +130,17 @@ export default function ShopDetailScreen() {
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
         {/* Shop Banner */}
         <View style={styles.bannerContainer}>
-          <View style={styles.bannerPlaceholder}>
-            <Ionicons name="storefront" size={64} color={COLORS.primary} />
-          </View>
+          {shop.photo_filename ? (
+            <Image 
+              source={{ uri: `${API_URL}/api/uploads/${shop.photo_filename}` }}
+              style={styles.bannerImage}
+              resizeMode="cover"
+            />
+          ) : (
+            <View style={styles.bannerPlaceholder}>
+              <Ionicons name="storefront" size={64} color={COLORS.primary} />
+            </View>
+          )}
         </View>
 
         {/* Shop Info */}
