@@ -131,7 +131,13 @@ export default function ShopDetailScreen() {
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
         {/* Shop Banner */}
         <View style={styles.bannerContainer}>
-          {shop.photo_filename ? (
+          {shop.storefront_photo ? (
+            <Image 
+              source={{ uri: `${API_URL}${shop.storefront_photo}` }}
+              style={styles.bannerImage}
+              resizeMode="cover"
+            />
+          ) : shop.photo_filename ? (
             <Image 
               source={{ uri: `${API_URL}/api/uploads/${shop.photo_filename}` }}
               style={styles.bannerImage}
