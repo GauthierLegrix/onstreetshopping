@@ -184,6 +184,21 @@ export default function MapScreen() {
     fetchData();
   }, []);
 
+  // Refresh wallet balance when screen is focused
+  useFocusEffect(
+    useCallback(() => {
+      const refreshBalance = async () => {
+        try {
+          const walletData = await walletAPI.getBalance();
+          setWalletBalance(walletData.balance || 0);
+        } catch (error) {
+          console.log('Error refreshing balance');
+        }
+      };
+      refreshBalance();
+    }, [])
+  );
+
   // Apply filters and auto-save search
   useEffect(() => {
     let filtered = [...shops];
