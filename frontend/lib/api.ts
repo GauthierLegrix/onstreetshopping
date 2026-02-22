@@ -79,6 +79,19 @@ export const visitAPI = {
   },
 };
 
+// Autocomplete APIs
+export const autocompleteAPI = {
+  getProducts: async (query: string = '') => {
+    const response = await api.get(`/autocomplete/products?q=${encodeURIComponent(query)}`);
+    return response.data;
+  },
+
+  getBrands: async (query: string = '') => {
+    const response = await api.get(`/autocomplete/brands?q=${encodeURIComponent(query)}`);
+    return response.data;
+  },
+};
+
 // Wallet APIs
 export const walletAPI = {
   getBalance: async () => {
