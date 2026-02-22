@@ -343,6 +343,58 @@ export default function MapScreen() {
     searchCity(text);
   };
 
+  // Product autocomplete
+  const searchProducts = useCallback(async (query: string) => {
+    if (query.length < 1) {
+      setProductSuggestions([]);
+      setShowProductSuggestions(false);
+      return;
+    }
+    try {
+      const suggestions = await autocompleteAPI.getProducts(query);
+      setProductSuggestions(suggestions);
+      setShowProductSuggestions(suggestions.length > 0);
+    } catch (error) {
+      console.log('Product search error');
+    }
+  }, []);
+
+  const handleProductChange = (text: string) => {
+    setProductSearch(text);
+    searchProducts(text);
+  };
+
+  const selectProduct = (product: string) => {
+    setProductSearch(product);
+    setShowProductSuggestions(false);
+  };
+
+  // Brand autocomplete
+  const searchBrands = useCallback(async (query: string) => {
+    if (query.length < 1) {
+      setBrandSuggestions([]);
+      setShowBrandSuggestions(false);
+      return;
+    }
+    try {
+      const suggestions = await autocompleteAPI.getBrands(query);
+      setBrandSuggestions(suggestions);
+      setShowBrandSuggestions(suggestions.length > 0);
+    } catch (error) {
+      console.log('Brand search error');
+    }
+  }, []);
+
+  const handleBrandChange = (text: string) => {
+    setBrandSearch(text);
+    searchBrands(text);
+  };
+
+  const selectBrand = (brand: string) => {
+    setBrandSearch(brand);
+    setShowBrandSuggestions(false);
+  };
+
   const selectCity = (city: CitySuggestion) => {
     setSearchQuery(city.name);
     setSelectedCity(city);
