@@ -1039,15 +1039,30 @@ export default function MapScreen() {
               </View>
 
               <ScrollView style={styles.filterScroll}>
-                {/* 1. Produit (champ libre) */}
+                {/* 1. Produit (champ libre avec autocomplétion) */}
                 <Text style={[styles.filterSectionTitle, { marginTop: 8 }]}>Produit</Text>
-                <TextInput
-                  style={styles.brandInput}
-                  placeholder="Quel produit recherchez-vous ?"
-                  placeholderTextColor={COLORS.textLight}
-                  value={productSearch}
-                  onChangeText={setProductSearch}
-                />
+                <View style={styles.autocompleteContainer}>
+                  <TextInput
+                    style={styles.brandInput}
+                    placeholder="Quel produit recherchez-vous ?"
+                    placeholderTextColor={COLORS.textLight}
+                    value={productSearch}
+                    onChangeText={handleProductChange}
+                  />
+                  {showProductSuggestions && productSuggestions.length > 0 && (
+                    <View style={styles.suggestionsContainer}>
+                      {productSuggestions.map((product, index) => (
+                        <TouchableOpacity
+                          key={index}
+                          style={styles.suggestionItem}
+                          onPress={() => selectProduct(product)}
+                        >
+                          <Text style={styles.suggestionText}>{product}</Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  )}
+                </View>
 
                 {/* 2. Catégorie / Sous-catégorie */}
                 <TouchableOpacity 
