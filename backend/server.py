@@ -816,6 +816,29 @@ async def get_shop(shop_id: str):
         raise HTTPException(status_code=404, detail="Commerce non trouvé")
     return serialize_doc(shop)
 
+
+@api_router.get("/autocomplete/products")
+async def get_products_autocomplete(q: str = ""):
+    """Get unique products for autocomplete"""
+    products = await db.shops.distinct("products")
+    # Filter by query if provided
+    if q:
+        q_lower = q.lower()
+        products = [p for p in products if p and q_lower in p.lower()]
+    return sorted(set(filter(None, products)))[:50]
+
+
+@api_router.get("/autocomplete/brands")
+async def get_brands_autocomplete(q: str = ""):
+    """Get unique brands for autocomplete"""
+    brands = await db.shops.distinct("brands")
+    # Filter by query if provided
+    if q:
+        q_lower = q.lower()
+        brands = [b for b in brands if b and q_lower in b.lower()]
+    return sorted(set(filter(None, brands)))[:50]
+
+
 # ==================== BUSINESS ENDPOINTS ====================
 
 @api_router.get("/business/my-shop")
