@@ -7,12 +7,17 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Dimensions,
+  Image,
+  Linking,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { shopAPI } from '../../lib/api';
 import { COLORS, SHADOWS } from '../../lib/theme';
+
+const API_URL = process.env.EXPO_PUBLIC_BACKEND_URL || 'https://local-commerce-stage.preview.emergentagent.com';
 
 interface OpeningHoursDay {
   open: string;
