@@ -1152,15 +1152,30 @@ export default function MapScreen() {
                   </View>
                 )}
 
-                {/* 5. Marque (champ libre) */}
+                {/* 5. Marque (champ libre avec autocomplétion) */}
                 <Text style={[styles.filterSectionTitle, { marginTop: 16 }]}>Marque</Text>
-                <TextInput
-                  style={styles.brandInput}
-                  placeholder="Rechercher une marque..."
-                  placeholderTextColor={COLORS.textLight}
-                  value={brandSearch}
-                  onChangeText={setBrandSearch}
-                />
+                <View style={styles.autocompleteContainer}>
+                  <TextInput
+                    style={styles.brandInput}
+                    placeholder="Rechercher une marque..."
+                    placeholderTextColor={COLORS.textLight}
+                    value={brandSearch}
+                    onChangeText={handleBrandChange}
+                  />
+                  {showBrandSuggestions && brandSuggestions.length > 0 && (
+                    <View style={styles.suggestionsContainer}>
+                      {brandSuggestions.map((brand, index) => (
+                        <TouchableOpacity
+                          key={index}
+                          style={styles.suggestionItem}
+                          onPress={() => selectBrand(brand)}
+                        >
+                          <Text style={styles.suggestionText}>{brand}</Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  )}
+                </View>
 
                 {/* 6. Taille */}
                 <TouchableOpacity 
