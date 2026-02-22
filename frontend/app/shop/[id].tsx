@@ -136,6 +136,7 @@ export default function ShopDetailScreen() {
               source={{ uri: `${API_URL}${shop.storefront_photo}` }}
               style={styles.bannerImage}
               resizeMode="cover"
+              onError={(e) => console.log('Image error:', e.nativeEvent.error)}
             />
           ) : shop.photo_filename ? (
             <Image 
