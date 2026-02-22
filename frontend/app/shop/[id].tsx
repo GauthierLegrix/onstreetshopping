@@ -33,6 +33,7 @@ interface Shop {
   phone?: string;
   email?: string;
   opening_hours?: Record<string, OpeningHoursDay | null>;
+  photo_filename?: string;
 }
 
 const DAYS_LABELS: Record<string, string> = {
