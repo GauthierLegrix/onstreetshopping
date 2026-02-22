@@ -682,9 +682,11 @@ export default function MapScreen() {
         {/* Header with wallet */}
         <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <View style={styles.logoMini}>
-              <Ionicons name="walk" size={20} color={COLORS.white} />
-            </View>
+            <Image 
+              source={require('../../assets/images/logo.png')} 
+              style={styles.logoMini}
+              resizeMode="contain"
+            />
             <Text style={styles.headerTitle}>On Street Shopping</Text>
           </View>
           <TouchableOpacity style={styles.walletBadge} onPress={() => router.push('/(tabs)/wallet')}>
