@@ -558,11 +558,21 @@ export default function MapScreen() {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
 
+  // Helper for alerts on web
+  const showAlert = (title: string, message: string) => {
+    if (Platform.OS === 'web') {
+      window.alert(`${title}\n${message}`);
+    } else {
+      Alert.alert(title, message);
+    }
+  };
+
   // Voice recording functions
   const startRecording = async () => {
     try {
       if (Platform.OS === 'web') {
         // Web: Use native MediaRecorder API
+        console.log('Starting web recording...');
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         const mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
         mediaRecorderRef.current = mediaRecorder;
@@ -576,6 +586,7 @@ export default function MapScreen() {
         
         mediaRecorder.start();
         setIsRecording(true);
+        console.log('Recording started');
       } else {
         // Native: Use expo-av
         const permission = await Audio.requestPermissionsAsync();
