@@ -555,21 +555,38 @@ export default function MapScreen() {
   const selectCity = (city: CitySuggestion) => {
     setSearchQuery(city.name);
     setSelectedCity(city);
-    setMapCenter({ lat: city.coordinates[1], lng: city.coordinates[0] });
     setShowSuggestions(false);
     setCitySuggestions([]);
     Keyboard.dismiss();
     
-    if (webViewRef.current) {
+    const newCenter = { lat: city.coordinates[1], lng: city.coordinates[0] };
+    
+    if (Platform.OS === 'web') {
+      // For web: post message to iframe to recenter
+      const iframe = document.querySelector('iframe[title="Map"]') as HTMLIFrameElement;
+      if (iframe && iframe.contentWindow) {
+        iframe.contentWindow.postMessage({ type: 'SET_VIEW', lat: newCenter.lat, lng: newCenter.lng, zoom: 13 }, '*');
+      }
+    } else if (webViewRef.current) {
       webViewRef.current.injectJavaScript(`
-        map.setView([${city.coordinates[1]}, ${city.coordinates[0]}], 13);
+        map.setView([${newCenter.lat}, ${newCenter.lng}], 13);
         true;
       `);
     }
+    
+    // Update state after sending message (so map doesn't recreate)
+    setMapCenter(newCenter);
   };
 
   const centerOnUser = () => {
-    if (userLocation && webViewRef.current) {
+    if (!userLocation) return;
+    
+    if (Platform.OS === 'web') {
+      const iframe = document.querySelector('iframe[title="Map"]') as HTMLIFrameElement;
+      if (iframe && iframe.contentWindow) {
+        iframe.contentWindow.postMessage({ type: 'SET_VIEW', lat: userLocation.lat, lng: userLocation.lng, zoom: 14 }, '*');
+      }
+    } else if (webViewRef.current) {
       webViewRef.current.injectJavaScript(`
         map.setView([${userLocation.lat}, ${userLocation.lng}], 14);
         true;
