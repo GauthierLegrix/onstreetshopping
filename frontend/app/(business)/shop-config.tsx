@@ -873,6 +873,22 @@ export default function ShopConfigScreen() {
           <TouchableOpacity style={[styles.saveButton, isSaving && styles.saveButtonDisabled]} onPress={handleSave} disabled={isSaving}>
             {isSaving ? <ActivityIndicator color={COLORS.white} /> : <Text style={styles.saveButtonText}>Enregistrer</Text>}
           </TouchableOpacity>
+
+          {/* Delete Button */}
+          <TouchableOpacity 
+            style={[styles.deleteButton, isDeleting && styles.deleteButtonDisabled]} 
+            onPress={handleDelete} 
+            disabled={isDeleting}
+          >
+            {isDeleting ? (
+              <ActivityIndicator color={COLORS.error} />
+            ) : (
+              <>
+                <Ionicons name="trash-outline" size={20} color={COLORS.error} />
+                <Text style={styles.deleteButtonText}>Supprimer mon commerce</Text>
+              </>
+            )}
+          </TouchableOpacity>
         </ScrollView>
 
         {/* Category Picker Modal */}
