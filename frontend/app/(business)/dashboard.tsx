@@ -69,10 +69,19 @@ export default function BusinessDashboard() {
   const onRefresh = () => { setRefreshing(true); fetchData(); };
 
   const handleLogout = () => {
-    Alert.alert('Déconnexion', 'Êtes-vous sûr ?', [
-      { text: 'Annuler', style: 'cancel' },
-      { text: 'Déconnexion', style: 'destructive', onPress: async () => { await logout(); router.replace('/'); } },
-    ]);
+    if (Platform.OS === 'web') {
+      const confirmed = window.confirm('Êtes-vous sûr de vouloir vous déconnecter ?');
+      if (confirmed) {
+        logout().then(() => {
+          router.replace('/');
+        });
+      }
+    } else {
+      Alert.alert('Déconnexion', 'Êtes-vous sûr ?', [
+        { text: 'Annuler', style: 'cancel' },
+        { text: 'Déconnexion', style: 'destructive', onPress: async () => { await logout(); router.replace('/'); } },
+      ]);
+    }
   };
 
   if (isLoading) {
