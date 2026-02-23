@@ -16,6 +16,7 @@ from passlib.context import CryptContext
 import jwt
 import hashlib
 import secrets
+import httpx
 
 # Import scoring configuration
 from scoring_config import SCORING_CRITERIA, COMMERCE_COEFFICIENTS, DEFAULT_COEFFICIENT, VISITOR_REWARD_PERCENTAGE, get_coefficient
