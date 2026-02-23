@@ -576,17 +576,16 @@ export default function MapScreen() {
   const centerOnUser = () => {
     if (!userLocation) return;
     
-    if (Platform.OS === 'web') {
-      const iframe = document.querySelector('iframe[title="Map"]') as HTMLIFrameElement;
-      if (iframe && iframe.contentWindow) {
-        iframe.contentWindow.postMessage({ type: 'SET_VIEW', lat: userLocation.lat, lng: userLocation.lng, zoom: 14 }, '*');
-      }
-    } else if (webViewRef.current) {
+    // For native WebView, inject JavaScript to recenter
+    if (Platform.OS !== 'web' && webViewRef.current) {
       webViewRef.current.injectJavaScript(`
         map.setView([${userLocation.lat}, ${userLocation.lng}], 14);
         true;
       `);
     }
+    
+    // Update state - WebMap component handles web platform automatically
+    setMapCenter({ lat: userLocation.lat, lng: userLocation.lng });
   };
 
   // Web audio recording refs
