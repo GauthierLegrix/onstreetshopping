@@ -992,6 +992,15 @@ export default function MapScreen() {
     }
   };
 
+  // Memoize map HTML to prevent unnecessary re-renders
+  const mapHtml = useMemo(() => {
+    return generateMapHTML();
+  }, [filteredShops, mapCenter, userLocation]);
+
+  // Memoize shop click handler
+  const handleShopClick = useCallback((shopId: string) => {
+    router.push(`/shop/${shopId}`);
+  }, [router]);
 
   const activeFiltersCount = (productSearch.trim() ? 1 : 0) + selectedCategories.length + selectedBudgets.length + selectedEvents.length + (brandSearch.trim() ? 1 : 0) + selectedSizes.length + selectedDistances.length + selectedBehavioral.length + selectedWeather.length + selectedAges.length + selectedGenders.length;
 
