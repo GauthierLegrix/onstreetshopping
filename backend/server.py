@@ -50,7 +50,7 @@ import random
 UNIVERSAL_QR_CODE = "ONSTREET-VISIT"
 
 def generate_daily_code(shop_id: str, date: datetime = None) -> str:
-    """Generate a unique 4-character daily code for a shop based on the date"""
+    """Generate a unique 5-character daily code for a shop based on the date"""
     if date is None:
         date = datetime.utcnow()
     
@@ -62,10 +62,10 @@ def generate_daily_code(shop_id: str, date: datetime = None) -> str:
     hash_obj = hashlib.sha256(seed_string.encode())
     hash_hex = hash_obj.hexdigest()
     
-    # Convert to alphanumeric (A-Z, 0-9) - 4 characters
+    # Convert to alphanumeric (A-Z, 0-9) - 5 characters
     chars = string.ascii_uppercase + string.digits
     code = ""
-    for i in range(4):
+    for i in range(5):
         # Use pairs of hex digits to select characters
         index = int(hash_hex[i*2:i*2+2], 16) % len(chars)
         code += chars[index]
