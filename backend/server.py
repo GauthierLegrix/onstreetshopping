@@ -1818,6 +1818,8 @@ async def analyze_voice_search(file: UploadFile = File(...)):
                 )
             
             transcribed_text = transcription.text
+            # Remove trailing punctuation (periods, etc.)
+            transcribed_text = transcribed_text.rstrip('.!?,:; ')
             logger.info(f"Transcribed text: {transcribed_text}")
             
             # Return transcription directly (to be used as search query)
