@@ -1768,6 +1768,36 @@ async def apply_promo_code_business(request: PromoCodeRequest, current_user: dic
         "message": f"Code promo appliqué ! +{amount}€ ajoutés à votre crédit"
     }
 
+@api_router.delete("/business/my-shop")
+async def delete_my_shop(current_user: dict = Depends(get_current_user)):
+    """Delete the current user's shop and account"""
+    if current_user.get("user_type") != "business":
+        raise HTTPException(status_code=403, detail="Réservé aux comptes commerce")
+    
+    # Get the shop
+    shop = await db.shops.find_one({"owner_id": current_user["id"]})
+    if not shop:
+        raise HTTPException(status_code=404, detail="Commerce non trouvé")
+    
+    # Delete all visits associated with this shop
+    await db.visits.delete_many({"shop_id": shop["id"]})
+    
+    # Delete the shop
+    await db.shops.delete_one({"id": shop["id"]})
+    
+    # Delete the user account
+    await db.users.delete_one({"id": current_user["id"]})
+    
+    # Delete any promo uses
+    await db.promo_uses.delete_many({"shop_id": shop["id"]})
+    
+    logger.info(f"Shop {shop['name']} and user {current_user['id']} deleted")
+    
+    return {
+        "success": True,
+        "message": "Votre commerce et votre compte ont été supprimés avec succès"
+    }
+
 @api_router.get("/wallet/balance")
 async def get_wallet_balance(current_user: dict = Depends(get_current_user)):
     return {"balance": current_user["wallet_balance"]}
