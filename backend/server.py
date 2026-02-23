@@ -76,14 +76,6 @@ def get_today_code(shop_id: str) -> str:
     """Get today's code for a shop"""
     return generate_daily_code(shop_id, datetime.utcnow())
 
-@api_router.get("/universal-qr")
-async def get_universal_qr_code():
-    """Get the universal QR code that all visitors scan"""
-    return {
-        "qr_code": UNIVERSAL_QR_CODE,
-        "description": "QR code universel à scanner par les visiteurs"
-    }
-
 # Create the main app
 app = FastAPI(title="On Street Shopping API")
 
