@@ -561,20 +561,15 @@ export default function MapScreen() {
     
     const newCenter = { lat: city.coordinates[1], lng: city.coordinates[0] };
     
-    if (Platform.OS === 'web') {
-      // For web: post message to iframe to recenter
-      const iframe = document.querySelector('iframe[title="Map"]') as HTMLIFrameElement;
-      if (iframe && iframe.contentWindow) {
-        iframe.contentWindow.postMessage({ type: 'SET_VIEW', lat: newCenter.lat, lng: newCenter.lng, zoom: 13 }, '*');
-      }
-    } else if (webViewRef.current) {
+    // For native WebView, inject JavaScript to recenter
+    if (Platform.OS !== 'web' && webViewRef.current) {
       webViewRef.current.injectJavaScript(`
         map.setView([${newCenter.lat}, ${newCenter.lng}], 13);
         true;
       `);
     }
     
-    // Update state after sending message (so map doesn't recreate)
+    // Update state - WebMap component handles web platform automatically via props
     setMapCenter(newCenter);
   };
 
