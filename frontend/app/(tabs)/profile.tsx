@@ -389,7 +389,12 @@ export default function ProfileScreen() {
           )}
 
           {/* Logout Button */}
-          <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
+          <TouchableOpacity 
+            style={styles.logoutButton} 
+            onPress={handleLogout}
+            data-testid="logout-button"
+            accessibilityRole="button"
+          >
             <Ionicons name="log-out-outline" size={20} color={COLORS.error} />
             <Text style={styles.logoutText}>Déconnexion</Text>
           </TouchableOpacity>
