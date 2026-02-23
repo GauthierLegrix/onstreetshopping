@@ -117,7 +117,7 @@ export default function ScanScreen() {
             <View style={styles.stepNumber}>
               <Text style={styles.stepNumberText}>1</Text>
             </View>
-            <Text style={styles.stepText}>Scannez le QR code du commerce</Text>
+            <Text style={styles.stepText}>Repérez le code affiché dans le commerce</Text>
           </View>
           <View style={styles.instructionStep}>
             <View style={styles.stepNumber}>

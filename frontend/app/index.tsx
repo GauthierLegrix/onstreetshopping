@@ -52,7 +52,7 @@ export default function WelcomeScreen() {
           <View style={styles.featureIcon}>
             <Ionicons name="qr-code" size={24} color={COLORS.primary} />
           </View>
-          <Text style={styles.featureText}>Scannez le QR Code</Text>
+          <Text style={styles.featureText}>Entrez le code du commerce</Text>
         </View>
         <View style={styles.featureItem}>
           <View style={styles.featureIcon}>

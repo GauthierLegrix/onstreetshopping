@@ -170,7 +170,7 @@ export default function WalletScreen() {
                 <Ionicons name="receipt-outline" size={48} color={COLORS.textLight} />
               </View>
               <Text style={styles.emptyTitle}>Aucune visite</Text>
-              <Text style={styles.emptyText}>Scannez le QR code d'un commerce partenaire pour commencer à gagner</Text>
+              <Text style={styles.emptyText}>Entrez le code d'un commerce partenaire pour commencer à gagner</Text>
             </View>
           ) : (
             <View style={styles.transactionsList}>
