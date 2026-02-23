@@ -58,10 +58,21 @@ export default function ProfileScreen() {
   }, [user]);
 
   const handleLogout = () => {
-    Alert.alert('Déconnexion', 'Êtes-vous sûr de vouloir vous déconnecter ?', [
-      { text: 'Annuler', style: 'cancel' },
-      { text: 'Déconnexion', style: 'destructive', onPress: async () => { await logout(); router.replace('/'); } },
-    ]);
+    if (Platform.OS === 'web') {
+      // Web: use window.confirm
+      const confirmed = window.confirm('Êtes-vous sûr de vouloir vous déconnecter ?');
+      if (confirmed) {
+        logout().then(() => {
+          router.replace('/');
+        });
+      }
+    } else {
+      // Native: use Alert.alert
+      Alert.alert('Déconnexion', 'Êtes-vous sûr de vouloir vous déconnecter ?', [
+        { text: 'Annuler', style: 'cancel' },
+        { text: 'Déconnexion', style: 'destructive', onPress: async () => { await logout(); router.replace('/'); } },
+      ]);
+    }
   };
 
   const pickImage = async (side: 'front' | 'back') => {
