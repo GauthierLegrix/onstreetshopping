@@ -1371,8 +1371,10 @@ const styles = StyleSheet.create({
   applyFilterButton: { flex: 2, paddingVertical: 14, borderRadius: 12, backgroundColor: COLORS.primary, alignItems: 'center' },
   applyFilterButtonText: { fontSize: 15, fontWeight: '600', color: COLORS.white },
   // New unified criteria search styles
-  criteriaSearchContainer: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.backgroundSecondary, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, marginHorizontal: 16, marginBottom: 12, borderWidth: 1, borderColor: COLORS.border },
-  criteriaSearchInput: { flex: 1, fontSize: 16, color: COLORS.text },
+  criteriaSearchContainer: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.backgroundSecondary, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8, marginHorizontal: 16, marginBottom: 12, borderWidth: 1, borderColor: COLORS.border },
+  criteriaSearchInput: { flex: 1, fontSize: 16, color: COLORS.text, paddingVertical: 4 },
+  criteriaVoiceButton: { width: 36, height: 36, borderRadius: 18, backgroundColor: COLORS.primary, justifyContent: 'center', alignItems: 'center', marginLeft: 8 },
+  criteriaVoiceButtonRecording: { backgroundColor: '#EF4444' },
   selectedCriteriaContainer: { paddingHorizontal: 16, marginBottom: 12 },
   selectedCriteriaTag: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.primary, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 8, marginRight: 8 },
   selectedCriteriaType: { fontSize: 12, color: 'rgba(255,255,255,0.8)', marginRight: 4 },
