@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Platform, View, StyleSheet } from 'react-native';
 
 interface WebMapProps {
@@ -6,11 +6,14 @@ interface WebMapProps {
   onShopClick: (shopId: string) => void;
 }
 
+// Global map container ID
+const MAP_CONTAINER_ID = 'onstreet-map-container';
+const MAP_IFRAME_ID = 'onstreet-map-iframe';
+
 export const WebMap: React.FC<WebMapProps> = ({ html, onShopClick }) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [isInitialized, setIsInitialized] = useState(false);
 
-  // Listen for shop clicks
+  // Listen for shop clicks - always set up
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     
@@ -24,39 +27,55 @@ export const WebMap: React.FC<WebMapProps> = ({ html, onShopClick }) => {
     return () => window.removeEventListener('message', handleMessage);
   }, [onShopClick]);
 
-  // Initialize map only once
+  // Mount: move existing map or create new one
   useEffect(() => {
     if (Platform.OS !== 'web') return;
-    if (isInitialized) return;
     if (!containerRef.current) return;
-    if (!html) return;
     
-    // Create iframe and append to container
-    const iframe = document.createElement('iframe');
-    iframe.style.width = '100%';
-    iframe.style.height = '100%';
-    iframe.style.border = 'none';
-    iframe.style.position = 'absolute';
-    iframe.style.top = '0';
-    iframe.style.left = '0';
-    iframe.title = 'Map';
+    // Check if map iframe already exists in the DOM (from previous mount)
+    let iframe = document.getElementById(MAP_IFRAME_ID) as HTMLIFrameElement;
     
-    containerRef.current.appendChild(iframe);
-    
-    const doc = iframe.contentDocument || iframe.contentWindow?.document;
-    if (doc) {
-      doc.open();
-      doc.write(html);
-      doc.close();
+    if (iframe) {
+      // Move existing iframe to this container
+      containerRef.current.appendChild(iframe);
+    } else {
+      // Create new iframe
+      iframe = document.createElement('iframe');
+      iframe.id = MAP_IFRAME_ID;
+      iframe.style.width = '100%';
+      iframe.style.height = '100%';
+      iframe.style.border = 'none';
+      iframe.style.position = 'absolute';
+      iframe.style.top = '0';
+      iframe.style.left = '0';
+      iframe.title = 'Map';
+      
+      containerRef.current.appendChild(iframe);
+      
+      // Write HTML content
+      const doc = iframe.contentDocument || iframe.contentWindow?.document;
+      if (doc) {
+        doc.open();
+        doc.write(html);
+        doc.close();
+      }
     }
     
-    setIsInitialized(true);
-    
-    // Cleanup
+    // Unmount: move iframe to body to preserve it
     return () => {
-      // Don't remove - we want it to persist
+      if (iframe && iframe.parentNode) {
+        // Move iframe to a hidden container in body instead of removing
+        let hiddenContainer = document.getElementById('map-preservation-container');
+        if (!hiddenContainer) {
+          hiddenContainer = document.createElement('div');
+          hiddenContainer.id = 'map-preservation-container';
+          hiddenContainer.style.display = 'none';
+          document.body.appendChild(hiddenContainer);
+        }
+        hiddenContainer.appendChild(iframe);
+      }
     };
-  }, [html, isInitialized]);
+  }, [html]);
 
   if (Platform.OS !== 'web') {
     return null;
@@ -64,7 +83,8 @@ export const WebMap: React.FC<WebMapProps> = ({ html, onShopClick }) => {
 
   return (
     <div 
-      ref={containerRef} 
+      ref={containerRef}
+      id={MAP_CONTAINER_ID}
       style={{ 
         width: '100%', 
         height: '100%', 
@@ -74,12 +94,3 @@ export const WebMap: React.FC<WebMapProps> = ({ html, onShopClick }) => {
     />
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    width: '100%',
-    height: '100%',
-    position: 'relative',
-  },
-});
