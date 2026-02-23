@@ -90,6 +90,11 @@ export const autocompleteAPI = {
     const response = await api.get(`/autocomplete/brands?q=${encodeURIComponent(query)}`);
     return response.data;
   },
+
+  getAll: async (query: string = '') => {
+    const response = await api.get(`/autocomplete/all?q=${encodeURIComponent(query)}`);
+    return response.data;
+  },
 };
 
 // Wallet APIs
