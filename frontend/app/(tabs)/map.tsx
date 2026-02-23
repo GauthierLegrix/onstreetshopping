@@ -1162,21 +1162,15 @@ export default function MapScreen() {
               onShopClick={handleShopClick} 
             />
           ) : (
-            (filteredShops.length > 0 || userLocation) ? (
-              <WebView
-                ref={webViewRef}
-                source={{ html: mapHtml }}
-                style={styles.map}
-                onMessage={handleMessage}
-                scrollEnabled={false}
-                javaScriptEnabled={true}
-                domStorageEnabled={true}
-              />
-            ) : (
-            <View style={styles.emptyMap}>
-              <Ionicons name="map-outline" size={64} color={COLORS.textLight} />
-              <Text style={styles.emptyMapText}>Aucun commerce disponible</Text>
-            </View>
+            <WebView
+              ref={webViewRef}
+              source={{ html: mapHtml }}
+              style={styles.map}
+              onMessage={handleMessage}
+              scrollEnabled={false}
+              javaScriptEnabled={true}
+              domStorageEnabled={true}
+            />
           )}
           
           {userLocation && (
