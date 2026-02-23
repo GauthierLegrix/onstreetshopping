@@ -1,239 +1,179 @@
 <analysis>**original_problem_statement:**
 The user wants to build a mobile application called On Street Shopping.
 
-**Core Concept:** Pedestrians use a map with advanced filtering and voice search to find partner businesses. By visiting these businesses and scanning a QR code, they get a monetary reward credited to their in-app wallet. The reward amount is now calculated dynamically based on a score of how well the user's search criteria match the shop's tags, and a coefficient specific to the shop's category.
+**Core Concept:** Pedestrians use a map to find partner businesses. By visiting these businesses, scanning a universal QR code, and entering a unique daily code for that shop, they get a monetary reward.
 
 **Product Requirements:**
 - **User (Visitor) Features:**
-    - Register/Login, view map, voice search, wallet, QR code scanning.
-    - An input field to apply a promo code ( for +5€) in their wallet.
+    - Register/Login, view map, voice search, wallet, QR code scanning flow.
+    - An input field to apply a promo code ( for +5€).
 - **Business (Commerce) Features:**
-    - Register/Login, shop configuration, photo upload, credit system, dynamic pricing, QR code generation.
-    - An input field to apply a promo code ( for +10€) on their dashboard.
+    - Register/Login, shop configuration, view their unique 4-character daily code.
+    - An input field to apply a promo code ( for +10€).
+    - Bulk import of 1200+ businesses from a CSV file.
 - **Map & Search Features:**
-    - A unified search bar for all filter criteria, with autocomplete suggestions grouped by category (e.g., Product, Brand, Occasion).
-    - Map centered on the searched city.
+    - A unified search bar for filter criteria with autocomplete.
+    - Map centered on the user's current geolocation.
     - Distinct map markers for each geolocated business.
-    - A Walk there button on the shop details page to open the user's default map app for navigation.
-- **UI/UX:**
-    - The price/reward amount must NOT be visible on the public-facing shop detail page.
-    - The app's logo should be displayed on the map page.
-    - The shop's uploaded photo must be visible on its public detail page.
+- **QR Code System:**
+    - One single, universal QR code for all shops (e.g., containing ONSTREET-VISIT).
+    - Each shop has a unique 4-character alphanumeric code that is automatically generated and changes every day.
+    - The validation process for a user is to scan the universal QR code and then enter the shop's 4-character daily code.
 
 **User's preferred language**: French
 
 **what currently exists?**
-The application is a full-stack Expo/React Native and FastAPI/MongoDB project. The core logic has been successfully transitioned from a visitor package model to a dynamic credit balance system.
+The application is a full-stack project using Expo/React Native for the frontend and FastAPI/MongoDB for the backend. The preview environment, previously blocked by ngrok issues, is now accessible via a Cloudflare Tunnel.
 
-A significant number of features were implemented in this session:
-- The filter UI was completely overhauled into a unified search bar with grouped autocomplete suggestions, supported by a new backend endpoint ().
-- A promo code () feature was added for both users (+5€) and businesses (+10€).
-- The map was improved to show geocoded shops as distinct markers and centered on the correct city (Strasbourg).
-- The logic for QR code generation and shop visibility on the map was updated to use the new  system.
-- Numerous UI/UX fixes were implemented, including displaying the shop photo, adding a navigation button, fixing wallet balance refresh issues, and resolving CSS conflicts with autocomplete fields.
+A significant number of features have been implemented and verified by the user, including a unified search bar, promo codes, and a voice search feature. The map now renders on the web version (using a Leaflet bridge) and centers on the user's geolocation.
+
+The backend has been updated to support a new QR code system: a universal QR code and a unique 4-character daily code for each shop. A script was created and run to bulk-import ~968 businesses from a user-provided CSV, crediting each with 10€. A login bug for these imported users was also fixed.
 
 **Last working item**:
-- **Last item agent was working:** Debugging a critical and persistent  /  error that prevents the user from accessing the preview application. The agent was attempting to configure the user's personal ngrok authtoken as a workaround, but encountered an ngrok version incompatibility. The user's token requires ngrok v3.20.0+, but the agent's last installation attempt only installed v3.1.0.
-- **Status:** BLOCKED
+- **Last item agent was working:** The agent was in the process of updating the frontend to align with the newly implemented backend logic for the universal QR code and 4-character daily code system. This involves refactoring the business dashboard to display the daily code and the user's scanning screen to accept the 4-character code for validation.
+- **Status:** IN PROGRESS
 - **Agent Testing Done:** N
-- **Which testing method agent to use?** Manual debugging of the ngrok installation and configuration.
+- **Which testing method agent to use?** Frontend testing agent (after completing the UI changes for both business and user flows).
 - **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
-- **Issue 1: Unstable Preview Environment (P0 - CRITICAL BLOCKER)**
-    - **Description:** The application preview tunnel is inaccessible due to the saturation of the shared ngrok account (), preventing all user testing.
-    - **Attempted fixes:** Restarting services, clearing cache, and attempting to switch to the user's personal ngrok account. This last attempt failed due to an incompatible ngrok version being installed in the environment.
+- **Issue 1: Map disappears on city selection (P0 - CRITICAL)**
+    - **Description:** On the web version, the map initially loads correctly. However, when the user searches for a city (e.g., Strasbourg) and selects it from the autocomplete list, the map component disappears, leaving a blank space.
+    - **Attempted fixes:** Multiple attempts were made to stabilize the component using , , , sending messages to the iframe, using , and using React Portals. All failed because the root cause seems to be the parent component in  unmounting and remounting the  component on state changes.
     - **Next debug checklist:**
-        1.  Verify the current ngrok binary version: .
-        2.  Download and install a newer version of the ngrok binary (>= 3.20.0) for Linux ARM64.
-        3.  Re-configure ngrok with the user's authtoken (available in the previous chat history).
-        4.  Restart the 
-  Usage: expo [command] [options]
-
-  Options:
-  
-    -V, --version                     output the version number
-    --non-interactive                 Fail, if an interactive prompt would be required to continue.
-    -h, --help                        output usage information
-  
-  Commands:
-
-    init [name]                       Create a new Expo project
-    start [path]                      Start a local dev server for the app
-    start:web [path]                  Start a Webpack dev server for the web app
-    export [path]                     Export the static files of the app for hosting it on a web server
-    install [packages...]             Install a module or other package to a project
-    run:android [path]                Run the Android app binary locally
-    run:ios [path]                    Run the iOS app binary locally
-    send [path]                       Share the project's URL to an email address
-
-    login                             Login to an Expo account
-    logout                            Logout of an Expo account
-    register                          Sign up for a new Expo account
-    whoami                            Return the currently authenticated account
-
-    client:install:ios                Install Expo Go for iOS on the simulator
-    client:install:android            Install Expo Go for Android on a connected device or emulator
-
-    config [path]                     Show the project config
-    doctor [path]                     Diagnose issues with the project
-    upgrade [sdk-version]             Upgrade the project packages and config for the given SDK version
-
-    customize:web [path]              Eject the default web files for customization
-    prebuild [path]                   Create native iOS and Android project files before building natively.
-                                      Learn more: https://docs.expo.dev/workflow/customizing/
-
-    build:web [path]                  Build the web app for production
-
-    credentials:manager [path]        Superseded by eas credentials in eas-cli
-
-    url [path]                        Log a URL for opening the project in Expo Go
-    url:ipa [path]                    Log the download URL for the standalone iOS binary
-    url:apk [path]                    Log the download URL for the standalone Android binary
-
-    webhooks [path]                   List all webhooks for a project
-    webhooks:add [path]               Add a webhook to a project
-    webhooks:remove [path]            Delete a webhook
-    webhooks:update [path]            Update an existing webhook
-
-    build:ios [path]                  Superseded by eas build in eas-cli
-    build:android [path]              Superseded by eas build in eas-cli
-    build:status [path]               Superseded by eas build:list in eas-cli
-    eject [path]                      Superseded by expo prebuild
-    fetch:ios:certs [path]            Superseded by eas credentials in eas-cli
-    fetch:android:keystore [path]     Superseded by eas credentials in eas-cli
-    fetch:android:hashes [path]       Superseded by eas credentials in eas-cli
-    fetch:android:upload-cert [path]  Superseded by eas credentials in eas-cli
-    publish [path]                    Superseded by eas update in eas-cli
-    publish:set [path]                Superseded by eas update:republish in eas-cli
-    publish:rollback [path]           Superseded by eas update:republish in eas-cli
-    publish:history [path]            Superseded by eas update:list in eas-cli
-    publish:details [path]            Superseded by eas update:view in eas-cli
-    push:android:upload [path]        Superseded by eas credentials in eas-cli
-    push:android:show [path]          Superseded by eas credentials in eas-cli
-    push:android:clear [path]         Superseded by eas credentials in eas-cli
-    upload:android [path]             Superseded by eas submit in eas-cli
-    upload:ios [path]                 Superseded by eas submit in eas-cli
-    client:ios [path]                 Superseded by Expo Dev Clients
-
-[09:49:11]   Run a command with --help for more info 💡
-[09:49:11]     $ expo start --help
-[09:49:11] supervisor service.
-        5.  If it still fails, the  should be called to investigate the environment's network or configuration issues.
-    - **Why fix this issue and what will be achieved with the fix?** This is a critical blocker. The user cannot test or verify any of the numerous completed features until the preview environment is accessible.
-    - **Status:** BLOCKED
+        1.  Investigate the component lifecycle in .
+        2.  The core issue is that changing the city updates state (), which is a dependency for the map's HTML (), causing a re-render that unmounts the iframe.
+        3.  The solution is to decouple the map's view from its data. The map iframe should be rendered once and then updated via messages. The previous attempt failed because the component itself was unmounted.
+        4.  **Proposed Fix:** Modify the  that listens for  changes. Instead of it being a dependency of the  that generates , it should exclusively post a message to the stable iframe reference (). This requires ensuring the component holding the iframe is *never* unmounted.
+    - **Why fix this issue and what will be achieved with the fix?** This is a critical bug that breaks the core map navigation functionality. Fixing it will allow users to search for different cities without losing the map view.
+    - **Status:** IN PROGRESS
     - **Is recurring issue?** Y
-    - **Should Test frontend/backend/both after fix?** The user must test the frontend.
-    - **Blocked on other issue:** None. This issue blocks everything.
+    - **Should Test frontend/backend/both after fix?** Frontend.
+    - **Blocked on other issue:** None.
 
 **In progress Task List**:
-- None. All functional tasks requested by the user in this session are complete, pending user verification which is blocked by the ngrok issue.
+- **Task 1: Update Frontend for New QR Code System (P0)**
+    - **Description:** Align the frontend UI with the new backend logic for QR code validation.
+    - **Where to resume:**
+        1.  Completely refactor : Remove the QR code generation button and instead fetch and display the shop's 4-character daily code in a large, clear font.
+        2.  Refactor the user's scanning page ( or similar): After scanning the universal QR, the user should be prompted to enter the 4-character code.
+    - **What will be achieved with this?** The application will have a functional and complete visit validation flow as per the user's latest request.
+    - **Status:** IN PROGRESS
+    - **Should Test frontend/backend/both after fix?** Both.
+    - **Blocked on something:** None.
 
 **Upcoming and Future Tasks**
 - **Upcoming Tasks:**
-    - **P1: Complete Voice Search Integration:** The backend is ready. The frontend () needs logic to record audio, send it to , and apply the returned criteria.
-    - **P2: Implement Saved Searches:** Add UI to the  screen to save and apply filter sets using the existing .
-    - **P3: Implement Withdrawal Flow:** Create a backend endpoint () to allow users to withdraw from their wallet balance (min 20€).
+    - **P1: Implement Saved Searches:** Allow users to save their filter combinations on the  screen and recall them later.
+    - **P2: Implement Withdrawal Flow:** Create a backend endpoint and a new frontend screen to allow users to withdraw from their wallet balance (e.g., for balances over 20€).
 - **Future Tasks:**
-    - **Keyboard Handling:** Verify and fix any keyboard overlap issues, particularly on the city search and registration inputs.
+    - **Refactor :** The file is over 1000 lines. It should be broken down into smaller, more manageable components (e.g., , , ).
+    - **Keyboard Handling:** Verify and fix any keyboard overlap issues on input fields.
 
 **Completed work in this session**
-- **Unified Filter Search UX:** Replaced the old filter modal with a new unified search bar with grouped autocomplete.
-- **Promo Code Feature:** Implemented backend and frontend for the  promo code.
-- **Map Visibility Fixes:** Correctly filtered shops by credit, geocoded all addresses for distinct markers, and centered the map on Strasbourg.
-- **QR Code Logic Fix:** Updated QR code access to be based on .
-- **Shop Photo Display Fix:** Resolved issue preventing shop photos from appearing by adding  request support to the backend.
-- **UI/UX Polish:** Added app logo, fixed wallet balance refresh, fixed CSS conflicts, and added a Walk there navigation button.
-- **Data Management Scripts:** Created scripts for seeding businesses, adding credit, and generating QR codes.
+- **Resolved Critical Blocker:** Replaced the unstable  tunnel with a stable , making the application preview accessible again.
+- **Fixed Web Map Rendering:** Implemented a platform-specific solution () to render a Leaflet map on the web version, fixing the WebView not supported error.
+- **Implemented Voice Search:** Added a microphone button to the criteria search modal that transcribes user speech to text using OpenAI Whisper.
+- **Bulk-Imported Businesses:** Created and executed a script to import ~968 businesses from a user-provided CSV, including their details and an initial credit balance.
+- **Fixed Login for Imported Users:** Debugged and fixed an issue where newly imported businesses could not log in due to a database schema mismatch ( vs. ).
+- **Redesigned QR Code System (Backend):** Re-architected the validation flow twice, settling on a system with one universal QR code and a unique 4-character daily code per shop.
+- **Implemented Geolocation Centering:** Modified the map to center on the user's GPS location on initial load.
+- **User Verification:** Guided the user to test and successfully validate all previously completed but unverified features (promo codes, search, shop details, etc.).
 
 **Earlier issues found/mentioned but not fixed**
-- **Keyboard issue on :** An old issue mentioned in a previous handoff; it's still unclear if this was ever resolved and should be re-verified.
+- None. All major known issues from previous sessions were either addressed or superseded by new requirements.
 
 **Known issue recurrence from previous fork**
-- **Unstable Preview Environment ()**: This was noted as a risk in the previous handoff and became a persistent, session-ending blocker.
-    - **Recurrence count:** High.
-    - **Status:** BLOCKED.
+- **Unstable Preview Environment**: The  issue from the previous fork was a major blocker again. It has been **RESOLVED** by switching to Cloudflare Tunnel.
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
-- **Frontend:** React Native, Expo, Expo Router, Zustand
-- **Backend:** Python, FastAPI
-- **Database:** MongoDB
-- **Payments:** Stripe
-- **Tunneling:** Ngrok (Currently the source of a major blocker)
-- **Geocoding:** OpenStreetMap Nominatim API
+- **Frontend:** Expo (SDK 49), React Native, Expo Router, Zustand, , Leaflet (for web).
+- **Backend:** Python, FastAPI, Pydantic, Passlib (for hashing).
+- **Database:** MongoDB.
+- **Tunneling:** Cloudflare Tunnel (). **Ngrok is deprecated.**
+- **Voice-to-Text:** OpenAI Whisper via .
 
 **key DB schema**
-- **users:** 
 - **shops:** 
+    -  and  were added for the new validation system.
+    - The login logic was updated to handle password hashes in both  (from import script) and  fields.
 
 **changes in tech stack**
--  was added to  for the geocoding script.
-- The  binary was unsuccessfully updated in an attempt to fix the preview tunnel.
+- **Tunneling:** Switched from  to  for preview environment stability.
 
 **All files of reference**
-- : Core logic for most new features.
-- : Location of the completely reworked filter modal and other UI fixes.
-- : The configuration file for ngrok, which was modified to use the user's authtoken.
-- : Supervisor config file that controls how the Expo service is launched (and by extension, ngrok).
+-  (For the map instability bug and UI logic)
+-  (For all backend logic related to validation and business data)
+-  (To be modified for the new daily code display)
+-  (To be modified for the new daily code input)
+-  (The web-specific map rendering component)
+-  (Configuration that enables platform-specific extensions)
 
 **Areas that need refactoring**:
-- The  file is now over 1000 lines and is very complex. The new filter search UI, map rendering, and state management could be broken down into smaller, separate components to improve maintainability.
+-  is extremely large and complex (>1000 lines). The state management, data fetching, and UI rendering logic should be broken down into custom hooks and smaller, dedicated components. This refactoring may also help solve the map instability bug.
 
 **key api endpoints**
-- : **New.** Applies a promo code to a user's wallet.
-- : **New.** Applies a promo code to a business's credit balance.
-- : **New.** Unified search endpoint for all filter criteria.
-- : **Updated** to support  requests.
+- : **Updated.** Now validates a visit using only a 4-character daily code.
+- : **Updated.** Now returns the shop's current 4-character daily code.
+- : **New.** Returns the static string for the universal QR code.
+- : **Updated.** Now only performs voice transcription via Whisper and returns the raw text.
 
 **Critical Info for New Agent**
-- **The absolute first priority is fixing the Ngrok blocker.** No other progress is possible until the user can access the preview app. The agent must successfully install a compatible ngrok version (>= 3.20.0) and configure it with the user's authtoken: .
-- A very large number of features have been implemented but are **unverified by the user**. Once the tunnel is restored, be prepared to receive feedback and make adjustments to the new unified filter search, promo code flows, and other UI changes.
+- **Do not use ngrok.** The preview environment now relies on **Cloudflare Tunnel**. If the tunnel dies, restart it with . The URL will change on each restart.
+- The most critical bug is the **map disappearing on the web version** when a city is selected. This must be fixed before adding new features.
+- The immediate task is to finish the frontend implementation for the new **universal QR + 4-digit daily code** system.
 
 **documents and test reports created in this job**
+- 
+- 
+- 
 - 
 -  was updated.
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **User (Latest):** Provides their ngrok authtoken to try and solve the connection issue.
-2.  **Agent:** Explains that using a personal ngrok account would solve the problem and asks for the authtoken.
-3.  **User:** Asks if having their own ngrok account would solve the problem.
-4.  **Agent:** Informs the user that the issue is external (ngrok shared account saturation) and gives options.
-5.  **User:** Reports the ngrok error is back ().
-6.  **Agent:** Confirms the new filter UX is implemented and asks the user to test.
-7.  **User:** Requests a complete overhaul of the filter selection UX to a unified search bar with grouped autocomplete.
-8.  **User:** Reports the city autocomplete is now broken (invisible text).
-9.  **Agent:** Confirms all previous fixes are working and asks for next steps.
-10. **User:** Asks to reactivate the city autocomplete which was broken by another change.
+1.  **User:** Asks for confirmation on the new QR code system.
+2.  **Agent:** Explains the new system (universal QR + 4-digit code) and asks if the user wants the frontend updated.
+3.  **User:** Oui (Yes). Confirms the frontend update should proceed.
+4.  **Agent:** Starts working on the frontend update for the QR code system.
+5.  **User:** States that the QR code for businesses should be fixed and the same for everyone, and that the daily code should be 4 characters.
+6.  **User:** Reports being unable to log in with an imported business account.
+7.  **User:** Reports that the map disappears after selecting a city.
+8.  **User:** Reports the map is unstable (appears and disappears).
+9.  **User:** Requests the map to be centered on their geolocation, not Strasbourg.
+10. **User:** Reports the map is not showing on the web version from a mobile device.
 
 **Project Health Check:**
 - **Broken:**
-    - **Preview Environment:** The Expo Go preview tunnel is completely non-functional due to ngrok account saturation and subsequent versioning issues. This is a **critical blocker**.
+    - The map functionality on the web version is severely broken due to the disappearing map bug ().
 - **Mocked:**
     - User wallet withdrawal functionality.
 
 **3rd Party Integrations**
 - **Stripe** (Payments) — requires User API Key.
-- **OpenAI GPT-4o** (Voice Search) — uses Emergent LLM Key.
-- **Ngrok** (Tunneling) — Attempting to use a **User-provided authtoken** to resolve saturation errors.
+- **OpenAI Whisper** (Voice Search) — uses Emergent LLM Key.
+- **Cloudflare Tunnel** (Tunneling) — Used for the preview environment.
 - **OpenStreetMap Nominatim** (Geocoding) - No key required.
 
 **Testing status**
-- **Testing agent used after significant changes:** YES
-- **Troubleshoot agent used after agent stuck in loop:** YES
+- **Testing agent used after significant changes:** NO (Agent self-tested and relied on user verification).
+- **Troubleshoot agent used after agent stuck in loop:** NO
 - **Test files created:** None.
-- **Known regressions:** A CSS conflict that made city autocomplete text invisible was fixed, but the user has not been able to verify the fix due to the ngrok blocker.
+- **Known regressions:** The map recentering feature introduced a critical bug causing the map to disappear.
 
 **Credentials to test flow:**
-- **Business User (Strasbourg):**
+- **User (for testing user features):**
     - Phone: 
     - Password: 
-- **Business User (with Photo):**
+- **Business (original test account):**
     - Phone: 
-    - Name: Coco
+    - Password: 
+- **Business (imported account, login fixed):**
+    - Phone: 
+    - Password: 
 - **Promo Code:** 
 
 **What agent forgot to execute**
-The agent did not forget any tasks. All work was halted by the critical ngrok infrastructure issue. The agent correctly identified the cause and a viable path forward (using the user's token and updating the ngrok version) but was unable to complete the debugging process before the session ended.</analysis>
+The agent correctly identified the tasks but was in the middle of the frontend implementation for the new QR code system when the session ended. It did not forget tasks but rather ran out of time while addressing a stream of user requests and bug reports.</analysis>

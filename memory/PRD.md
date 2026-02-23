@@ -243,7 +243,7 @@ Femme, Homme, Non genré, Mixte
 - `/app/frontend/app.json` : Configuration web `output: "single"` (au lieu de `static`)
 
 ### État actuel
-- ✅ Frontend accessible via `https://street-credit-map.preview.emergentagent.com/`
+- ✅ Frontend accessible via `https://street-shop-preview.preview.emergentagent.com/`
 - ✅ Backend API fonctionnel
 - ✅ Base de données MongoDB opérationnelle
 
