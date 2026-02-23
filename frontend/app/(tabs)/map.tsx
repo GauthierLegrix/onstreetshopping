@@ -902,15 +902,25 @@ export default function MapScreen() {
     }
   }, [router]);
 
-  // Web Map Component using iframe
+  // Web Map Component using dangerouslySetInnerHTML
   const WebMapComponent = () => {
     const mapHtml = generateMapHTML();
-    const blob = new Blob([mapHtml], { type: 'text/html' });
-    const blobUrl = URL.createObjectURL(blob);
+    const iframeRef = useRef<HTMLIFrameElement>(null);
+    
+    useEffect(() => {
+      if (iframeRef.current) {
+        const doc = iframeRef.current.contentDocument || iframeRef.current.contentWindow?.document;
+        if (doc) {
+          doc.open();
+          doc.write(mapHtml);
+          doc.close();
+        }
+      }
+    }, [mapHtml]);
     
     return (
       <iframe
-        src={blobUrl}
+        ref={iframeRef}
         style={{ width: '100%', height: '100%', border: 'none' }}
         title="Map"
       />
