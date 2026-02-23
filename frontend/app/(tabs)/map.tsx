@@ -157,15 +157,38 @@ export default function MapScreen() {
   // Fetch user location
   const getUserLocation = async () => {
     try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status === 'granted') {
-        const location = await Location.getCurrentPositionAsync({});
-        const coords = {
-          lat: location.coords.latitude,
-          lng: location.coords.longitude
-        };
-        setUserLocation(coords);
-        setMapCenter(coords);
+      if (Platform.OS === 'web') {
+        // Web: Use native Geolocation API
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(
+            (position) => {
+              const coords = {
+                lat: position.coords.latitude,
+                lng: position.coords.longitude
+              };
+              console.log('Got user location:', coords);
+              setUserLocation(coords);
+              setMapCenter(coords);
+            },
+            (error) => {
+              console.log('Geolocation error:', error.message);
+              // Keep default center (Strasbourg) if geolocation fails
+            },
+            { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+          );
+        }
+      } else {
+        // Native: Use expo-location
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status === 'granted') {
+          const location = await Location.getCurrentPositionAsync({});
+          const coords = {
+            lat: location.coords.latitude,
+            lng: location.coords.longitude
+          };
+          setUserLocation(coords);
+          setMapCenter(coords);
+        }
       }
     } catch (error) {
       console.log('Error getting location:', error);
