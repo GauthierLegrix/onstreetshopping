@@ -1480,8 +1480,8 @@ async def validate_visit(request: ValidateVisitRequest, current_user: dict = Dep
     # For now, treat all validations as visits (not purchases)
     is_purchase = False
     
-    # Get user criteria for scoring
-    user_criteria = request.user_criteria or {}
+    # Get user criteria for scoring (not used in simple daily code validation)
+    user_criteria = {}
     
     # Calculate visitor score using new business model
     score_result = calculate_visitor_score(user_criteria, shop)
