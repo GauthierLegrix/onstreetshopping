@@ -228,3 +228,27 @@ Femme, Homme, Non genré, Mixte
 ## Données de test
 - 304 commerces Strasbourg importés du CSV
 - Exemple connexion: phone `0388151001`, password `2ngrEl` (Claire's)
+
+---
+
+## Session 23 février 2026 - Résolution Bloqueur Preview
+
+### ✅ Corrigé
+- **Bloqueur ngrok résolu** : L'erreur `ERR_NGROK_108 / ERR_NGROK_3200` était causée par la saturation du compte ngrok partagé
+- **Solution appliquée** : Configuration d'Expo en mode web (`--web`) au lieu de tunnel (`--tunnel`), car Emergent utilise son propre système de proxy pour le frontend
+- **Erreur `import.meta` corrigée** : Ajout de `config.resolver.unstable_enablePackageExports = false;` dans `metro.config.js` pour résoudre l'incompatibilité ESM avec Zustand
+
+### Fichiers modifiés
+- `/app/frontend/metro.config.js` : Désactivation des exports de packages ESM problématiques
+- `/app/frontend/app.json` : Configuration web `output: "single"` (au lieu de `static`)
+
+### État actuel
+- ✅ Frontend accessible via `https://street-credit-map.preview.emergentagent.com/`
+- ✅ Backend API fonctionnel
+- ✅ Base de données MongoDB opérationnelle
+
+### Prochaines étapes (P1)
+- [ ] Intégration complète de la recherche vocale (frontend)
+- [ ] Test des fonctionnalités nouvellement implémentées (code promo, barre de recherche unifiée)
+- [ ] UI recherches sauvegardées
+- [ ] UI notifications
