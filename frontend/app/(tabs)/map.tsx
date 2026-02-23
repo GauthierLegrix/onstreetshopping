@@ -38,7 +38,7 @@ import {
   DISTANCES,
   CRITERIA_ICONS
 } from '../../lib/categories';
-import { WebMap } from '../components/WebMap';
+import { WebMap } from '../_components/WebMap';
 import { WebView } from '../components/NativeWebView';
 
 interface Shop {
