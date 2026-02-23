@@ -70,9 +70,12 @@ export default function BusinessDashboard() {
 
   const handleLogout = async () => {
     if (Platform.OS === 'web') {
-      // Web: direct logout
-      await logout();
-      router.replace('/');
+      try {
+        await logout();
+        window.location.href = '/';
+      } catch (error) {
+        console.error('Logout error:', error);
+      }
     } else {
       Alert.alert('Déconnexion', 'Êtes-vous sûr ?', [
         { text: 'Annuler', style: 'cancel' },
