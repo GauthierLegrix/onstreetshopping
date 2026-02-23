@@ -269,8 +269,8 @@ export default function ShopDetailScreen() {
           style={styles.scanButton}
           onPress={() => router.push('/(tabs)/scan')}
         >
-          <Ionicons name="qr-code" size={20} color={COLORS.white} />
-          <Text style={styles.scanButtonText}>Scanner</Text>
+          <Ionicons name="keypad" size={20} color={COLORS.white} />
+          <Text style={styles.scanButtonText}>Valider ma visite</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
