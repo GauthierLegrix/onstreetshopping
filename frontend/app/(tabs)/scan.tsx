@@ -97,7 +97,7 @@ export default function ScanScreen() {
   };
 
   const handleReset = () => {
-    setCode(['', '', '', '']);
+    setCode(['', '', '', '', '']);
     setResult(null);
     inputRefs.current[0]?.focus();
   };
