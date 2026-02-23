@@ -390,13 +390,36 @@ export default function ProfileScreen() {
           )}
 
           {/* Logout Button */}
-          <Pressable 
-            style={styles.logoutButton} 
-            onPress={handleLogout}
-          >
-            <Ionicons name="log-out-outline" size={20} color={COLORS.error} />
-            <Text style={styles.logoutText}>Déconnexion</Text>
-          </Pressable>
+          {Platform.OS === 'web' ? (
+            <button 
+              onClick={handleLogout}
+              style={{
+                display: 'flex',
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                backgroundColor: '#FEF2F2',
+                border: '1px solid #EF4444',
+                borderRadius: 12,
+                padding: '16px 24px',
+                marginTop: 16,
+                cursor: 'pointer',
+                width: '100%',
+              }}
+            >
+              <Ionicons name="log-out-outline" size={20} color="#EF4444" />
+              <span style={{ color: '#EF4444', fontSize: 16, fontWeight: '600' }}>Déconnexion</span>
+            </button>
+          ) : (
+            <Pressable 
+              style={styles.logoutButton} 
+              onPress={handleLogout}
+            >
+              <Ionicons name="log-out-outline" size={20} color={COLORS.error} />
+              <Text style={styles.logoutText}>Déconnexion</Text>
+            </Pressable>
+          )}
 
           <Text style={styles.version}>On Street Shopping v1.0.0</Text>
         </ScrollView>
