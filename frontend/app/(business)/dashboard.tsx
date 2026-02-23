@@ -68,14 +68,11 @@ export default function BusinessDashboard() {
 
   const onRefresh = () => { setRefreshing(true); fetchData(); };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     if (Platform.OS === 'web') {
-      const confirmed = window.confirm('Êtes-vous sûr de vouloir vous déconnecter ?');
-      if (confirmed) {
-        logout().then(() => {
-          router.replace('/');
-        });
-      }
+      // Web: direct logout
+      await logout();
+      router.replace('/');
     } else {
       Alert.alert('Déconnexion', 'Êtes-vous sûr ?', [
         { text: 'Annuler', style: 'cancel' },
