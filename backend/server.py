@@ -989,8 +989,8 @@ async def update_my_shop(shop_update: ShopUpdate, current_user: dict = Depends(g
     return serialize_doc(updated_shop)
 
 @api_router.post("/business/generate-qr")
-async def generate_qr_code(current_user: dict = Depends(get_current_user)):
-    """Generate/get QR code for the business - returns fixed QR + daily code"""
+async def get_daily_code_for_business(current_user: dict = Depends(get_current_user)):
+    """Get the daily 4-character code for the business (to display to visitors)"""
     if current_user.get("user_type") != "business":
         raise HTTPException(status_code=403, detail="Accès réservé aux commerces")
     
@@ -999,7 +999,7 @@ async def generate_qr_code(current_user: dict = Depends(get_current_user)):
         raise HTTPException(status_code=404, detail="Commerce non trouvé")
     
     if shop.get("credit_balance", 0) <= 0:
-        raise HTTPException(status_code=400, detail="Vous devez recharger votre crédit avant de générer un QR code")
+        raise HTTPException(status_code=400, detail="Vous devez recharger votre crédit pour afficher le code")
     
     today = datetime.utcnow().strftime("%Y-%m-%d")
     
@@ -1010,29 +1010,23 @@ async def generate_qr_code(current_user: dict = Depends(get_current_user)):
             {"$set": {"today_visitors": 0, "today_date": today}}
         )
     
-    # Get fixed QR code (based on shop ID - never changes)
-    fixed_qr_code = generate_daily_qr_code(shop["id"])
-    
-    # Get daily code (5 characters, changes every day)
-    daily_code = get_shop_daily_code(shop["id"])
+    # Get daily code (4 characters, changes every day)
+    daily_code = get_today_code(shop["id"])
     
     await db.shops.update_one(
         {"id": shop["id"]},
         {"$set": {
-            "fixed_qr_code": fixed_qr_code,
             "daily_code": daily_code,
             "daily_code_date": today
         }}
     )
     
     return {
-        "qr_code": fixed_qr_code,
         "daily_code": daily_code,
+        "universal_qr_code": UNIVERSAL_QR_CODE,
         "date": today,
         "credit_balance": shop.get("credit_balance", 0),
-        "today_visitors": shop.get("today_visitors", 0),
-        "daily_visitor_limit": shop.get("daily_visitor_limit", 0),
-        "type": "visit"
+        "today_visitors": shop.get("today_visitors", 0)
     }
 
 @api_router.post("/business/generate-purchase-qr")
