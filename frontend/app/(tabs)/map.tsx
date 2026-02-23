@@ -895,43 +895,6 @@ export default function MapScreen() {
     }
   };
 
-  // For web: handle postMessage from iframe
-  useEffect(() => {
-    if (Platform.OS === 'web') {
-      const handleWebMessage = (event: MessageEvent) => {
-        if (event.data?.type === 'SHOP_CLICK' && event.data?.shopId) {
-          router.push(`/shop/${event.data.shopId}`);
-        }
-      };
-      window.addEventListener('message', handleWebMessage);
-      return () => window.removeEventListener('message', handleWebMessage);
-    }
-  }, [router]);
-
-  // Web Map Component using dangerouslySetInnerHTML
-  const WebMapComponent = () => {
-    const mapHtml = generateMapHTML();
-    const iframeRef = useRef<HTMLIFrameElement>(null);
-    
-    useEffect(() => {
-      if (iframeRef.current) {
-        const doc = iframeRef.current.contentDocument || iframeRef.current.contentWindow?.document;
-        if (doc) {
-          doc.open();
-          doc.write(mapHtml);
-          doc.close();
-        }
-      }
-    }, [mapHtml]);
-    
-    return (
-      <iframe
-        ref={iframeRef}
-        style={{ width: '100%', height: '100%', border: 'none' }}
-        title="Map"
-      />
-    );
-  };
 
   const activeFiltersCount = (productSearch.trim() ? 1 : 0) + selectedCategories.length + selectedBudgets.length + selectedEvents.length + (brandSearch.trim() ? 1 : 0) + selectedSizes.length + selectedDistances.length + selectedBehavioral.length + selectedWeather.length + selectedAges.length + selectedGenders.length;
 
