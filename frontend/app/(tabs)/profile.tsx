@@ -59,9 +59,14 @@ export default function ProfileScreen() {
 
   const handleLogout = async () => {
     if (Platform.OS === 'web') {
-      // Web: direct logout (confirm dialog doesn't work well in RN Web)
-      await logout();
-      router.replace('/');
+      // Web: direct logout then redirect
+      try {
+        await logout();
+        // Force navigation to login page
+        window.location.href = '/';
+      } catch (error) {
+        console.error('Logout error:', error);
+      }
     } else {
       // Native: use Alert.alert with confirmation
       Alert.alert('Déconnexion', 'Êtes-vous sûr de vouloir vous déconnecter ?', [
