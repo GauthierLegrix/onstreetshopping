@@ -1452,39 +1452,41 @@ async def get_uploaded_file(filename: str):
 # ==================== VISIT ENDPOINTS ====================
 
 class ValidateVisitRequest(BaseModel):
-    qr_code: str
-    daily_code: str  # 5-character daily code
-    user_criteria: Optional[Dict] = None  # User's selected criteria for matching
+    daily_code: str  # 4-character daily code entered by visitor
 
 @api_router.post("/visits/validate")
 async def validate_visit(request: ValidateVisitRequest, current_user: dict = Depends(get_current_user)):
+    """Validate a visit using the 4-character daily code"""
     if current_user.get("user_type") == "business":
         raise HTTPException(status_code=403, detail="Les commerces ne peuvent pas valider de visites")
     
     today = datetime.utcnow().strftime("%Y-%m-%d")
+    code_upper = request.daily_code.upper().strip()
     
-    # Extract shop ID from QR code (format: SHOP-{shop_id})
-    if not request.qr_code.startswith("SHOP-"):
-        raise HTTPException(status_code=400, detail="QR Code invalide")
+    if len(code_upper) != 4:
+        raise HTTPException(status_code=400, detail="Le code doit contenir 4 caractères")
     
-    shop_id = request.qr_code.replace("SHOP-", "")
+    # Find the shop with this daily code
+    # We need to check all shops and find which one has this code today
+    shops = await db.shops.find({"credit_balance": {"$gt": 0}}).to_list(2000)
     
-    # Find the shop
-    shop = await db.shops.find_one({"id": shop_id})
+    found_shop = None
+    for shop in shops:
+        expected_code = get_today_code(shop["id"])
+        if expected_code == code_upper:
+            found_shop = shop
+            break
     
-    if not shop:
-        raise HTTPException(status_code=404, detail="Commerce non trouvé")
+    if not found_shop:
+        raise HTTPException(status_code=400, detail="Code invalide ou expiré")
     
-    # Verify the daily code
-    expected_daily_code = get_shop_daily_code(shop_id)
-    if request.daily_code.upper() != expected_daily_code:
-        raise HTTPException(status_code=400, detail="Code journalier invalide ou expiré")
+    shop = found_shop
     
     # Check if shop has credit
     if shop.get("credit_balance", 0) <= 0:
         raise HTTPException(status_code=400, detail="Ce commerce n'a plus de crédit actif")
     
-    # Check if it's a purchase (code starts with ACH-)
+    # For now, treat all validations as visits (not purchases)
     is_purchase = False
     
     # Get user criteria for scoring
