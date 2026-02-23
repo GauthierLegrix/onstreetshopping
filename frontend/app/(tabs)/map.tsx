@@ -1156,13 +1156,13 @@ export default function MapScreen() {
 
         {/* Map */}
         <View style={styles.mapContainer}>
-          {filteredShops.length > 0 || userLocation ? (
-            Platform.OS === 'web' ? (
-              <WebMap 
-                html={mapHtml} 
-                onShopClick={handleShopClick} 
-              />
-            ) : (
+          {Platform.OS === 'web' ? (
+            <WebMap 
+              html={mapHtml} 
+              onShopClick={handleShopClick} 
+            />
+          ) : (
+            (filteredShops.length > 0 || userLocation) ? (
               <WebView
                 ref={webViewRef}
                 source={{ html: mapHtml }}
@@ -1172,8 +1172,7 @@ export default function MapScreen() {
                 javaScriptEnabled={true}
                 domStorageEnabled={true}
               />
-            )
-          ) : (
+            ) : (
             <View style={styles.emptyMap}>
               <Ionicons name="map-outline" size={64} color={COLORS.textLight} />
               <Text style={styles.emptyMapText}>Aucun commerce disponible</Text>
