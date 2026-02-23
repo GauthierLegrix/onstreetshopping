@@ -995,6 +995,13 @@ export default function MapScreen() {
               window.parent.postMessage({ type: 'SHOP_CLICK', shopId: shopId }, '*');
             }
           }
+          
+          // Listen for messages from parent (for recentering map)
+          window.addEventListener('message', function(event) {
+            if (event.data && event.data.type === 'SET_VIEW') {
+              map.setView([event.data.lat, event.data.lng], event.data.zoom || 13);
+            }
+          });
         </script>
       </body>
       </html>
