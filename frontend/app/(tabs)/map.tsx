@@ -591,7 +591,7 @@ export default function MapScreen() {
         // Native: Use expo-av
         const permission = await Audio.requestPermissionsAsync();
         if (permission.status !== 'granted') {
-          Alert.alert('Permission refusée', 'L\'accès au microphone est nécessaire pour la recherche vocale.');
+          showAlert('Permission refusée', 'L\'accès au microphone est nécessaire pour la recherche vocale.');
           return;
         }
 
@@ -609,7 +609,7 @@ export default function MapScreen() {
       }
     } catch (error) {
       console.error('Failed to start recording:', error);
-      Alert.alert('Erreur', 'Impossible de démarrer l\'enregistrement. Vérifiez que votre navigateur a accès au microphone.');
+      showAlert('Erreur', 'Impossible de démarrer l\'enregistrement. Vérifiez que votre navigateur a accès au microphone.');
     }
   };
 
