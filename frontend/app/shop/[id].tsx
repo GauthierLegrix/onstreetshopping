@@ -229,18 +229,6 @@ export default function ShopDetailScreen() {
               </View>
             </View>
           )}
-
-          {shop.email && (
-            <View style={styles.contactItem}>
-              <View style={styles.contactIcon}>
-                <Ionicons name="mail" size={20} color={COLORS.primary} />
-              </View>
-              <View style={styles.contactContent}>
-                <Text style={styles.contactLabel}>Email</Text>
-                <Text style={styles.contactValue}>{shop.email}</Text>
-              </View>
-            </View>
-          )}
         </View>
       </ScrollView>
 
