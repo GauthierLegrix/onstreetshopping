@@ -1165,286 +1165,90 @@ export default function MapScreen() {
           <View style={styles.modalOverlay}>
             <View style={styles.modalContent}>
               <View style={styles.modalHeader}>
-                <Text style={styles.modalTitle}>Critères</Text>
+                <Text style={styles.modalTitle}>Critères de recherche</Text>
                 <TouchableOpacity onPress={() => setShowFilters(false)}>
                   <Ionicons name="close" size={24} color={COLORS.text} />
                 </TouchableOpacity>
               </View>
 
+              {/* Unified Search Field */}
+              <View style={styles.criteriaSearchContainer}>
+                <Ionicons name="search" size={20} color={COLORS.textSecondary} style={{ marginRight: 10 }} />
+                <TextInput
+                  style={styles.criteriaSearchInput}
+                  placeholder="Rechercher un critère..."
+                  placeholderTextColor={COLORS.textLight}
+                  value={criteriaSearch}
+                  onChangeText={handleCriteriaSearchChange}
+                  autoCapitalize="none"
+                />
+                {criteriaSearch.length > 0 && (
+                  <TouchableOpacity onPress={() => { setCriteriaSearch(''); setCriteriaResults({}); }}>
+                    <Ionicons name="close-circle" size={20} color={COLORS.textSecondary} />
+                  </TouchableOpacity>
+                )}
+              </View>
+
+              {/* Selected Criteria Tags */}
+              {selectedCriteria.length > 0 && (
+                <View style={styles.selectedCriteriaContainer}>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                    {selectedCriteria.map((criterion, index) => (
+                      <TouchableOpacity
+                        key={index}
+                        style={styles.selectedCriteriaTag}
+                        onPress={() => removeCriterion(criterion.type, criterion.value)}
+                      >
+                        <Text style={styles.selectedCriteriaType}>{criterion.type}:</Text>
+                        <Text style={styles.selectedCriteriaValue}>{criterion.value}</Text>
+                        <Ionicons name="close" size={14} color={COLORS.white} style={{ marginLeft: 4 }} />
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
+
               <ScrollView style={styles.filterScroll}>
-                {/* 1. Produit (champ libre avec autocomplétion) */}
-                <Text style={[styles.filterSectionTitle, { marginTop: 8 }]}>Produit</Text>
-                <View style={styles.autocompleteContainer}>
-                  <TextInput
-                    style={styles.brandInput}
-                    placeholder="Quel produit recherchez-vous ?"
-                    placeholderTextColor={COLORS.textLight}
-                    value={productSearch}
-                    onChangeText={handleProductChange}
-                  />
-                  {showProductSuggestions && productSuggestions.length > 0 && (
-                    <View style={styles.autocompleteSuggestions}>
-                      {productSuggestions.map((product, index) => (
+                {/* Grouped Results */}
+                {Object.keys(criteriaResults).length > 0 ? (
+                  Object.entries(criteriaResults).map(([category, items]) => (
+                    <View key={category} style={styles.criteriaGroup}>
+                      <Text style={styles.criteriaGroupTitle}>{category}</Text>
+                      {(items as string[]).map((item, index) => (
                         <TouchableOpacity
                           key={index}
-                          style={styles.autocompleteItem}
-                          onPress={() => selectProduct(product)}
+                          style={styles.criteriaItem}
+                          onPress={() => selectCriterion(category, item)}
                         >
-                          <Text style={styles.autocompleteText}>{product}</Text>
+                          <Text style={styles.criteriaItemText}>{item}</Text>
+                          <Ionicons name="add-circle-outline" size={20} color={COLORS.primary} />
                         </TouchableOpacity>
                       ))}
                     </View>
-                  )}
-                </View>
-
-                {/* 2. Catégorie / Sous-catégorie */}
-                <TouchableOpacity 
-                  style={styles.filterSectionHeader}
-                  onPress={() => setExpandedFilter(expandedFilter === 'categories' ? null : 'categories')}
-                >
-                  <View style={styles.filterSectionLeft}>
-                    <Ionicons name="storefront" size={18} color={COLORS.primary} />
-                    <Text style={styles.filterSectionTitle}>Catégorie / Sous-catégorie</Text>
-                    {selectedCategories.length > 0 && <View style={styles.filterBadge}><Text style={styles.filterBadgeText}>{selectedCategories.length}</Text></View>}
+                  ))
+                ) : criteriaSearch.length > 0 ? (
+                  <View style={styles.noResultsContainer}>
+                    <Ionicons name="search-outline" size={48} color={COLORS.textLight} />
+                    <Text style={styles.noResultsText}>Aucun résultat pour "{criteriaSearch}"</Text>
                   </View>
-                  <Ionicons name={expandedFilter === 'categories' ? 'chevron-up' : 'chevron-down'} size={18} color={COLORS.textSecondary} />
-                </TouchableOpacity>
-                {expandedFilter === 'categories' && (
-                  <View style={styles.filterSection}>
-                    {Object.entries(SHOP_CATEGORIES).map(([parentCat, subCats]) => (
-                      <View key={parentCat}>
-                        <TouchableOpacity 
-                          style={styles.parentCategoryRow}
-                          onPress={() => setExpandedCategory(expandedCategory === parentCat ? null : parentCat)}
-                        >
-                          <View style={styles.parentCategoryLeft}>
-                            <Ionicons name={CATEGORY_ICONS[parentCat] as any || 'storefront'} size={16} color={COLORS.primary} />
-                            <Text style={styles.parentCategoryText}>{parentCat}</Text>
-                          </View>
-                          <Ionicons name={expandedCategory === parentCat ? 'chevron-up' : 'chevron-down'} size={16} color={COLORS.textSecondary} />
-                        </TouchableOpacity>
-                        {expandedCategory === parentCat && (
-                          <View style={styles.subCategoriesWrap}>
-                            {subCats.map((subCat) => (
-                              <TouchableOpacity
-                                key={subCat}
-                                style={[styles.filterChip, selectedCategories.includes(subCat) && styles.filterChipSelected]}
-                                onPress={() => toggleCategory(subCat)}
-                              >
-                                <Text style={[styles.filterChipText, selectedCategories.includes(subCat) && styles.filterChipTextSelected]}>{subCat}</Text>
-                              </TouchableOpacity>
-                            ))}
-                          </View>
-                        )}
-                      </View>
-                    ))}
-                  </View>
-                )}
-
-                {/* 3. Budget */}
-                <TouchableOpacity 
-                  style={styles.filterSectionHeader}
-                  onPress={() => setExpandedFilter(expandedFilter === 'budget' ? null : 'budget')}
-                >
-                  <View style={styles.filterSectionLeft}>
-                    <Ionicons name="cash" size={18} color={COLORS.primary} />
-                    <Text style={styles.filterSectionTitle}>Budget</Text>
-                    {selectedBudgets.length > 0 && <View style={styles.filterBadge}><Text style={styles.filterBadgeText}>{selectedBudgets.length}</Text></View>}
-                  </View>
-                  <Ionicons name={expandedFilter === 'budget' ? 'chevron-up' : 'chevron-down'} size={18} color={COLORS.textSecondary} />
-                </TouchableOpacity>
-                {expandedFilter === 'budget' && (
-                  <View style={styles.filterChipsRow}>
-                    {BUDGETS.map((b) => (
-                      <TouchableOpacity key={b} style={[styles.filterChip, selectedBudgets.includes(b) && styles.filterChipSelected]} onPress={() => toggleBudget(b)}>
-                        <Text style={[styles.filterChipText, selectedBudgets.includes(b) && styles.filterChipTextSelected]}>{b}</Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                )}
-
-                {/* 4. Événement / Occasion */}
-                <TouchableOpacity 
-                  style={styles.filterSectionHeader}
-                  onPress={() => setExpandedFilter(expandedFilter === 'events' ? null : 'events')}
-                >
-                  <View style={styles.filterSectionLeft}>
-                    <Ionicons name="calendar" size={18} color={COLORS.primary} />
-                    <Text style={styles.filterSectionTitle}>Événement / Occasion</Text>
-                    {selectedEvents.length > 0 && <View style={styles.filterBadge}><Text style={styles.filterBadgeText}>{selectedEvents.length}</Text></View>}
-                  </View>
-                  <Ionicons name={expandedFilter === 'events' ? 'chevron-up' : 'chevron-down'} size={18} color={COLORS.textSecondary} />
-                </TouchableOpacity>
-                {expandedFilter === 'events' && (
-                  <View style={styles.filterChipsRow}>
-                    {EVENTS.map((e) => (
-                      <TouchableOpacity key={e} style={[styles.filterChip, selectedEvents.includes(e) && styles.filterChipSelected]} onPress={() => toggleEvent(e)}>
-                        <Text style={[styles.filterChipText, selectedEvents.includes(e) && styles.filterChipTextSelected]}>{e}</Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                )}
-
-                {/* 5. Marque (champ libre avec autocomplétion) */}
-                <Text style={[styles.filterSectionTitle, { marginTop: 16 }]}>Marque</Text>
-                <View style={styles.autocompleteContainer}>
-                  <TextInput
-                    style={styles.brandInput}
-                    placeholder="Rechercher une marque..."
-                    placeholderTextColor={COLORS.textLight}
-                    value={brandSearch}
-                    onChangeText={handleBrandChange}
-                  />
-                  {showBrandSuggestions && brandSuggestions.length > 0 && (
-                    <View style={styles.autocompleteSuggestions}>
-                      {brandSuggestions.map((brand, index) => (
-                        <TouchableOpacity
-                          key={index}
-                          style={styles.autocompleteItem}
-                          onPress={() => selectBrand(brand)}
-                        >
-                          <Text style={styles.autocompleteText}>{brand}</Text>
-                        </TouchableOpacity>
-                      ))}
-                    </View>
-                  )}
-                </View>
-
-                {/* 6. Taille */}
-                <TouchableOpacity 
-                  style={styles.filterSectionHeader}
-                  onPress={() => setExpandedFilter(expandedFilter === 'size' ? null : 'size')}
-                >
-                  <View style={styles.filterSectionLeft}>
-                    <Ionicons name="resize" size={18} color={COLORS.primary} />
-                    <Text style={styles.filterSectionTitle}>Taille</Text>
-                    {selectedSizes.length > 0 && <View style={styles.filterBadge}><Text style={styles.filterBadgeText}>{selectedSizes.length}</Text></View>}
-                  </View>
-                  <Ionicons name={expandedFilter === 'size' ? 'chevron-up' : 'chevron-down'} size={18} color={COLORS.textSecondary} />
-                </TouchableOpacity>
-                {expandedFilter === 'size' && (
-                  <View style={styles.filterChipsRow}>
-                    {SIZES.map((s) => (
-                      <TouchableOpacity key={s} style={[styles.filterChip, selectedSizes.includes(s) && styles.filterChipSelected]} onPress={() => toggleSize(s)}>
-                        <Text style={[styles.filterChipText, selectedSizes.includes(s) && styles.filterChipTextSelected]}>{s}</Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                )}
-
-                {/* 7. Distance */}
-                <TouchableOpacity 
-                  style={styles.filterSectionHeader}
-                  onPress={() => setExpandedFilter(expandedFilter === 'distance' ? null : 'distance')}
-                >
-                  <View style={styles.filterSectionLeft}>
-                    <Ionicons name="navigate" size={18} color={COLORS.primary} />
-                    <Text style={styles.filterSectionTitle}>Distance</Text>
-                    {selectedDistances.length > 0 && <View style={styles.filterBadge}><Text style={styles.filterBadgeText}>{selectedDistances.length}</Text></View>}
-                  </View>
-                  <Ionicons name={expandedFilter === 'distance' ? 'chevron-up' : 'chevron-down'} size={18} color={COLORS.textSecondary} />
-                </TouchableOpacity>
-                {expandedFilter === 'distance' && (
-                  <View style={styles.filterChipsRow}>
-                    {DISTANCES.map((d) => (
-                      <TouchableOpacity key={d} style={[styles.filterChip, selectedDistances.includes(d) && styles.filterChipSelected]} onPress={() => toggleDistance(d)}>
-                        <Text style={[styles.filterChipText, selectedDistances.includes(d) && styles.filterChipTextSelected]}>{d}</Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                )}
-
-                {/* 8. Comportement */}
-                <TouchableOpacity 
-                  style={styles.filterSectionHeader}
-                  onPress={() => setExpandedFilter(expandedFilter === 'behavioral' ? null : 'behavioral')}
-                >
-                  <View style={styles.filterSectionLeft}>
-                    <Ionicons name="walk" size={18} color={COLORS.primary} />
-                    <Text style={styles.filterSectionTitle}>Comportement</Text>
-                    {selectedBehavioral.length > 0 && <View style={styles.filterBadge}><Text style={styles.filterBadgeText}>{selectedBehavioral.length}</Text></View>}
-                  </View>
-                  <Ionicons name={expandedFilter === 'behavioral' ? 'chevron-up' : 'chevron-down'} size={18} color={COLORS.textSecondary} />
-                </TouchableOpacity>
-                {expandedFilter === 'behavioral' && (
-                  <View style={styles.filterChipsRow}>
-                    {BEHAVIORAL.map((b) => (
-                      <TouchableOpacity key={b} style={[styles.filterChip, selectedBehavioral.includes(b) && styles.filterChipSelected]} onPress={() => toggleBehavioral(b)}>
-                        <Text style={[styles.filterChipText, selectedBehavioral.includes(b) && styles.filterChipTextSelected]}>{b}</Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                )}
-
-                {/* 9. Météo */}
-                <TouchableOpacity 
-                  style={styles.filterSectionHeader}
-                  onPress={() => setExpandedFilter(expandedFilter === 'weather' ? null : 'weather')}
-                >
-                  <View style={styles.filterSectionLeft}>
-                    <Ionicons name="cloud" size={18} color={COLORS.primary} />
-                    <Text style={styles.filterSectionTitle}>Météo</Text>
-                    {selectedWeather.length > 0 && <View style={styles.filterBadge}><Text style={styles.filterBadgeText}>{selectedWeather.length}</Text></View>}
-                  </View>
-                  <Ionicons name={expandedFilter === 'weather' ? 'chevron-up' : 'chevron-down'} size={18} color={COLORS.textSecondary} />
-                </TouchableOpacity>
-                {expandedFilter === 'weather' && (
-                  <View style={styles.filterChipsRow}>
-                    {WEATHER.map((w) => (
-                      <TouchableOpacity key={w} style={[styles.filterChip, selectedWeather.includes(w) && styles.filterChipSelected]} onPress={() => toggleWeather(w)}>
-                        <Text style={[styles.filterChipText, selectedWeather.includes(w) && styles.filterChipTextSelected]}>{w}</Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                )}
-
-                {/* 10. Âge */}
-                <TouchableOpacity 
-                  style={styles.filterSectionHeader}
-                  onPress={() => setExpandedFilter(expandedFilter === 'age' ? null : 'age')}
-                >
-                  <View style={styles.filterSectionLeft}>
-                    <Ionicons name="people" size={18} color={COLORS.primary} />
-                    <Text style={styles.filterSectionTitle}>Âge</Text>
-                    {selectedAges.length > 0 && <View style={styles.filterBadge}><Text style={styles.filterBadgeText}>{selectedAges.length}</Text></View>}
-                  </View>
-                  <Ionicons name={expandedFilter === 'age' ? 'chevron-up' : 'chevron-down'} size={18} color={COLORS.textSecondary} />
-                </TouchableOpacity>
-                {expandedFilter === 'age' && (
-                  <View style={styles.filterChipsRow}>
-                    {AGES.map((a) => (
-                      <TouchableOpacity key={a} style={[styles.filterChip, selectedAges.includes(a) && styles.filterChipSelected]} onPress={() => toggleAge(a)}>
-                        <Text style={[styles.filterChipText, selectedAges.includes(a) && styles.filterChipTextSelected]}>{a}</Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                )}
-
-                {/* 11. Genre */}
-                <TouchableOpacity 
-                  style={styles.filterSectionHeader}
-                  onPress={() => setExpandedFilter(expandedFilter === 'gender' ? null : 'gender')}
-                >
-                  <View style={styles.filterSectionLeft}>
-                    <Ionicons name="person" size={18} color={COLORS.primary} />
-                    <Text style={styles.filterSectionTitle}>Genre</Text>
-                    {selectedGenders.length > 0 && <View style={styles.filterBadge}><Text style={styles.filterBadgeText}>{selectedGenders.length}</Text></View>}
-                  </View>
-                  <Ionicons name={expandedFilter === 'gender' ? 'chevron-up' : 'chevron-down'} size={18} color={COLORS.textSecondary} />
-                </TouchableOpacity>
-                {expandedFilter === 'gender' && (
-                  <View style={styles.filterChipsRow}>
-                    {GENDERS.map((g) => (
-                      <TouchableOpacity key={g} style={[styles.filterChip, selectedGenders.includes(g) && styles.filterChipSelected]} onPress={() => toggleGender(g)}>
-                        <Text style={[styles.filterChipText, selectedGenders.includes(g) && styles.filterChipTextSelected]}>{g}</Text>
-                      </TouchableOpacity>
-                    ))}
+                ) : (
+                  <View style={styles.searchHintContainer}>
+                    <Ionicons name="bulb-outline" size={48} color={COLORS.primary} />
+                    <Text style={styles.searchHintTitle}>Recherchez vos critères</Text>
+                    <Text style={styles.searchHintText}>
+                      Tapez pour trouver des produits, catégories, marques, événements...
+                    </Text>
                   </View>
                 )}
               </ScrollView>
 
               <View style={styles.modalFooter}>
-                <TouchableOpacity style={styles.clearFilterButton} onPress={clearFilters}>
+                <TouchableOpacity style={styles.clearFilterButton} onPress={() => {
+                  clearFilters();
+                  setSelectedCriteria([]);
+                  setCriteriaSearch('');
+                  setCriteriaResults({});
+                }}>
                   <Text style={styles.clearFilterButtonText}>Réinitialiser</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.applyFilterButton} onPress={handleApplyFilters}>
