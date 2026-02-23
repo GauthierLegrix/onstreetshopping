@@ -39,7 +39,7 @@ import {
   CRITERIA_ICONS
 } from '../../lib/categories';
 import { WebMap } from '../_components/WebMap';
-import { WebView } from '../components/NativeWebView';
+import { WebView } from '../_components/NativeWebView';
 
 interface Shop {
   id: string;
