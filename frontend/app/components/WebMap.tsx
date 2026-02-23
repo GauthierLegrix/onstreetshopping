@@ -18,12 +18,15 @@ interface WebMapProps {
 }
 
 export const WebMap: React.FC<WebMapProps> = ({ markers, center, userLocation, onShopClick }) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const isMapReadyRef = useRef(false);
   const pendingUpdatesRef = useRef<any[]>([]);
+  const initialCenterRef = useRef(center);
 
   // Generate the initial HTML for the map
   const generateInitialHTML = useCallback(() => {
+    const initCenter = initialCenterRef.current;
     return `
       <!DOCTYPE html>
       <html>
@@ -74,15 +77,15 @@ export const WebMap: React.FC<WebMapProps> = ({ markers, center, userLocation, o
           let markersLayer = null;
           let userMarker = null;
           
-          // Initialize map
-          function initMap(lat, lng) {
-            map = L.map('map', { zoomControl: false, attributionControl: false }).setView([lat, lng], 13);
+          // Initialize map immediately
+          (function initMap() {
+            map = L.map('map', { zoomControl: false, attributionControl: false }).setView([${initCenter.lat}, ${initCenter.lng}], 13);
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
             markersLayer = L.layerGroup().addTo(map);
             
             // Notify parent that map is ready
             window.parent.postMessage({ type: 'MAP_READY' }, '*');
-          }
+          })();
           
           // Create marker icon
           function createIcon() {
@@ -102,14 +105,12 @@ export const WebMap: React.FC<WebMapProps> = ({ markers, center, userLocation, o
             
             markers.forEach(m => {
               const marker = L.marker([m.lat, m.lng], { icon: createIcon() });
-              const popupContent = \`
-                <div class="popup-content">
-                  <div class="popup-name">\${m.name}</div>
-                  <div class="popup-category">\${m.category}</div>
-                  <div class="popup-reward"><span>Récompense variable</span></div>
-                  <button class="popup-button" onclick="handleShopClick('\${m.id}')">Voir la boutique</button>
-                </div>
-              \`;
+              const popupContent = '<div class="popup-content">' +
+                '<div class="popup-name">' + m.name + '</div>' +
+                '<div class="popup-category">' + m.category + '</div>' +
+                '<div class="popup-reward"><span>Récompense variable</span></div>' +
+                '<button class="popup-button" onclick="handleShopClick(\\'' + m.id + '\\')">Voir la boutique</button>' +
+                '</div>';
               marker.bindPopup(popupContent);
               markersLayer.addLayer(marker);
             });
@@ -154,9 +155,6 @@ export const WebMap: React.FC<WebMapProps> = ({ markers, center, userLocation, o
             if (!data || !data.type) return;
             
             switch (data.type) {
-              case 'INIT':
-                initMap(data.lat, data.lng);
-                break;
               case 'SET_VIEW':
                 setView(data.lat, data.lng, data.zoom);
                 break;
@@ -167,11 +165,6 @@ export const WebMap: React.FC<WebMapProps> = ({ markers, center, userLocation, o
                 updateUserLocation(data.location);
                 break;
             }
-          });
-          
-          // Auto-init when document is ready (fallback)
-          document.addEventListener('DOMContentLoaded', function() {
-            // Wait for INIT message
           });
         </script>
       </body>
@@ -206,22 +199,25 @@ export const WebMap: React.FC<WebMapProps> = ({ markers, center, userLocation, o
           iframeRef.current?.contentWindow?.postMessage(msg, '*');
         });
         pendingUpdatesRef.current = [];
+        
+        // Send initial markers
+        sendMessage({ type: 'UPDATE_MARKERS', markers });
+        if (userLocation) {
+          sendMessage({ type: 'UPDATE_USER_LOCATION', location: userLocation });
+        }
       }
     };
 
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [onShopClick]);
+  }, [onShopClick, markers, userLocation, sendMessage]);
 
-  // Initialize iframe once
+  // Initialize iframe once using useEffect with DOM manipulation
   useEffect(() => {
-    if (Platform.OS !== 'web') return;
-
-    const container = document.getElementById('webmap-container');
-    if (!container) return;
-
+    if (Platform.OS !== 'web' || !containerRef.current) return;
+    
     // Check if iframe already exists
-    let iframe = container.querySelector('iframe') as HTMLIFrameElement;
+    let iframe = containerRef.current.querySelector('iframe') as HTMLIFrameElement;
     
     if (!iframe) {
       // Create new iframe
@@ -234,7 +230,7 @@ export const WebMap: React.FC<WebMapProps> = ({ markers, center, userLocation, o
       iframe.style.left = '0';
       iframe.title = 'Map';
       
-      container.appendChild(iframe);
+      containerRef.current.appendChild(iframe);
       
       // Write HTML content
       const doc = iframe.contentDocument || iframe.contentWindow?.document;
@@ -246,33 +242,24 @@ export const WebMap: React.FC<WebMapProps> = ({ markers, center, userLocation, o
     }
     
     iframeRef.current = iframe;
-    
-    // Initialize map after a short delay to ensure iframe is loaded
-    const initTimer = setTimeout(() => {
-      sendMessage({ type: 'INIT', lat: center.lat, lng: center.lng });
-    }, 100);
-
-    return () => {
-      clearTimeout(initTimer);
-    };
-  }, []); // Only run once on mount
+  }, [generateInitialHTML]);
 
   // Update markers when they change
   useEffect(() => {
-    if (Platform.OS !== 'web') return;
+    if (Platform.OS !== 'web' || !isMapReadyRef.current) return;
     sendMessage({ type: 'UPDATE_MARKERS', markers });
   }, [markers, sendMessage]);
 
   // Update user location when it changes
   useEffect(() => {
-    if (Platform.OS !== 'web') return;
+    if (Platform.OS !== 'web' || !isMapReadyRef.current) return;
     sendMessage({ type: 'UPDATE_USER_LOCATION', location: userLocation });
   }, [userLocation, sendMessage]);
 
-  // Update center when it changes (only via explicit user action, not initial)
+  // Update center when it changes
   const isFirstCenterRef = useRef(true);
   useEffect(() => {
-    if (Platform.OS !== 'web') return;
+    if (Platform.OS !== 'web' || !isMapReadyRef.current) return;
     
     // Skip the first update (initial render)
     if (isFirstCenterRef.current) {
@@ -287,15 +274,20 @@ export const WebMap: React.FC<WebMapProps> = ({ markers, center, userLocation, o
     return null;
   }
 
+  // Use a ref callback to get the native DOM element
   return (
     <View style={styles.container}>
-      <div 
-        id="webmap-container" 
-        style={{ 
-          width: '100%', 
-          height: '100%', 
-          position: 'relative',
-        }} 
+      <View 
+        style={styles.mapWrapper}
+        ref={(ref: any) => {
+          if (ref) {
+            // Get the native DOM element from the React Native web view
+            const nativeElement = ref._nativeTag || ref;
+            if (nativeElement && typeof nativeElement === 'object' && nativeElement.parentElement) {
+              containerRef.current = nativeElement as HTMLDivElement;
+            }
+          }
+        }}
       />
     </View>
   );
@@ -307,4 +299,12 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
+  mapWrapper: {
+    flex: 1,
+    width: '100%',
+    height: '100%',
+    position: 'relative',
+  },
 });
+
+export default WebMap;
