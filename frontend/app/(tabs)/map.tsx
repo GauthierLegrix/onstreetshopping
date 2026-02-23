@@ -860,11 +860,21 @@ export default function MapScreen() {
                 <div class="popup-name">\${m.name}</div>
                 <div class="popup-category">\${m.category}</div>
                 <div class="popup-reward"><span>Récompense variable</span></div>
-                <button class="popup-button" onclick="window.ReactNativeWebView.postMessage('\${m.id}')">Voir la boutique</button>
+                <button class="popup-button" onclick="handleShopClick('\${m.id}')">Voir la boutique</button>
               </div>
             \`;
             marker.bindPopup(popupContent);
           });
+          
+          // Handle shop click - works for both web and native
+          function handleShopClick(shopId) {
+            if (window.ReactNativeWebView) {
+              window.ReactNativeWebView.postMessage(shopId);
+            } else {
+              // For web, use postMessage to parent
+              window.parent.postMessage({ type: 'SHOP_CLICK', shopId: shopId }, '*');
+            }
+          }
         </script>
       </body>
       </html>
@@ -872,8 +882,39 @@ export default function MapScreen() {
   };
 
   const handleMessage = (event: any) => {
-    const shopId = event.nativeEvent.data;
-    router.push(`/shop/${shopId}`);
+    // Handle messages from WebView (native)
+    const shopId = event.nativeEvent?.data || event.data;
+    if (shopId) {
+      router.push(`/shop/${shopId}`);
+    }
+  };
+
+  // For web: handle postMessage from iframe
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      const handleWebMessage = (event: MessageEvent) => {
+        if (event.data?.type === 'SHOP_CLICK' && event.data?.shopId) {
+          router.push(`/shop/${event.data.shopId}`);
+        }
+      };
+      window.addEventListener('message', handleWebMessage);
+      return () => window.removeEventListener('message', handleWebMessage);
+    }
+  }, [router]);
+
+  // Web Map Component using iframe
+  const WebMapComponent = () => {
+    const mapHtml = generateMapHTML();
+    const blob = new Blob([mapHtml], { type: 'text/html' });
+    const blobUrl = URL.createObjectURL(blob);
+    
+    return (
+      <iframe
+        src={blobUrl}
+        style={{ width: '100%', height: '100%', border: 'none' }}
+        title="Map"
+      />
+    );
   };
 
   const activeFiltersCount = (productSearch.trim() ? 1 : 0) + selectedCategories.length + selectedBudgets.length + selectedEvents.length + (brandSearch.trim() ? 1 : 0) + selectedSizes.length + selectedDistances.length + selectedBehavioral.length + selectedWeather.length + selectedAges.length + selectedGenders.length;
