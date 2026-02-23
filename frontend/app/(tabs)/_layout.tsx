@@ -37,10 +37,10 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="scan"
         options={{
-          title: 'Scanner',
+          title: 'Valider',
           tabBarIcon: ({ color, focused }) => (
             <View style={[styles.scanButton, focused && styles.scanButtonActive]}>
-              <Ionicons name="qr-code" size={28} color={focused ? COLORS.white : COLORS.primary} />
+              <Ionicons name="keypad" size={28} color={focused ? COLORS.white : COLORS.primary} />
             </View>
           ),
         }}
