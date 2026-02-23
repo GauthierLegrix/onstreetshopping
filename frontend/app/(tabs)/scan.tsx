@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View,
   Text,
@@ -6,238 +6,219 @@ import {
   TouchableOpacity,
   Alert,
   ActivityIndicator,
-  Dimensions,
+  TextInput,
+  Keyboard,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { CameraView, useCameraPermissions } from 'expo-camera';
-import { useFocusEffect } from 'expo-router';
-import { visitAPI, authAPI } from '../../lib/api';
+import { visitAPI } from '../../lib/api';
 import { useAuthStore } from '../../lib/authStore';
-import { useSearchCriteriaStore } from '../../lib/searchCriteriaStore';
 import { COLORS, SHADOWS } from '../../lib/theme';
 
-const { height } = Dimensions.get('window');
-
 export default function ScanScreen() {
-  const { updateWalletBalance } = useAuthStore();
-  const { criteria } = useSearchCriteriaStore();
-  const [permission, requestPermission] = useCameraPermissions();
-  const [scannerEnabled, setScannerEnabled] = useState(true);
+  const { updateWalletBalance, user } = useAuthStore();
+  const [code, setCode] = useState(['', '', '', '']);
   const [isProcessing, setIsProcessing] = useState(false);
-  const isProcessingRef = useRef(false);
-  const scannedQRCodesRef = useRef<Set<string>>(new Set());
+  const [result, setResult] = useState<any>(null);
+  const inputRefs = useRef<(TextInput | null)[]>([]);
 
-  useEffect(() => {
-    if (!permission?.granted) {
-      requestPermission();
+  const showAlert = (title: string, message: string) => {
+    if (Platform.OS === 'web') {
+      window.alert(`${title}\n\n${message}`);
+    } else {
+      Alert.alert(title, message);
     }
-  }, []);
-
-  // Re-enable scanner when screen comes into focus
-  useFocusEffect(
-    useCallback(() => {
-      setScannerEnabled(true);
-      isProcessingRef.current = false;
-      // Don't clear scannedQRCodes - keep them blocked for the session
-      return () => {
-        setScannerEnabled(false);
-      };
-    }, [])
-  );
-
-  const showSuccessAlert = (visit: any, qrCode: string) => {
-    // Add to scanned codes so we don't scan it again
-    scannedQRCodesRef.current.add(qrCode);
-    
-    let message = `Score: ${visit.score}/100\n`;
-    message += `Récompense: ${visit.reward_amount.toFixed(2)}€`;
-    if (visit.score >= 50) {
-      message += '\n\nExcellent matching !';
-    }
-    
-    Alert.alert(
-      visit.reward_type,
-      `${visit.shop_name}\n\n${message}`,
-      [{ 
-        text: 'Super !', 
-        onPress: () => {
-          // Re-enable scanner after delay
-          setTimeout(() => {
-            isProcessingRef.current = false;
-            setScannerEnabled(true);
-          }, 1500);
-        } 
-      }],
-      { cancelable: false }
-    );
   };
 
-  const showErrorAlert = (message: string, qrCode: string) => {
-    // If already validated today, add to blocked list
-    if (message.includes('déjà validé')) {
-      scannedQRCodesRef.current.add(qrCode);
-    }
+  const handleCodeChange = (value: string, index: number) => {
+    // Only allow alphanumeric characters
+    const cleanValue = value.toUpperCase().replace(/[^A-Z0-9]/g, '');
     
-    Alert.alert(
-      'Erreur', 
-      message, 
-      [{ 
-        text: 'OK', 
-        onPress: () => {
-          // Re-enable scanner after longer delay for errors
-          setTimeout(() => {
-            isProcessingRef.current = false;
-            setScannerEnabled(true);
-          }, 2000);
-        }
-      }],
-      { cancelable: false }
-    );
+    if (cleanValue.length <= 1) {
+      const newCode = [...code];
+      newCode[index] = cleanValue;
+      setCode(newCode);
+      
+      // Auto-focus next input
+      if (cleanValue && index < 3) {
+        inputRefs.current[index + 1]?.focus();
+      }
+    }
   };
 
-  const handleBarCodeScanned = async ({ type, data }: { type: string; data: string }) => {
-    // Check if already processing or already scanned this QR code
-    if (isProcessingRef.current) {
+  const handleKeyPress = (e: any, index: number) => {
+    // Handle backspace to go to previous input
+    if (e.nativeEvent.key === 'Backspace' && !code[index] && index > 0) {
+      inputRefs.current[index - 1]?.focus();
+    }
+  };
+
+  const handleValidate = async () => {
+    const fullCode = code.join('');
+    
+    if (fullCode.length !== 4) {
+      showAlert('Code incomplet', 'Veuillez entrer les 4 caractères du code');
       return;
     }
-    
-    // Check if this QR was already scanned successfully
-    if (scannedQRCodesRef.current.has(data)) {
-      return;
-    }
-    
-    // Immediately lock
-    isProcessingRef.current = true;
-    setScannerEnabled(false);
+
     setIsProcessing(true);
+    setResult(null);
+    Keyboard.dismiss();
 
     try {
-      const userCriteria = {
-        product: criteria.product || '',
-        categories: criteria.categories || [],
-        budgets: criteria.budgets || [],
-        events: criteria.events || [],
-        brands: criteria.brands || [],
-        sizes: criteria.sizes || [],
-        distances: criteria.distances || [],
-        behavioral: criteria.behavioral || [],
-        weather: criteria.weather || [],
-        ages: criteria.ages || [],
-        genders: criteria.genders || [],
-      };
-
-      const visit = await visitAPI.validate(data, userCriteria);
+      const response = await visitAPI.validateVisit(fullCode);
       
       // Update wallet balance
-      try {
-        const userData = await authAPI.getMe();
-        updateWalletBalance(userData.wallet_balance);
-      } catch (e) {
-        console.log('Failed to update wallet balance');
+      if (response.new_balance !== undefined) {
+        updateWalletBalance(response.new_balance);
       }
-      
-      setIsProcessing(false);
-      showSuccessAlert(visit, data);
-      
+
+      setResult({
+        success: true,
+        shopName: response.shop_name,
+        reward: response.reward_amount,
+        score: response.score,
+        message: response.reward_type
+      });
+
+      // Clear code for next scan
+      setCode(['', '', '', '']);
+
     } catch (error: any) {
+      const message = error.response?.data?.detail || 'Code invalide ou expiré';
+      setResult({
+        success: false,
+        message: message
+      });
+    } finally {
       setIsProcessing(false);
-      const message = error.response?.data?.detail || 'Erreur lors de la validation';
-      showErrorAlert(message, data);
     }
   };
 
-  if (!permission) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.centeredContainer}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-        </View>
-      </SafeAreaView>
-    );
-  }
-
-  if (!permission.granted) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.centeredContainer}>
-          <View style={styles.permissionIcon}>
-            <Ionicons name="camera-outline" size={64} color={COLORS.textSecondary} />
-          </View>
-          <Text style={styles.permissionTitle}>Accès à la caméra requis</Text>
-          <Text style={styles.permissionText}>
-            Pour scanner les QR codes des commerces partenaires, nous avons besoin d'accéder à votre caméra.
-          </Text>
-          <TouchableOpacity style={styles.permissionButton} onPress={requestPermission}>
-            <Text style={styles.permissionButtonText}>Autoriser l'accès</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
-    );
-  }
+  const handleReset = () => {
+    setCode(['', '', '', '']);
+    setResult(null);
+    inputRefs.current[0]?.focus();
+  };
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
+      {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Scanner</Text>
-        <Text style={styles.headerSubtitle}>Scannez le QR code du commerce</Text>
+        <Ionicons name="qr-code" size={28} color={COLORS.primary} />
+        <Text style={styles.headerTitle}>Valider ma visite</Text>
       </View>
 
-      <View style={styles.cameraContainer}>
-        {scannerEnabled ? (
-          <CameraView
-            style={styles.camera}
-            barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-            onBarcodeScanned={handleBarCodeScanned}
-          />
-        ) : (
-          <View style={[styles.camera, { backgroundColor: '#000' }]} />
-        )}
-        
-        <View style={styles.overlay}>
-          <View style={styles.scanArea}>
-            <View style={[styles.corner, styles.cornerTL]} />
-            <View style={[styles.corner, styles.cornerTR]} />
-            <View style={[styles.corner, styles.cornerBL]} />
-            <View style={[styles.corner, styles.cornerBR]} />
+      <View style={styles.content}>
+        {/* Instructions */}
+        <View style={styles.instructionCard}>
+          <View style={styles.instructionStep}>
+            <View style={styles.stepNumber}>
+              <Text style={styles.stepNumberText}>1</Text>
+            </View>
+            <Text style={styles.stepText}>Scannez le QR code du commerce</Text>
+          </View>
+          <View style={styles.instructionStep}>
+            <View style={styles.stepNumber}>
+              <Text style={styles.stepNumberText}>2</Text>
+            </View>
+            <Text style={styles.stepText}>Entrez le code à 4 caractères affiché</Text>
+          </View>
+          <View style={styles.instructionStep}>
+            <View style={styles.stepNumber}>
+              <Text style={styles.stepNumberText}>3</Text>
+            </View>
+            <Text style={styles.stepText}>Validez pour recevoir votre récompense</Text>
           </View>
         </View>
 
-        {isProcessing && (
-          <View style={styles.processingOverlay}>
-            <ActivityIndicator size="large" color={COLORS.primary} />
-            <Text style={styles.processingText}>Validation en cours...</Text>
+        {/* Code Input */}
+        <View style={styles.codeSection}>
+          <Text style={styles.codeLabel}>CODE DU COMMERCE</Text>
+          <View style={styles.codeInputContainer}>
+            {[0, 1, 2, 3].map((index) => (
+              <TextInput
+                key={index}
+                ref={(ref) => (inputRefs.current[index] = ref)}
+                style={[
+                  styles.codeInput,
+                  code[index] ? styles.codeInputFilled : null
+                ]}
+                value={code[index]}
+                onChangeText={(value) => handleCodeChange(value, index)}
+                onKeyPress={(e) => handleKeyPress(e, index)}
+                maxLength={1}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                keyboardType="default"
+                selectTextOnFocus
+              />
+            ))}
+          </View>
+        </View>
+
+        {/* Validate Button */}
+        <TouchableOpacity
+          style={[
+            styles.validateButton,
+            code.join('').length !== 4 && styles.validateButtonDisabled
+          ]}
+          onPress={handleValidate}
+          disabled={isProcessing || code.join('').length !== 4}
+        >
+          {isProcessing ? (
+            <ActivityIndicator color={COLORS.white} />
+          ) : (
+            <>
+              <Ionicons name="checkmark-circle" size={24} color={COLORS.white} />
+              <Text style={styles.validateButtonText}>Valider ma visite</Text>
+            </>
+          )}
+        </TouchableOpacity>
+
+        {/* Result */}
+        {result && (
+          <View style={[
+            styles.resultCard,
+            result.success ? styles.resultSuccess : styles.resultError
+          ]}>
+            <Ionicons 
+              name={result.success ? "checkmark-circle" : "close-circle"} 
+              size={48} 
+              color={result.success ? COLORS.success : COLORS.error} 
+            />
+            
+            {result.success ? (
+              <>
+                <Text style={styles.resultTitle}>Visite validée !</Text>
+                <Text style={styles.resultShop}>{result.shopName}</Text>
+                <View style={styles.rewardBox}>
+                  <Text style={styles.rewardLabel}>Récompense</Text>
+                  <Text style={styles.rewardAmount}>+{result.reward?.toFixed(2)}€</Text>
+                </View>
+                {result.score !== undefined && (
+                  <Text style={styles.resultScore}>Score: {result.score}/100</Text>
+                )}
+              </>
+            ) : (
+              <>
+                <Text style={styles.resultTitle}>Erreur</Text>
+                <Text style={styles.resultMessage}>{result.message}</Text>
+              </>
+            )}
+
+            <TouchableOpacity style={styles.resetButton} onPress={handleReset}>
+              <Text style={styles.resetButtonText}>Nouvelle visite</Text>
+            </TouchableOpacity>
           </View>
         )}
-      </View>
 
-      <View style={styles.instructions}>
-        <View style={styles.instructionItem}>
-          <View style={styles.instructionIcon}>
-            <Ionicons name="walk" size={24} color={COLORS.primary} />
-          </View>
-          <View style={styles.instructionContent}>
-            <Text style={styles.instructionTitle}>1. Rendez-vous en boutique</Text>
-            <Text style={styles.instructionText}>Trouvez un commerce partenaire sur la carte</Text>
-          </View>
-        </View>
-        <View style={styles.instructionItem}>
-          <View style={styles.instructionIcon}>
-            <Ionicons name="qr-code" size={24} color={COLORS.primary} />
-          </View>
-          <View style={styles.instructionContent}>
-            <Text style={styles.instructionTitle}>2. Scannez le QR code</Text>
-            <Text style={styles.instructionText}>Présentez votre téléphone devant le code</Text>
-          </View>
-        </View>
-        <View style={styles.instructionItem}>
-          <View style={styles.instructionIcon}>
-            <Ionicons name="wallet" size={24} color={COLORS.primary} />
-          </View>
-          <View style={styles.instructionContent}>
-            <Text style={styles.instructionTitle}>3. Recevez votre récompense</Text>
-            <Text style={styles.instructionText}>L'argent est crédité instantanément</Text>
-          </View>
+        {/* Wallet Balance */}
+        <View style={styles.walletCard}>
+          <Ionicons name="wallet" size={20} color={COLORS.primary} />
+          <Text style={styles.walletLabel}>Mon portefeuille</Text>
+          <Text style={styles.walletAmount}>{user?.wallet_balance?.toFixed(2) || '0.00'}€</Text>
         </View>
       </View>
     </SafeAreaView>
@@ -245,31 +226,189 @@ export default function ScanScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
-  centeredContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
-  header: { padding: 20, paddingBottom: 16 },
-  headerTitle: { fontSize: 28, fontWeight: '700', color: COLORS.text },
-  headerSubtitle: { fontSize: 15, color: COLORS.textSecondary, marginTop: 4 },
-  cameraContainer: { flex: 1, marginHorizontal: 20, borderRadius: 24, overflow: 'hidden', position: 'relative' },
-  camera: { flex: 1 },
-  overlay: { ...StyleSheet.absoluteFillObject, justifyContent: 'center', alignItems: 'center' },
-  scanArea: { width: 250, height: 250, position: 'relative' },
-  corner: { position: 'absolute', width: 40, height: 40, borderColor: COLORS.white },
-  cornerTL: { top: 0, left: 0, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 12 },
-  cornerTR: { top: 0, right: 0, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 12 },
-  cornerBL: { bottom: 0, left: 0, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 12 },
-  cornerBR: { bottom: 0, right: 0, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 12 },
-  processingOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', alignItems: 'center' },
-  processingText: { color: COLORS.white, fontSize: 16, marginTop: 16, fontWeight: '600' },
-  instructions: { padding: 20, gap: 16 },
-  instructionItem: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  instructionIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: COLORS.primaryLight, justifyContent: 'center', alignItems: 'center' },
-  instructionContent: { flex: 1 },
-  instructionTitle: { fontSize: 15, fontWeight: '600', color: COLORS.text },
-  instructionText: { fontSize: 13, color: COLORS.textSecondary, marginTop: 2 },
-  permissionIcon: { width: 120, height: 120, borderRadius: 60, backgroundColor: COLORS.backgroundSecondary, justifyContent: 'center', alignItems: 'center', marginBottom: 24 },
-  permissionTitle: { fontSize: 22, fontWeight: '700', color: COLORS.text, textAlign: 'center', marginBottom: 12 },
-  permissionText: { fontSize: 15, color: COLORS.textSecondary, textAlign: 'center', lineHeight: 22, marginBottom: 32 },
-  permissionButton: { backgroundColor: COLORS.primary, paddingHorizontal: 32, paddingVertical: 16, borderRadius: 12 },
-  permissionButtonText: { color: COLORS.white, fontSize: 16, fontWeight: '600' },
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 16,
+    gap: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  content: {
+    flex: 1,
+    padding: 20,
+  },
+  instructionCard: {
+    backgroundColor: COLORS.white,
+    padding: 20,
+    borderRadius: 16,
+    marginBottom: 24,
+    ...SHADOWS.small,
+  },
+  instructionStep: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+    gap: 12,
+  },
+  stepNumber: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: COLORS.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  stepNumberText: {
+    color: COLORS.white,
+    fontWeight: '700',
+    fontSize: 14,
+  },
+  stepText: {
+    flex: 1,
+    fontSize: 15,
+    color: COLORS.text,
+  },
+  codeSection: {
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  codeLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
+    letterSpacing: 1.5,
+    marginBottom: 16,
+  },
+  codeInputContainer: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  codeInput: {
+    width: 60,
+    height: 72,
+    backgroundColor: COLORS.white,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: COLORS.border,
+    fontSize: 28,
+    fontWeight: '700',
+    textAlign: 'center',
+    color: COLORS.text,
+  },
+  codeInputFilled: {
+    borderColor: COLORS.primary,
+    backgroundColor: COLORS.primaryLight,
+  },
+  validateButton: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.primary,
+    paddingVertical: 16,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 20,
+    ...SHADOWS.medium,
+  },
+  validateButtonDisabled: {
+    backgroundColor: COLORS.textLight,
+  },
+  validateButtonText: {
+    color: COLORS.white,
+    fontSize: 18,
+    fontWeight: '600',
+  },
+  resultCard: {
+    padding: 24,
+    borderRadius: 16,
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  resultSuccess: {
+    backgroundColor: '#E8F5E9',
+  },
+  resultError: {
+    backgroundColor: '#FFEBEE',
+  },
+  resultTitle: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: COLORS.text,
+    marginTop: 12,
+    marginBottom: 8,
+  },
+  resultShop: {
+    fontSize: 16,
+    color: COLORS.textSecondary,
+    marginBottom: 16,
+  },
+  rewardBox: {
+    backgroundColor: COLORS.white,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 12,
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  rewardLabel: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    marginBottom: 4,
+  },
+  rewardAmount: {
+    fontSize: 28,
+    fontWeight: '800',
+    color: COLORS.success,
+  },
+  resultScore: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+  },
+  resultMessage: {
+    fontSize: 15,
+    color: COLORS.error,
+    textAlign: 'center',
+    marginTop: 8,
+  },
+  resetButton: {
+    marginTop: 16,
+    paddingHorizontal: 24,
+    paddingVertical: 10,
+    backgroundColor: COLORS.primary,
+    borderRadius: 20,
+  },
+  resetButtonText: {
+    color: COLORS.white,
+    fontWeight: '600',
+  },
+  walletCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.white,
+    padding: 16,
+    borderRadius: 12,
+    gap: 10,
+    ...SHADOWS.small,
+  },
+  walletLabel: {
+    flex: 1,
+    fontSize: 15,
+    color: COLORS.textSecondary,
+  },
+  walletAmount: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: COLORS.primary,
+  },
 });
