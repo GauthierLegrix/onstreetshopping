@@ -59,17 +59,17 @@ export default function ProfileScreen() {
   }, [user]);
 
   const handleLogout = async () => {
+    console.log('handleLogout called - Platform:', Platform.OS);
     if (Platform.OS === 'web') {
-      // Web: direct logout then redirect
       try {
+        console.log('Calling logout...');
         await logout();
-        // Force navigation to login page
+        console.log('Logout complete, redirecting...');
         window.location.href = '/';
       } catch (error) {
         console.error('Logout error:', error);
       }
     } else {
-      // Native: use Alert.alert with confirmation
       Alert.alert('Déconnexion', 'Êtes-vous sûr de vouloir vous déconnecter ?', [
         { text: 'Annuler', style: 'cancel' },
         { text: 'Déconnexion', style: 'destructive', onPress: async () => { await logout(); router.replace('/'); } },
