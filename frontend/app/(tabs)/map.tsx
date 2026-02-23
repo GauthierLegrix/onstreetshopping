@@ -1059,15 +1059,24 @@ export default function MapScreen() {
         {/* Map */}
         <View style={styles.mapContainer}>
           {filteredShops.length > 0 || userLocation ? (
-            <WebView
-              ref={webViewRef}
-              source={{ html: generateMapHTML() }}
-              style={styles.map}
-              onMessage={handleMessage}
-              scrollEnabled={false}
-              javaScriptEnabled={true}
-              domStorageEnabled={true}
-            />
+            Platform.OS === 'web' ? (
+              <WebMapComponent />
+            ) : WebView ? (
+              <WebView
+                ref={webViewRef}
+                source={{ html: generateMapHTML() }}
+                style={styles.map}
+                onMessage={handleMessage}
+                scrollEnabled={false}
+                javaScriptEnabled={true}
+                domStorageEnabled={true}
+              />
+            ) : (
+              <View style={styles.emptyMap}>
+                <Ionicons name="map-outline" size={64} color={COLORS.textLight} />
+                <Text style={styles.emptyMapText}>Carte non disponible</Text>
+              </View>
+            )
           ) : (
             <View style={styles.emptyMap}>
               <Ionicons name="map-outline" size={64} color={COLORS.textLight} />
