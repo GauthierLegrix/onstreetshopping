@@ -15,7 +15,7 @@ import requests
 import os
 from datetime import datetime
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://local-commerce-stage.preview.emergentagent.com').rstrip('/')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://street-credit-map.preview.emergentagent.com').rstrip('/')
 
 
 class TestHealthCheck:
