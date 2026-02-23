@@ -893,6 +893,17 @@ def generate_daily_code(shop_id: str, date: datetime = None) -> str:
 - [ ] **P2**: UI notifications (badge, liste)
 - [ ] **P3**: Intégration complète recherche vocale
 
+### 11.2.1 Backlog Production (à faire avant mise en prod)
+
+- [ ] **PROD**: Sécurisation des secrets
+  - Retirer les valeurs par défaut des secrets critiques (SECRET_KEY)
+  - Ajouter `.env` au `.gitignore`
+  - Créer `.env.example` avec placeholders
+  - Utiliser des secrets managés (Vercel/AWS Secrets Manager)
+- [ ] **PROD**: Configurer HTTPS et CORS pour le domaine de production
+- [ ] **PROD**: Configurer une base MongoDB de production (Atlas)
+- [ ] **PROD**: Mettre les clés Stripe en mode live
+
 ### 11.3 Bugs connus résolus
 
 | Bug | Date résolution | Solution |
