@@ -166,15 +166,15 @@ export default function BusinessDashboard() {
         
         <TouchableOpacity
           style={[styles.actionCard, (shop?.credit_balance || 0) <= 0 && styles.actionCardDisabled]}
-          onPress={() => (shop?.credit_balance || 0) > 0 ? router.push('/(business)/qr-code') : Alert.alert('Crédit requis', 'Rechargez votre crédit pour générer un QR code')}
+          onPress={() => (shop?.credit_balance || 0) > 0 ? router.push('/(business)/qr-code') : Alert.alert('Crédit requis', 'Rechargez votre crédit pour afficher votre code')}
         >
           <View style={[styles.actionIcon, { backgroundColor: stats?.is_qr_active ? 'rgba(16,185,129,0.15)' : COLORS.backgroundSecondary }]}>
-            <Ionicons name="qr-code" size={28} color={stats?.is_qr_active ? COLORS.success : COLORS.primary} />
+            <Ionicons name="keypad" size={28} color={stats?.is_qr_active ? COLORS.success : COLORS.primary} />
           </View>
           <View style={styles.actionContent}>
-            <Text style={styles.actionTitle}>QR Code du jour</Text>
+            <Text style={styles.actionTitle}>Code du jour</Text>
             <Text style={styles.actionSubtitle}>
-              {stats?.is_qr_active ? 'QR Code actif' : 'Générer le QR code'}
+              {stats?.is_qr_active ? 'Code actif' : 'Voir mon code'}
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={24} color={COLORS.textSecondary} />
