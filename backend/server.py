@@ -839,6 +839,75 @@ async def get_brands_autocomplete(q: str = ""):
     return sorted(set(filter(None, brands)))[:50]
 
 
+@api_router.get("/autocomplete/all")
+async def get_all_autocomplete(q: str = ""):
+    """Get all criteria matching query, grouped by type"""
+    if not q or len(q) < 1:
+        return {}
+    
+    q_lower = q.lower()
+    results = {}
+    
+    # Products from shops
+    products = await db.shops.distinct("products")
+    matching_products = [p for p in products if p and q_lower in p.lower()][:5]
+    if matching_products:
+        results["Produit"] = matching_products
+    
+    # Brands from shops
+    brands = await db.shops.distinct("brands")
+    matching_brands = [b for b in brands if b and q_lower in b.lower()][:5]
+    if matching_brands:
+        results["Marque"] = matching_brands
+    
+    # Categories (from predefined list)
+    matching_categories = [c for c in AVAILABLE_CATEGORIES if q_lower in c.lower()][:5]
+    if matching_categories:
+        results["Catégorie"] = matching_categories
+    
+    # Events (from predefined list)
+    matching_events = [e for e in AVAILABLE_EVENTS if q_lower in e.lower()][:5]
+    if matching_events:
+        results["Événement"] = matching_events
+    
+    # Budgets (from predefined list)
+    matching_budgets = [b for b in AVAILABLE_BUDGETS if q_lower in b.lower()][:5]
+    if matching_budgets:
+        results["Budget"] = matching_budgets
+    
+    # Sizes (from predefined list)
+    matching_sizes = [s for s in AVAILABLE_SIZES if q_lower in s.lower()][:5]
+    if matching_sizes:
+        results["Taille"] = matching_sizes
+    
+    # Distances (from predefined list)
+    matching_distances = [d for d in AVAILABLE_DISTANCES if q_lower in d.lower()][:5]
+    if matching_distances:
+        results["Distance"] = matching_distances
+    
+    # Behavioral (from predefined list)
+    matching_behavioral = [b for b in AVAILABLE_BEHAVIORAL if q_lower in b.lower()][:5]
+    if matching_behavioral:
+        results["Comportement"] = matching_behavioral
+    
+    # Weather (from predefined list)
+    matching_weather = [w for w in AVAILABLE_WEATHER if q_lower in w.lower()][:5]
+    if matching_weather:
+        results["Météo"] = matching_weather
+    
+    # Ages (from predefined list)
+    matching_ages = [a for a in AVAILABLE_AGES if q_lower in a.lower()][:5]
+    if matching_ages:
+        results["Âge"] = matching_ages
+    
+    # Genders (from predefined list)
+    matching_genders = [g for g in AVAILABLE_GENDERS if q_lower in g.lower()][:5]
+    if matching_genders:
+        results["Genre"] = matching_genders
+    
+    return results
+
+
 # ==================== BUSINESS ENDPOINTS ====================
 
 @api_router.get("/business/my-shop")
