@@ -1,19 +1,45 @@
-import React, { useEffect, useRef } from 'react';
-import { Platform, View, StyleSheet } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Platform, View } from 'react-native';
+import ReactDOM from 'react-dom';
 
 interface WebMapProps {
   html: string;
   onShopClick: (shopId: string) => void;
 }
 
-// Global map container ID
-const MAP_CONTAINER_ID = 'onstreet-map-container';
-const MAP_IFRAME_ID = 'onstreet-map-iframe';
+const MAP_ROOT_ID = 'onstreet-map-root';
 
 export const WebMap: React.FC<WebMapProps> = ({ html, onShopClick }) => {
-  const containerRef = useRef<HTMLDivElement>(null);
+  const [mapRoot, setMapRoot] = useState<HTMLElement | null>(null);
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const htmlWrittenRef = useRef(false);
+  const containerRef = useRef<View>(null);
 
-  // Listen for shop clicks - always set up
+  // Create or get the map root element
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    
+    let root = document.getElementById(MAP_ROOT_ID);
+    if (!root) {
+      root = document.createElement('div');
+      root.id = MAP_ROOT_ID;
+      root.style.position = 'fixed';
+      root.style.top = '0';
+      root.style.left = '0';
+      root.style.width = '100%';
+      root.style.height = '100%';
+      root.style.pointerEvents = 'none';
+      root.style.zIndex = '0';
+      document.body.appendChild(root);
+    }
+    setMapRoot(root);
+    
+    return () => {
+      // Don't remove - persist across re-renders
+    };
+  }, []);
+
+  // Listen for messages
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     
@@ -27,70 +53,76 @@ export const WebMap: React.FC<WebMapProps> = ({ html, onShopClick }) => {
     return () => window.removeEventListener('message', handleMessage);
   }, [onShopClick]);
 
-  // Mount: move existing map or create new one
+  // Create iframe and position it
   useEffect(() => {
     if (Platform.OS !== 'web') return;
-    if (!containerRef.current) return;
+    if (!mapRoot) return;
+    if (htmlWrittenRef.current) return;
     
-    // Check if map iframe already exists in the DOM (from previous mount)
-    let iframe = document.getElementById(MAP_IFRAME_ID) as HTMLIFrameElement;
+    // Create iframe
+    const iframe = document.createElement('iframe');
+    iframe.style.width = '100%';
+    iframe.style.height = '100%';
+    iframe.style.border = 'none';
+    iframe.style.pointerEvents = 'auto';
+    iframe.title = 'Map';
     
-    if (iframe) {
-      // Move existing iframe to this container
-      containerRef.current.appendChild(iframe);
-    } else {
-      // Create new iframe
-      iframe = document.createElement('iframe');
-      iframe.id = MAP_IFRAME_ID;
-      iframe.style.width = '100%';
-      iframe.style.height = '100%';
-      iframe.style.border = 'none';
-      iframe.style.position = 'absolute';
-      iframe.style.top = '0';
-      iframe.style.left = '0';
-      iframe.title = 'Map';
-      
-      containerRef.current.appendChild(iframe);
-      
-      // Write HTML content
+    mapRoot.appendChild(iframe);
+    iframeRef.current = iframe;
+    
+    // Write HTML
+    setTimeout(() => {
       const doc = iframe.contentDocument || iframe.contentWindow?.document;
       if (doc) {
         doc.open();
         doc.write(html);
         doc.close();
+        htmlWrittenRef.current = true;
       }
-    }
+    }, 100);
+  }, [mapRoot, html]);
+
+  // Update position based on container position
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    if (!mapRoot) return;
     
-    // Unmount: move iframe to body to preserve it
-    return () => {
-      if (iframe && iframe.parentNode) {
-        // Move iframe to a hidden container in body instead of removing
-        let hiddenContainer = document.getElementById('map-preservation-container');
-        if (!hiddenContainer) {
-          hiddenContainer = document.createElement('div');
-          hiddenContainer.id = 'map-preservation-container';
-          hiddenContainer.style.display = 'none';
-          document.body.appendChild(hiddenContainer);
-        }
-        hiddenContainer.appendChild(iframe);
+    const updatePosition = () => {
+      const container = document.querySelector('[data-map-container="true"]');
+      if (container) {
+        const rect = container.getBoundingClientRect();
+        mapRoot.style.top = `${rect.top}px`;
+        mapRoot.style.left = `${rect.left}px`;
+        mapRoot.style.width = `${rect.width}px`;
+        mapRoot.style.height = `${rect.height}px`;
       }
     };
-  }, [html]);
+    
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition);
+    
+    // Update periodically
+    const interval = setInterval(updatePosition, 500);
+    
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition);
+      clearInterval(interval);
+    };
+  }, [mapRoot]);
 
   if (Platform.OS !== 'web') {
     return null;
   }
 
+  // Return a placeholder that we can position against
   return (
-    <div 
+    <View 
       ref={containerRef}
-      id={MAP_CONTAINER_ID}
-      style={{ 
-        width: '100%', 
-        height: '100%', 
-        position: 'relative',
-        flex: 1,
-      }} 
+      style={{ flex: 1, width: '100%', height: '100%' }}
+      // @ts-ignore
+      dataSet={{ mapContainer: 'true' }}
     />
   );
 };
