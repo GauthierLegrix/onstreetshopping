@@ -1821,8 +1821,15 @@ async def analyze_voice_search(file: UploadFile = File(...)):
             logger.info(f"Transcribed text: {transcribed_text}")
             
             # Analyze with GPT to extract criteria using LlmChat
-            analysis_prompt = f"""Tu es un assistant qui analyse une requête vocale pour une application de shopping en France.
-L'utilisateur a dit: "{transcribed_text}"
+            from emergentintegrations.llm.chat import LlmChat as ChatLlm, UserMessage as ChatUserMessage
+            
+            analysis_chat = ChatLlm(
+                api_key=EMERGENT_LLM_KEY,
+                session_id=f"voice_analysis_{datetime.utcnow().timestamp()}",
+                system_message="Tu es un assistant qui analyse une requête vocale pour une application de shopping en France."
+            ).with_model("openai", "gpt-4o-mini")
+            
+            analysis_prompt = f"""L'utilisateur a dit: "{transcribed_text}"
 
 Extrais les critères de recherche suivants (retourne uniquement un JSON valide):
 - city: nom de la ville française mentionnée (ou null)
@@ -1837,13 +1844,10 @@ Extrais les critères de recherche suivants (retourne uniquement un JSON valide)
 - brand: marque mentionnée (ou null)
 
 Réponds UNIQUEMENT avec le JSON, sans texte supplémentaire.
-Exemple: {{"city": "Lyon", "categories": ["Chaussures"], "events": ["Mariage"], "genders": ["Femme"], "sizes": ["38"], "ages": ["25 – 34 ans"], "budgets": ["50 – 100 €"], "weather": [], "behavioral": ["Touriste"], "brand": "Nike"}}
-"""
+Exemple: {{"city": "Lyon", "categories": ["Chaussures"], "events": ["Mariage"], "genders": ["Femme"], "sizes": ["38"], "ages": ["25 – 34 ans"], "budgets": ["50 – 100 €"], "weather": [], "behavioral": ["Touriste"], "brand": "Nike"}}"""
             
-            # Use LlmChat for chat completion
-            llm_chat = LlmChat(api_key=EMERGENT_LLM_KEY, model="gpt-4o-mini")
-            response = await llm_chat.chat(messages=[UserMessage(content=analysis_prompt)])
-            analysis_response = response.content
+            # Use send_message for chat completion
+            analysis_response = await analysis_chat.send_message(ChatUserMessage(text=analysis_prompt))
             
             # Parse the JSON response
             try:
