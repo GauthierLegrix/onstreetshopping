@@ -1783,11 +1783,28 @@ async def analyze_voice_search(file: UploadFile = File(...)):
         if not EMERGENT_LLM_KEY:
             raise HTTPException(status_code=500, detail="API key not configured")
         
-        # Save uploaded file temporarily
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as temp_file:
+        # Determine file extension from content type or filename
+        content_type = file.content_type or ""
+        filename = file.filename or "audio.wav"
+        
+        if "webm" in content_type or filename.endswith(".webm"):
+            suffix = ".webm"
+        elif "mp3" in content_type or filename.endswith(".mp3"):
+            suffix = ".mp3"
+        elif "ogg" in content_type or filename.endswith(".ogg"):
+            suffix = ".ogg"
+        elif "m4a" in content_type or filename.endswith(".m4a"):
+            suffix = ".m4a"
+        else:
+            suffix = ".wav"
+        
+        # Save uploaded file temporarily with correct extension
+        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as temp_file:
             content = await file.read()
             temp_file.write(content)
             temp_path = temp_file.name
+        
+        logger.info(f"Voice file saved: {temp_path}, content_type: {content_type}, filename: {filename}")
         
         try:
             # Transcribe audio
