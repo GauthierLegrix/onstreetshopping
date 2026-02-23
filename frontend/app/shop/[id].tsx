@@ -164,14 +164,14 @@ export default function ShopDetailScreen() {
           <Text style={styles.description}>{shop.description}</Text>
         </View>
 
-        {/* QR Code Info */}
+        {/* Code Info */}
         <View style={styles.qrSection}>
           <View style={styles.qrIcon}>
-            <Ionicons name="qr-code" size={32} color={COLORS.primary} />
+            <Ionicons name="keypad" size={32} color={COLORS.primary} />
           </View>
           <View style={styles.qrContent}>
-            <Text style={styles.qrTitle}>QR Code en boutique</Text>
-            <Text style={styles.qrSubtitle}>Scannez pour valider votre visite et gagner une récompense calculée selon vos critères de recherche</Text>
+            <Text style={styles.qrTitle}>Code en boutique</Text>
+            <Text style={styles.qrSubtitle}>Entrez le code affiché dans le commerce pour valider votre visite et gagner une récompense</Text>
           </View>
         </View>
 
