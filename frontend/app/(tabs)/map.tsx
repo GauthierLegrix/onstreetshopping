@@ -125,6 +125,11 @@ export default function MapScreen() {
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
   const [expandedFilter, setExpandedFilter] = useState<string | null>(null);
   
+  // Unified criteria search
+  const [criteriaSearch, setCriteriaSearch] = useState('');
+  const [criteriaResults, setCriteriaResults] = useState<Record<string, string[]>>({});
+  const [selectedCriteria, setSelectedCriteria] = useState<{type: string, value: string}[]>([]);
+  
   // Saved searches
   const [showSavedSearches, setShowSavedSearches] = useState(false);
 
