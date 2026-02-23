@@ -1182,7 +1182,7 @@ export default function MapScreen() {
                 </TouchableOpacity>
               </View>
 
-              {/* Unified Search Field */}
+              {/* Unified Search Field with Voice Button */}
               <View style={styles.criteriaSearchContainer}>
                 <Ionicons name="search" size={20} color={COLORS.textSecondary} style={{ marginRight: 10 }} />
                 <TextInput
@@ -1198,6 +1198,17 @@ export default function MapScreen() {
                     <Ionicons name="close-circle" size={20} color={COLORS.textSecondary} />
                   </TouchableOpacity>
                 )}
+                <TouchableOpacity 
+                  style={[styles.criteriaVoiceButton, isRecording && styles.criteriaVoiceButtonRecording]} 
+                  onPress={isRecording ? stopRecording : startRecording}
+                  disabled={isAnalyzing}
+                >
+                  {isAnalyzing ? (
+                    <ActivityIndicator size="small" color={COLORS.white} />
+                  ) : (
+                    <Ionicons name={isRecording ? "stop" : "mic"} size={18} color={COLORS.white} />
+                  )}
+                </TouchableOpacity>
               </View>
 
               {/* Selected Criteria Tags */}
