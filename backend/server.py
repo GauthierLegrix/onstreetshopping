@@ -77,6 +77,45 @@ def get_today_code(shop_id: str) -> str:
     """Get today's code for a shop"""
     return generate_daily_code(shop_id, datetime.utcnow())
 
+# ==================== GEOCODING ====================
+async def geocode_address(address: str) -> tuple[float, float] | None:
+    """
+    Geocode an address using OpenStreetMap Nominatim API.
+    Returns (latitude, longitude) or None if not found.
+    """
+    if not address or len(address) < 5:
+        return None
+    
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                "https://nominatim.openstreetmap.org/search",
+                params={
+                    "q": address,
+                    "format": "json",
+                    "limit": 1,
+                    "countrycodes": "fr"  # Limit to France
+                },
+                headers={
+                    "User-Agent": "OnStreetShopping/1.0"
+                },
+                timeout=10.0
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                if data and len(data) > 0:
+                    lat = float(data[0]["lat"])
+                    lon = float(data[0]["lon"])
+                    logging.info(f"Geocoded '{address}' -> ({lat}, {lon})")
+                    return (lat, lon)
+            
+            logging.warning(f"Could not geocode address: {address}")
+            return None
+    except Exception as e:
+        logging.error(f"Geocoding error for '{address}': {e}")
+        return None
+
 # Create the main app
 app = FastAPI(title="On Street Shopping API")
 
