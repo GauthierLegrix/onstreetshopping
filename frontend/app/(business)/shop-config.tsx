@@ -421,6 +421,58 @@ export default function ShopConfigScreen() {
     }
   };
 
+  const handleDelete = () => {
+    const confirmDelete = async () => {
+      setIsDeleting(true);
+      try {
+        const token = await require('../../lib/authStore').useAuthStore.getState().token;
+        const response = await fetch(`${process.env.EXPO_PUBLIC_BACKEND_URL}/api/business/my-shop`, {
+          method: 'DELETE',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+          },
+        });
+        
+        if (response.ok) {
+          // Logout the user
+          await require('../../lib/authStore').useAuthStore.getState().logout();
+          if (Platform.OS === 'web') {
+            window.location.href = '/';
+          } else {
+            router.replace('/');
+          }
+        } else {
+          const error = await response.json();
+          Alert.alert('Erreur', error.detail || 'Impossible de supprimer le commerce');
+        }
+      } catch (error) {
+        Alert.alert('Erreur', 'Impossible de supprimer le commerce');
+      } finally {
+        setIsDeleting(false);
+      }
+    };
+
+    if (Platform.OS === 'web') {
+      const confirmed = window.confirm(
+        'ATTENTION: Cette action est irréversible !\n\n' +
+        'Voulez-vous vraiment supprimer votre commerce et votre compte ?\n' +
+        'Toutes vos données seront définitivement effacées.'
+      );
+      if (confirmed) {
+        confirmDelete();
+      }
+    } else {
+      Alert.alert(
+        'Supprimer le commerce',
+        'ATTENTION: Cette action est irréversible !\n\nVoulez-vous vraiment supprimer votre commerce et votre compte ? Toutes vos données seront définitivement effacées.',
+        [
+          { text: 'Annuler', style: 'cancel' },
+          { text: 'Supprimer', style: 'destructive', onPress: confirmDelete },
+        ]
+      );
+    }
+  };
+
   const renderMultiSelectButton = (
     label: string, 
     selected: string[], 
