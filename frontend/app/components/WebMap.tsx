@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, memo } from 'react';
 import { Platform } from 'react-native';
 
 interface WebMapProps {
@@ -6,8 +6,9 @@ interface WebMapProps {
   onShopClick: (shopId: string) => void;
 }
 
-export const WebMap: React.FC<WebMapProps> = ({ html, onShopClick }) => {
+export const WebMap: React.FC<WebMapProps> = memo(({ html, onShopClick }) => {
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const lastHtmlRef = useRef<string>('');
 
   useEffect(() => {
     if (Platform.OS !== 'web') return;
@@ -24,6 +25,10 @@ export const WebMap: React.FC<WebMapProps> = ({ html, onShopClick }) => {
 
   useEffect(() => {
     if (Platform.OS !== 'web' || !iframeRef.current) return;
+    
+    // Only update if HTML actually changed
+    if (lastHtmlRef.current === html) return;
+    lastHtmlRef.current = html;
     
     const doc = iframeRef.current.contentDocument || iframeRef.current.contentWindow?.document;
     if (doc) {
@@ -44,4 +49,7 @@ export const WebMap: React.FC<WebMapProps> = ({ html, onShopClick }) => {
       title="Map"
     />
   );
-};
+}, (prevProps, nextProps) => {
+  // Custom comparison - only re-render if html changed
+  return prevProps.html === nextProps.html;
+});
