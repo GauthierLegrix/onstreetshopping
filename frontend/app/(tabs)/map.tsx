@@ -888,17 +888,20 @@ export default function MapScreen() {
     setSelectedGenders([]);
   };
 
-  // Generate map HTML
-  const generateMapHTML = () => {
-    const markers = filteredShops.map(shop => ({
+  // Memoize shop markers for the map
+  const shopMarkers = useMemo(() => {
+    return filteredShops.map(shop => ({
+      id: shop.id,
       lat: shop.latitude,
       lng: shop.longitude,
       name: shop.name,
-      id: shop.id,
-      reward: shop.reward_amount,
       category: shop.categories?.[0] || 'Commerce',
+      reward: shop.reward_amount,
     }));
+  }, [filteredShops]);
 
+  // Generate map HTML for native WebView only
+  const generateMapHTML = () => {
     return `
       <!DOCTYPE html>
       <html>
@@ -944,7 +947,7 @@ export default function MapScreen() {
       <body>
         <div id="map"></div>
         <script>
-          const markers = ${JSON.stringify(markers)};
+          const markers = ${JSON.stringify(shopMarkers)};
           const userLoc = ${userLocation ? JSON.stringify(userLocation) : 'null'};
           const center = ${JSON.stringify(mapCenter)};
           
@@ -986,17 +989,12 @@ export default function MapScreen() {
             marker.bindPopup(popupContent);
           });
           
-          // Handle shop click - works for both web and native
           function handleShopClick(shopId) {
             if (window.ReactNativeWebView) {
               window.ReactNativeWebView.postMessage(shopId);
-            } else {
-              // For web, use postMessage to parent
-              window.parent.postMessage({ type: 'SHOP_CLICK', shopId: shopId }, '*');
             }
           }
           
-          // Listen for messages from parent (for recentering map)
           window.addEventListener('message', function(event) {
             if (event.data && event.data.type === 'SET_VIEW') {
               map.setView([event.data.lat, event.data.lng], event.data.zoom || 13);
@@ -1009,19 +1007,17 @@ export default function MapScreen() {
   };
 
   const handleMessage = (event: any) => {
-    // Handle messages from WebView (native)
     const shopId = event.nativeEvent?.data || event.data;
     if (shopId) {
       router.push(`/shop/${shopId}`);
     }
   };
 
-  // Memoize map HTML to prevent unnecessary re-renders
-  // Only regenerate when shops or user location changes, NOT when mapCenter changes
+  // Memoize map HTML for native only
   const mapHtml = useMemo(() => {
     return generateMapHTML();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filteredShops, userLocation]);
+  }, [shopMarkers, userLocation, mapCenter]);
 
   // Memoize shop click handler
   const handleShopClick = useCallback((shopId: string) => {
