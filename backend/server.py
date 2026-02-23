@@ -836,11 +836,10 @@ async def get_withdrawals(current_user: dict = Depends(get_current_user)):
 
 @api_router.get("/shops")
 async def get_shops():
-    """Get all configured shops (for individuals)"""
+    """Get all shops with credit (for individuals to see on map)"""
     shops = await db.shops.find({
-        "is_configured": True,
         "credit_balance": {"$gt": 0}
-    }).to_list(1000)
+    }).to_list(2000)
     return serialize_docs(shops)
 
 @api_router.get("/shops/{shop_id}")
