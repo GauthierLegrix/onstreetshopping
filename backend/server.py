@@ -1455,6 +1455,7 @@ async def get_uploaded_file(filename: str):
 
 class ValidateVisitRequest(BaseModel):
     qr_code: str
+    daily_code: str  # 5-character daily code
     user_criteria: Optional[Dict] = None  # User's selected criteria for matching
 
 @api_router.post("/visits/validate")
@@ -1464,24 +1465,29 @@ async def validate_visit(request: ValidateVisitRequest, current_user: dict = Dep
     
     today = datetime.utcnow().strftime("%Y-%m-%d")
     
-    # Check if it's a purchase QR code or visit QR code
+    # Extract shop ID from QR code (format: SHOP-{shop_id})
+    if not request.qr_code.startswith("SHOP-"):
+        raise HTTPException(status_code=400, detail="QR Code invalide")
+    
+    shop_id = request.qr_code.replace("SHOP-", "")
+    
+    # Find the shop
+    shop = await db.shops.find_one({"id": shop_id})
+    
+    if not shop:
+        raise HTTPException(status_code=404, detail="Commerce non trouvé")
+    
+    # Verify the daily code
+    expected_daily_code = get_shop_daily_code(shop_id)
+    if request.daily_code.upper() != expected_daily_code:
+        raise HTTPException(status_code=400, detail="Code journalier invalide ou expiré")
+    
+    # Check if shop has credit
+    if shop.get("credit_balance", 0) <= 0:
+        raise HTTPException(status_code=400, detail="Ce commerce n'a plus de crédit actif")
+    
+    # Check if it's a purchase (code starts with ACH-)
     is_purchase = False
-    shop = await db.shops.find_one({
-        "daily_qr_code": request.qr_code,
-        "daily_qr_date": today
-    })
-    
-    if not shop:
-        # Check for purchase QR code
-        shop = await db.shops.find_one({
-            "purchase_qr_code": request.qr_code,
-            "purchase_qr_date": today
-        })
-        if shop:
-            is_purchase = True
-    
-    if not shop:
-        raise HTTPException(status_code=404, detail="QR Code invalide ou expiré")
     
     # Get user criteria for scoring
     user_criteria = request.user_criteria or {}
