@@ -652,6 +652,7 @@ export default function MapScreen() {
 
         if (response.ok) {
           const data = await response.json();
+          console.log('Transcription received:', data.transcription);
           if (data.transcription) {
             setCriteriaSearch(data.transcription);
             handleCriteriaSearchChange(data.transcription);
@@ -659,7 +660,7 @@ export default function MapScreen() {
         } else {
           const errorData = await response.text();
           console.error('Voice API error:', errorData);
-          Alert.alert('Erreur', 'Impossible d\'analyser votre demande vocale');
+          showAlert('Erreur', 'Impossible d\'analyser votre demande vocale');
         }
       } else {
         // Native: Use expo-av recording
@@ -695,7 +696,7 @@ export default function MapScreen() {
               handleCriteriaSearchChange(data.transcription);
             }
           } else {
-            Alert.alert('Erreur', 'Impossible d\'analyser votre demande vocale');
+            showAlert('Erreur', 'Impossible d\'analyser votre demande vocale');
           }
         }
       }
