@@ -38,6 +38,17 @@ import {
   DISTANCES,
   CRITERIA_ICONS
 } from '../../lib/categories';
+import { WebMap } from '../components/WebMap';
+
+// Conditionally import WebView only for native platforms
+let WebView: any = null;
+if (Platform.OS !== 'web') {
+  try {
+    WebView = require('react-native-webview').WebView;
+  } catch (e) {
+    console.log('WebView not available');
+  }
+}
 
 interface Shop {
   id: string;
