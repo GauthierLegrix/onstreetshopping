@@ -123,7 +123,7 @@ export default function ScanScreen() {
             <View style={styles.stepNumber}>
               <Text style={styles.stepNumberText}>2</Text>
             </View>
-            <Text style={styles.stepText}>Entrez le code à 4 caractères affiché</Text>
+            <Text style={styles.stepText}>Entrez le code à 5 caractères affiché</Text>
           </View>
           <View style={styles.instructionStep}>
             <View style={styles.stepNumber}>
