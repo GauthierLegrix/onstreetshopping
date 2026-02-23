@@ -702,7 +702,7 @@ export default function MapScreen() {
       }
     } catch (error) {
       console.error('Failed to process recording:', error);
-      Alert.alert('Erreur', 'Erreur lors du traitement de l\'enregistrement');
+      showAlert('Erreur', 'Erreur lors du traitement de l\'enregistrement');
     } finally {
       setIsAnalyzing(false);
     }
