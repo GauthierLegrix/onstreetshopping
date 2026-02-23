@@ -2099,6 +2099,14 @@ async def seed_commerces_from_csv():
 async def health_check():
     return {"status": "healthy", "timestamp": datetime.utcnow().isoformat()}
 
+@api_router.get("/universal-qr")
+async def get_universal_qr_code():
+    """Get the universal QR code that all visitors scan"""
+    return {
+        "qr_code": UNIVERSAL_QR_CODE,
+        "description": "QR code universel à scanner par les visiteurs"
+    }
+
 # Include the router in the main app
 app.include_router(api_router)
 
