@@ -1017,9 +1017,11 @@ export default function MapScreen() {
   };
 
   // Memoize map HTML to prevent unnecessary re-renders
+  // Only regenerate when shops or user location changes, NOT when mapCenter changes
   const mapHtml = useMemo(() => {
     return generateMapHTML();
-  }, [filteredShops, mapCenter, userLocation]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filteredShops, userLocation]);
 
   // Memoize shop click handler
   const handleShopClick = useCallback((shopId: string) => {
