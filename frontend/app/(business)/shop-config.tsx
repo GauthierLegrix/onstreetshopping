@@ -755,7 +755,7 @@ export default function ShopConfigScreen() {
               placeholderTextColor={COLORS.textLight} 
               keyboardType="number-pad"
             />
-            <Text style={styles.hint}>Limitez le nombre de visiteurs pouvant scanner votre QR code chaque jour</Text>
+            <Text style={styles.hint}>Limitez le nombre de visiteurs pouvant valider leur visite chaque jour</Text>
           </View>
 
           <Text style={styles.sectionTitle}>Horaires d'ouverture</Text>
