@@ -18,7 +18,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { WebView } from 'react-native-webview';
+// Conditionally import WebView only for native platforms
+let WebView: any = null;
+if (Platform.OS !== 'web') {
+  WebView = require('react-native-webview').WebView;
+}
 import * as Location from 'expo-location';
 import { Audio } from 'expo-av';
 import { shopAPI, walletAPI, autocompleteAPI } from '../../lib/api';
