@@ -592,7 +592,7 @@ export default function MapScreen() {
       setRecording(null);
 
       if (uri) {
-        // Send to backend for analysis
+        // Send to backend for transcription only
         const formData = new FormData();
         formData.append('file', {
           uri,
@@ -610,9 +610,11 @@ export default function MapScreen() {
 
         if (response.ok) {
           const data = await response.json();
-          setVoiceTranscription(data.transcription);
-          setExtractedCriteria(data.criteria);
-          setShowVoiceConfirm(true);
+          // Put transcription directly into criteria search field
+          if (data.transcription) {
+            setCriteriaSearch(data.transcription);
+            handleCriteriaSearchChange(data.transcription);
+          }
         } else {
           Alert.alert('Erreur', 'Impossible d\'analyser votre demande vocale');
         }
