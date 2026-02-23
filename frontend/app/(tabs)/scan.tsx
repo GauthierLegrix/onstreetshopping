@@ -137,7 +137,7 @@ export default function ScanScreen() {
         <View style={styles.codeSection}>
           <Text style={styles.codeLabel}>CODE DU COMMERCE</Text>
           <View style={styles.codeInputContainer}>
-            {[0, 1, 2, 3].map((index) => (
+            {[0, 1, 2, 3, 4].map((index) => (
               <TextInput
                 key={index}
                 ref={(ref) => (inputRefs.current[index] = ref)}
@@ -162,10 +162,10 @@ export default function ScanScreen() {
         <TouchableOpacity
           style={[
             styles.validateButton,
-            code.join('').length !== 4 && styles.validateButtonDisabled
+            code.join('').length !== 5 && styles.validateButtonDisabled
           ]}
           onPress={handleValidate}
-          disabled={isProcessing || code.join('').length !== 4}
+          disabled={isProcessing || code.join('').length !== 5}
         >
           {isProcessing ? (
             <ActivityIndicator color={COLORS.white} />
