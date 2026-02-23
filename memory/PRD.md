@@ -231,24 +231,46 @@ Femme, Homme, Non genré, Mixte
 
 ---
 
-## Session 23 février 2026 - Résolution Bloqueur Preview
+## Session 23 février 2026 - Résolution Bloqueur Preview & Système QR Code
 
-### ✅ Corrigé
-- **Bloqueur ngrok résolu** : L'erreur `ERR_NGROK_108 / ERR_NGROK_3200` était causée par la saturation du compte ngrok partagé
-- **Solution appliquée** : Configuration d'Expo en mode web (`--web`) au lieu de tunnel (`--tunnel`), car Emergent utilise son propre système de proxy pour le frontend
-- **Erreur `import.meta` corrigée** : Ajout de `config.resolver.unstable_enablePackageExports = false;` dans `metro.config.js` pour résoudre l'incompatibilité ESM avec Zustand
+### ✅ Bug Critique Carte - RÉSOLU
+- **Problème**: La carte disparaissait sur le web lors de la sélection d'une ville dans l'autocomplétion
+- **Cause**: Le composant `WebMap` était remonté à chaque changement d'état, détruisant l'iframe Leaflet
+- **Solution**: Architecture découplée avec iframe stable et communication par `postMessage`
+  - Créé `WebMap.web.tsx` pour la version web
+  - Déplacé les composants dans `_components` pour éviter les conflits avec Expo Router
+  - Les mises à jour (marqueurs, centre) sont faites via messages, pas re-rendu
 
-### Fichiers modifiés
-- `/app/frontend/metro.config.js` : Désactivation des exports de packages ESM problématiques
-- `/app/frontend/app.json` : Configuration web `output: "single"` (au lieu de `static`)
+### ✅ Système QR Code Universel - IMPLÉMENTÉ
+- **QR Code Universel**: Un seul QR code pour tous les commerces
+- **Code Journalier à 4 caractères**: Chaque commerce a un code unique qui change automatiquement chaque jour à minuit
+- **Flux de validation**:
+  1. L'utilisateur scanne le QR code universel
+  2. Entre le code à 4 caractères affiché dans le commerce
+  3. La visite est validée et la récompense créditée
 
-### État actuel
-- ✅ Frontend accessible via `https://street-shop-preview.preview.emergentagent.com/`
-- ✅ Backend API fonctionnel
-- ✅ Base de données MongoDB opérationnelle
+### ✅ Corrections Backend
+- Corrigé l'erreur `user_criteria` dans `/api/visits/validate`
+- Ajouté une récompense minimum (0.08€) pour les visites simples sans critères
+
+### Fichiers modifiés/créés
+- `/app/frontend/app/_components/WebMap.web.tsx` - Nouveau composant carte web stable
+- `/app/frontend/app/_components/WebMap.tsx` - Version native (placeholder)
+- `/app/frontend/app/(tabs)/map.tsx` - Import mis à jour
+- `/app/backend/server.py` - Correction validation visite
+
+### Tests
+- Rapport: `/app/test_reports/iteration_4.json`
+- Backend: 100% (13/13 tests)
+- Frontend: 100% vérifié visuellement
+
+### Comptes de test
+- **Utilisateur**: phone `0699887766`, password `test1234`
+- **Commerce**: phone `0983609998`, password `R7K2M` (Boutique Singulière)
+- Code journalier exemple: `VWD5`
 
 ### Prochaines étapes (P1)
-- [ ] Intégration complète de la recherche vocale (frontend)
-- [ ] Test des fonctionnalités nouvellement implémentées (code promo, barre de recherche unifiée)
-- [ ] UI recherches sauvegardées
-- [ ] UI notifications
+- [ ] Implémenter les recherches sauvegardées
+- [ ] Implémenter le flux de retrait (wallet > 20€)
+- [ ] Refactoriser `map.tsx` (>1000 lignes → composants plus petits)
+- [ ] Améliorer l'UX: afficher le nom de la ville sélectionnée dans le champ de recherche
