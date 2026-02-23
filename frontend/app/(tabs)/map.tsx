@@ -1034,7 +1034,7 @@ export default function MapScreen() {
                 html={generateMapHTML()} 
                 onShopClick={(shopId) => router.push(`/shop/${shopId}`)} 
               />
-            ) : WebView ? (
+            ) : (
               <WebView
                 ref={webViewRef}
                 source={{ html: generateMapHTML() }}
@@ -1044,11 +1044,6 @@ export default function MapScreen() {
                 javaScriptEnabled={true}
                 domStorageEnabled={true}
               />
-            ) : (
-              <View style={styles.emptyMap}>
-                <Ionicons name="map-outline" size={64} color={COLORS.textLight} />
-                <Text style={styles.emptyMapText}>Carte non disponible</Text>
-              </View>
             )
           ) : (
             <View style={styles.emptyMap}>
