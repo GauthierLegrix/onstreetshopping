@@ -933,19 +933,6 @@ export default function MapScreen() {
             />
             {isSearching && <ActivityIndicator size="small" color={COLORS.primary} />}
           </View>
-          
-          {/* Voice Button */}
-          <TouchableOpacity 
-            style={[styles.voiceButton, isRecording && styles.voiceButtonRecording]} 
-            onPress={isRecording ? stopRecording : startRecording}
-            disabled={isAnalyzing}
-          >
-            {isAnalyzing ? (
-              <ActivityIndicator size="small" color={COLORS.white} />
-            ) : (
-              <Ionicons name={isRecording ? "stop" : "mic"} size={22} color={COLORS.white} />
-            )}
-          </TouchableOpacity>
         </View>
 
         {/* City Suggestions */}
