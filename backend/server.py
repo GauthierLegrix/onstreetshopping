@@ -986,7 +986,7 @@ async def update_my_shop(shop_update: ShopUpdate, current_user: dict = Depends(g
 
 @api_router.post("/business/generate-qr")
 async def generate_qr_code(current_user: dict = Depends(get_current_user)):
-    """Generate daily QR code for the business"""
+    """Generate/get QR code for the business - returns fixed QR + daily code"""
     if current_user.get("user_type") != "business":
         raise HTTPException(status_code=403, detail="Accès réservé aux commerces")
     
@@ -1006,19 +1006,24 @@ async def generate_qr_code(current_user: dict = Depends(get_current_user)):
             {"$set": {"today_visitors": 0, "today_date": today}}
         )
     
-    # Generate new QR code
-    qr_code = generate_daily_qr_code(shop["id"])
+    # Get fixed QR code (based on shop ID - never changes)
+    fixed_qr_code = generate_daily_qr_code(shop["id"])
+    
+    # Get daily code (5 characters, changes every day)
+    daily_code = get_shop_daily_code(shop["id"])
     
     await db.shops.update_one(
         {"id": shop["id"]},
         {"$set": {
-            "daily_qr_code": qr_code,
-            "daily_qr_date": today
+            "fixed_qr_code": fixed_qr_code,
+            "daily_code": daily_code,
+            "daily_code_date": today
         }}
     )
     
     return {
-        "qr_code": qr_code,
+        "qr_code": fixed_qr_code,
+        "daily_code": daily_code,
         "date": today,
         "credit_balance": shop.get("credit_balance", 0),
         "today_visitors": shop.get("today_visitors", 0),
