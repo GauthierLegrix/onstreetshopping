@@ -57,17 +57,13 @@ export default function ProfileScreen() {
     }
   }, [user]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     if (Platform.OS === 'web') {
-      // Web: use window.confirm
-      const confirmed = window.confirm('Êtes-vous sûr de vouloir vous déconnecter ?');
-      if (confirmed) {
-        logout().then(() => {
-          router.replace('/');
-        });
-      }
+      // Web: direct logout (confirm dialog doesn't work well in RN Web)
+      await logout();
+      router.replace('/');
     } else {
-      // Native: use Alert.alert
+      // Native: use Alert.alert with confirmation
       Alert.alert('Déconnexion', 'Êtes-vous sûr de vouloir vous déconnecter ?', [
         { text: 'Annuler', style: 'cancel' },
         { text: 'Déconnexion', style: 'destructive', onPress: async () => { await logout(); router.replace('/'); } },
