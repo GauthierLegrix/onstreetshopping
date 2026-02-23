@@ -18,7 +18,7 @@ import { COLORS, SHADOWS } from '../../lib/theme';
 
 export default function ScanScreen() {
   const { updateWalletBalance, user } = useAuthStore();
-  const [code, setCode] = useState(['', '', '', '']);
+  const [code, setCode] = useState(['', '', '', '', '']);
   const [isProcessing, setIsProcessing] = useState(false);
   const [result, setResult] = useState<any>(null);
   const inputRefs = useRef<(TextInput | null)[]>([]);
