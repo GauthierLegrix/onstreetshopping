@@ -615,10 +615,13 @@ def create_access_token(data: dict) -> str:
     return encoded_jwt
 
 def generate_daily_qr_code(shop_id: str) -> str:
-    """Generate a unique QR code for today"""
-    today = datetime.utcnow().strftime("%Y-%m-%d")
-    unique_string = f"{shop_id}-{today}-{secrets.token_hex(8)}"
-    return hashlib.sha256(unique_string.encode()).hexdigest()[:16].upper()
+    """Generate the fixed QR code content for a shop (contains shop_id)"""
+    # The QR code content is simply the shop_id - this is fixed and never changes
+    return f"SHOP-{shop_id}"
+
+def get_shop_daily_code(shop_id: str, date: datetime = None) -> str:
+    """Get the 5-character daily code for a shop"""
+    return generate_daily_code(shop_id, date)
 
 async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)) -> dict:
     try:
