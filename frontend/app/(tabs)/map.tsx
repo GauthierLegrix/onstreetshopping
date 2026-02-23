@@ -554,52 +554,83 @@ export default function MapScreen() {
     }
   };
 
+  // Web audio recording refs
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+
   // Voice recording functions
   const startRecording = async () => {
     try {
-      const permission = await Audio.requestPermissionsAsync();
-      if (permission.status !== 'granted') {
-        Alert.alert('Permission refusée', 'L\'accès au microphone est nécessaire pour la recherche vocale.');
-        return;
+      if (Platform.OS === 'web') {
+        // Web: Use native MediaRecorder API
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+        mediaRecorderRef.current = mediaRecorder;
+        audioChunksRef.current = [];
+        
+        mediaRecorder.ondataavailable = (event) => {
+          if (event.data.size > 0) {
+            audioChunksRef.current.push(event.data);
+          }
+        };
+        
+        mediaRecorder.start();
+        setIsRecording(true);
+      } else {
+        // Native: Use expo-av
+        const permission = await Audio.requestPermissionsAsync();
+        if (permission.status !== 'granted') {
+          Alert.alert('Permission refusée', 'L\'accès au microphone est nécessaire pour la recherche vocale.');
+          return;
+        }
+
+        await Audio.setAudioModeAsync({
+          allowsRecordingIOS: true,
+          playsInSilentModeIOS: true,
+        });
+
+        const { recording } = await Audio.Recording.createAsync(
+          Audio.RecordingOptionsPresets.HIGH_QUALITY
+        );
+        
+        setRecording(recording);
+        setIsRecording(true);
       }
-
-      await Audio.setAudioModeAsync({
-        allowsRecordingIOS: true,
-        playsInSilentModeIOS: true,
-      });
-
-      const { recording } = await Audio.Recording.createAsync(
-        Audio.RecordingOptionsPresets.HIGH_QUALITY
-      );
-      
-      setRecording(recording);
-      setIsRecording(true);
     } catch (error) {
       console.error('Failed to start recording:', error);
-      Alert.alert('Erreur', 'Impossible de démarrer l\'enregistrement');
+      Alert.alert('Erreur', 'Impossible de démarrer l\'enregistrement. Vérifiez que votre navigateur a accès au microphone.');
     }
   };
 
   const stopRecording = async () => {
-    if (!recording) return;
-
     setIsRecording(false);
     setIsAnalyzing(true);
 
     try {
-      await recording.stopAndUnloadAsync();
-      const uri = recording.getURI();
-      setRecording(null);
-
-      if (uri) {
-        // Send to backend for transcription only
+      if (Platform.OS === 'web') {
+        // Web: Stop MediaRecorder and get blob
+        const mediaRecorder = mediaRecorderRef.current;
+        if (!mediaRecorder) {
+          setIsAnalyzing(false);
+          return;
+        }
+        
+        await new Promise<void>((resolve) => {
+          mediaRecorder.onstop = () => resolve();
+          mediaRecorder.stop();
+        });
+        
+        // Stop all tracks
+        mediaRecorder.stream.getTracks().forEach(track => track.stop());
+        
+        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        mediaRecorderRef.current = null;
+        audioChunksRef.current = [];
+        
+        // Send to backend
         const formData = new FormData();
-        formData.append('file', {
-          uri,
-          type: 'audio/wav',
-          name: 'voice_search.wav',
-        } as any);
-
+        formData.append('file', audioBlob, 'voice_search.webm');
+        
         const response = await fetch(`${process.env.EXPO_PUBLIC_BACKEND_URL}/api/voice/analyze`, {
           method: 'POST',
           headers: {
@@ -610,13 +641,51 @@ export default function MapScreen() {
 
         if (response.ok) {
           const data = await response.json();
-          // Put transcription directly into criteria search field
           if (data.transcription) {
             setCriteriaSearch(data.transcription);
             handleCriteriaSearchChange(data.transcription);
           }
         } else {
+          const errorData = await response.text();
+          console.error('Voice API error:', errorData);
           Alert.alert('Erreur', 'Impossible d\'analyser votre demande vocale');
+        }
+      } else {
+        // Native: Use expo-av recording
+        if (!recording) {
+          setIsAnalyzing(false);
+          return;
+        }
+
+        await recording.stopAndUnloadAsync();
+        const uri = recording.getURI();
+        setRecording(null);
+
+        if (uri) {
+          const formData = new FormData();
+          formData.append('file', {
+            uri,
+            type: 'audio/wav',
+            name: 'voice_search.wav',
+          } as any);
+
+          const response = await fetch(`${process.env.EXPO_PUBLIC_BACKEND_URL}/api/voice/analyze`, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${token}`,
+            },
+            body: formData,
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            if (data.transcription) {
+              setCriteriaSearch(data.transcription);
+              handleCriteriaSearchChange(data.transcription);
+            }
+          } else {
+            Alert.alert('Erreur', 'Impossible d\'analyser votre demande vocale');
+          }
         }
       }
     } catch (error) {
