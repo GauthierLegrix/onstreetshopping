@@ -327,14 +327,19 @@ def calculate_visit_price(score: int, shop_categories: list) -> dict:
     
     Formula: Price = Score × Coefficient
     Visitor gets 80% of the price.
+    
+    Minimum score of 10 is applied for simple visits to ensure some reward.
     """
+    # Apply minimum score of 10 for visits (ensures at least 0.08-0.15€ reward)
+    effective_score = max(score, 10)
+    
     coefficient = get_coefficient(shop_categories)
-    merchant_price = round(score * coefficient, 2)
+    merchant_price = round(effective_score * coefficient, 2)
     visitor_reward = round(merchant_price * VISITOR_REWARD_PERCENTAGE, 2)
     platform_fee = round(merchant_price - visitor_reward, 2)
     
     return {
-        "score": score,
+        "score": effective_score,
         "coefficient": coefficient,
         "merchant_price": merchant_price,
         "visitor_reward": visitor_reward,
