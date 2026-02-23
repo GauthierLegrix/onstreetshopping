@@ -401,6 +401,133 @@ export default function MapScreen() {
     setShowBrandSuggestions(false);
   };
 
+  // Unified criteria search
+  const searchCriteria = useCallback(async (query: string) => {
+    if (query.length < 1) {
+      setCriteriaResults({});
+      return;
+    }
+    try {
+      const results = await autocompleteAPI.getAll(query);
+      setCriteriaResults(results);
+    } catch (error) {
+      console.log('Criteria search error');
+    }
+  }, []);
+
+  const handleCriteriaSearchChange = (text: string) => {
+    setCriteriaSearch(text);
+    searchCriteria(text);
+  };
+
+  const selectCriterion = (type: string, value: string) => {
+    // Add to selected criteria
+    const newCriterion = { type, value };
+    if (!selectedCriteria.some(c => c.type === type && c.value === value)) {
+      setSelectedCriteria([...selectedCriteria, newCriterion]);
+    }
+    
+    // Also add to the appropriate filter state
+    switch (type) {
+      case 'Produit':
+        setProductSearch(value);
+        break;
+      case 'Marque':
+        setBrandSearch(value);
+        break;
+      case 'Catégorie':
+        if (!selectedCategories.includes(value)) {
+          setSelectedCategories([...selectedCategories, value]);
+        }
+        break;
+      case 'Événement':
+        if (!selectedEvents.includes(value)) {
+          setSelectedEvents([...selectedEvents, value]);
+        }
+        break;
+      case 'Budget':
+        if (!selectedBudgets.includes(value)) {
+          setSelectedBudgets([...selectedBudgets, value]);
+        }
+        break;
+      case 'Taille':
+        if (!selectedSizes.includes(value)) {
+          setSelectedSizes([...selectedSizes, value]);
+        }
+        break;
+      case 'Distance':
+        if (!selectedDistances.includes(value)) {
+          setSelectedDistances([...selectedDistances, value]);
+        }
+        break;
+      case 'Comportement':
+        if (!selectedBehavioral.includes(value)) {
+          setSelectedBehavioral([...selectedBehavioral, value]);
+        }
+        break;
+      case 'Météo':
+        if (!selectedWeather.includes(value)) {
+          setSelectedWeather([...selectedWeather, value]);
+        }
+        break;
+      case 'Âge':
+        if (!selectedAges.includes(value)) {
+          setSelectedAges([...selectedAges, value]);
+        }
+        break;
+      case 'Genre':
+        if (!selectedGenders.includes(value)) {
+          setSelectedGenders([...selectedGenders, value]);
+        }
+        break;
+    }
+    
+    // Clear search
+    setCriteriaSearch('');
+    setCriteriaResults({});
+  };
+
+  const removeCriterion = (type: string, value: string) => {
+    setSelectedCriteria(selectedCriteria.filter(c => !(c.type === type && c.value === value)));
+    
+    // Also remove from the appropriate filter state
+    switch (type) {
+      case 'Produit':
+        setProductSearch('');
+        break;
+      case 'Marque':
+        setBrandSearch('');
+        break;
+      case 'Catégorie':
+        setSelectedCategories(selectedCategories.filter(c => c !== value));
+        break;
+      case 'Événement':
+        setSelectedEvents(selectedEvents.filter(e => e !== value));
+        break;
+      case 'Budget':
+        setSelectedBudgets(selectedBudgets.filter(b => b !== value));
+        break;
+      case 'Taille':
+        setSelectedSizes(selectedSizes.filter(s => s !== value));
+        break;
+      case 'Distance':
+        setSelectedDistances(selectedDistances.filter(d => d !== value));
+        break;
+      case 'Comportement':
+        setSelectedBehavioral(selectedBehavioral.filter(b => b !== value));
+        break;
+      case 'Météo':
+        setSelectedWeather(selectedWeather.filter(w => w !== value));
+        break;
+      case 'Âge':
+        setSelectedAges(selectedAges.filter(a => a !== value));
+        break;
+      case 'Genre':
+        setSelectedGenders(selectedGenders.filter(g => g !== value));
+        break;
+    }
+  };
+
   const selectCity = (city: CitySuggestion) => {
     setSearchQuery(city.name);
     setSelectedCity(city);
