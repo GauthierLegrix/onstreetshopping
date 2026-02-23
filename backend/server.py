@@ -1007,6 +1007,15 @@ async def update_my_shop(shop_update: ShopUpdate, current_user: dict = Depends(g
     
     update_data = {k: v for k, v in shop_update.dict().items() if v is not None}
     
+    # Auto-geocode address if it changed
+    new_address = update_data.get("address")
+    if new_address and new_address != shop.get("address"):
+        coords = await geocode_address(new_address)
+        if coords:
+            update_data["latitude"] = coords[0]
+            update_data["longitude"] = coords[1]
+            logging.info(f"Auto-geocoded address for shop {shop['id']}: {coords}")
+    
     # Check if shop should be marked as configured
     if update_data:
         # Mark as configured if essential fields are filled
