@@ -1076,7 +1076,10 @@ export default function MapScreen() {
         <View style={styles.mapContainer}>
           {filteredShops.length > 0 || userLocation ? (
             Platform.OS === 'web' ? (
-              <WebMapComponent />
+              <WebMap 
+                html={generateMapHTML()} 
+                onShopClick={(shopId) => router.push(`/shop/${shopId}`)} 
+              />
             ) : WebView ? (
               <WebView
                 ref={webViewRef}
