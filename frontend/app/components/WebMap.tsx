@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Platform, View, StyleSheet } from 'react-native';
 
 interface WebMapProps {
@@ -7,8 +7,8 @@ interface WebMapProps {
 }
 
 export const WebMap: React.FC<WebMapProps> = ({ html, onShopClick }) => {
-  const iframeRef = useRef<HTMLIFrameElement>(null);
-  const htmlWrittenRef = useRef(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [isInitialized, setIsInitialized] = useState(false);
 
   // Listen for shop clicks
   useEffect(() => {
@@ -24,51 +24,54 @@ export const WebMap: React.FC<WebMapProps> = ({ html, onShopClick }) => {
     return () => window.removeEventListener('message', handleMessage);
   }, [onShopClick]);
 
-  // Write HTML to iframe once on mount
+  // Initialize map only once
   useEffect(() => {
     if (Platform.OS !== 'web') return;
-    if (!iframeRef.current) return;
-    if (htmlWrittenRef.current) return;
+    if (isInitialized) return;
+    if (!containerRef.current) return;
+    if (!html) return;
     
-    const iframe = iframeRef.current;
+    // Create iframe and append to container
+    const iframe = document.createElement('iframe');
+    iframe.style.width = '100%';
+    iframe.style.height = '100%';
+    iframe.style.border = 'none';
+    iframe.style.position = 'absolute';
+    iframe.style.top = '0';
+    iframe.style.left = '0';
+    iframe.title = 'Map';
     
-    // Wait for iframe to be ready
-    const writeHtml = () => {
-      const doc = iframe.contentDocument || iframe.contentWindow?.document;
-      if (doc) {
-        doc.open();
-        doc.write(html);
-        doc.close();
-        htmlWrittenRef.current = true;
-      }
+    containerRef.current.appendChild(iframe);
+    
+    const doc = iframe.contentDocument || iframe.contentWindow?.document;
+    if (doc) {
+      doc.open();
+      doc.write(html);
+      doc.close();
+    }
+    
+    setIsInitialized(true);
+    
+    // Cleanup
+    return () => {
+      // Don't remove - we want it to persist
     };
-    
-    // Try immediately and also on load
-    writeHtml();
-    iframe.onload = writeHtml;
-  }, [html]);
+  }, [html, isInitialized]);
 
   if (Platform.OS !== 'web') {
     return null;
   }
 
   return (
-    <View style={styles.container}>
-      <iframe
-        ref={iframeRef}
-        style={{ 
-          width: '100%', 
-          height: '100%', 
-          border: 'none',
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-        }}
-        title="Map"
-      />
-    </View>
+    <div 
+      ref={containerRef} 
+      style={{ 
+        width: '100%', 
+        height: '100%', 
+        position: 'relative',
+        flex: 1,
+      }} 
+    />
   );
 };
 
