@@ -89,7 +89,7 @@ export default function DailyCodeScreen() {
           <Ionicons name="information-circle" size={24} color={COLORS.primary} />
           <Text style={styles.instructionText}>
             Affichez ce code dans votre commerce.{'\n'}
-            Les visiteurs le saisiront après avoir scanné le QR code universel.
+            Les visiteurs le saisiront pour valider leur visite.
           </Text>
         </View>
 
