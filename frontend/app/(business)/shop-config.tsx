@@ -97,6 +97,7 @@ export default function ShopConfigScreen() {
     saturday: { open: '09:00', close: '18:00' },
     sunday: null,
   });
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Address autocomplete
   const [addressSuggestions, setAddressSuggestions] = useState<AddressSuggestion[]>([]);
