@@ -42,6 +42,37 @@ STRIPE_API_KEY = os.environ.get('STRIPE_API_KEY', '')
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 security = HTTPBearer()
 
+# ==================== DAILY CODE GENERATION ====================
+import string
+import random
+
+def generate_daily_code(shop_id: str, date: datetime = None) -> str:
+    """Generate a unique 5-character daily code for a shop based on the date"""
+    if date is None:
+        date = datetime.utcnow()
+    
+    # Create a seed based on shop_id and date (YYYY-MM-DD)
+    date_str = date.strftime("%Y-%m-%d")
+    seed_string = f"{shop_id}-{date_str}-onstreet-secret"
+    
+    # Use hash to generate deterministic but unpredictable code
+    hash_obj = hashlib.sha256(seed_string.encode())
+    hash_hex = hash_obj.hexdigest()
+    
+    # Convert to alphanumeric (A-Z, 0-9)
+    chars = string.ascii_uppercase + string.digits
+    code = ""
+    for i in range(5):
+        # Use pairs of hex digits to select characters
+        index = int(hash_hex[i*2:i*2+2], 16) % len(chars)
+        code += chars[index]
+    
+    return code
+
+def get_today_code(shop_id: str) -> str:
+    """Get today's code for a shop"""
+    return generate_daily_code(shop_id, datetime.utcnow())
+
 # Create the main app
 app = FastAPI(title="On Street Shopping API")
 
