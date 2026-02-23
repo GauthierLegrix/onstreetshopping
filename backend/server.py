@@ -720,7 +720,9 @@ async def login(credentials: UserLogin):
     if not user:
         raise HTTPException(status_code=401, detail="Numéro de téléphone ou mot de passe incorrect")
     
-    if not verify_password(credentials.password, user["password_hash"]):
+    # Support both 'password' and 'password_hash' fields
+    password_field = user.get("password_hash") or user.get("password")
+    if not password_field or not verify_password(credentials.password, password_field):
         raise HTTPException(status_code=401, detail="Numéro de téléphone ou mot de passe incorrect")
     
     access_token = create_access_token(data={"sub": user["id"]})
