@@ -1168,10 +1168,10 @@ export default function MapScreen() {
                       {brandSuggestions.map((brand, index) => (
                         <TouchableOpacity
                           key={index}
-                          style={styles.suggestionItem}
+                          style={styles.autocompleteItem}
                           onPress={() => selectBrand(brand)}
                         >
-                          <Text style={styles.suggestionText}>{brand}</Text>
+                          <Text style={styles.autocompleteText}>{brand}</Text>
                         </TouchableOpacity>
                       ))}
                     </View>
