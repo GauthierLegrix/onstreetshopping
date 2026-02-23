@@ -41,7 +41,7 @@ export default function ScanScreen() {
       setCode(newCode);
       
       // Auto-focus next input
-      if (cleanValue && index < 3) {
+      if (cleanValue && index < 4) {
         inputRefs.current[index + 1]?.focus();
       }
     }
