@@ -1820,80 +1820,10 @@ async def analyze_voice_search(file: UploadFile = File(...)):
             transcribed_text = transcription.text
             logger.info(f"Transcribed text: {transcribed_text}")
             
-            # Analyze with GPT to extract criteria using LlmChat
-            from emergentintegrations.llm.chat import LlmChat as ChatLlm, UserMessage as ChatUserMessage
-            
-            analysis_chat = ChatLlm(
-                api_key=EMERGENT_LLM_KEY,
-                session_id=f"voice_analysis_{datetime.utcnow().timestamp()}",
-                system_message="Tu es un assistant qui analyse une requête vocale pour une application de shopping en France."
-            ).with_model("openai", "gpt-4o-mini")
-            
-            analysis_prompt = f"""L'utilisateur a dit: "{transcribed_text}"
-
-Extrais les critères de recherche suivants (retourne uniquement un JSON valide):
-- city: nom de la ville française mentionnée (ou null)
-- categories: liste des catégories parmi {json.dumps(AVAILABLE_CATEGORIES[:15], ensure_ascii=False)}... (ou liste vide)
-- events: liste des événements parmi {json.dumps(AVAILABLE_EVENTS, ensure_ascii=False)} (ou liste vide)
-- genders: liste des genres parmi {json.dumps(AVAILABLE_GENDERS, ensure_ascii=False)} (ou liste vide)
-- sizes: liste des tailles parmi {json.dumps(AVAILABLE_SIZES[:10], ensure_ascii=False)}... (ou liste vide)
-- ages: liste des âges parmi {json.dumps(AVAILABLE_AGES[:5], ensure_ascii=False)}... (ou liste vide)
-- budgets: liste des budgets parmi {json.dumps(AVAILABLE_BUDGETS, ensure_ascii=False)} (ou liste vide)
-- weather: liste des conditions météo parmi {json.dumps(AVAILABLE_WEATHER, ensure_ascii=False)} (ou liste vide)
-- behavioral: liste des comportements parmi {json.dumps(AVAILABLE_BEHAVIORAL, ensure_ascii=False)} (ou liste vide)
-- brand: marque mentionnée (ou null)
-
-Réponds UNIQUEMENT avec le JSON, sans texte supplémentaire.
-Exemple: {{"city": "Lyon", "categories": ["Chaussures"], "events": ["Mariage"], "genders": ["Femme"], "sizes": ["38"], "ages": ["25 – 34 ans"], "budgets": ["50 – 100 €"], "weather": [], "behavioral": ["Touriste"], "brand": "Nike"}}"""
-            
-            # Use send_message for chat completion
-            analysis_response = await analysis_chat.send_message(ChatUserMessage(text=analysis_prompt))
-            
-            # Parse the JSON response
-            try:
-                criteria = json.loads(analysis_response)
-            except json.JSONDecodeError:
-                # Try to extract JSON from response
-                import re
-                json_match = re.search(r'\{.*\}', analysis_response, re.DOTALL)
-                if json_match:
-                    criteria = json.loads(json_match.group())
-                else:
-                    criteria = {
-                        "city": None,
-                        "categories": [],
-                        "events": [],
-                        "genders": [],
-                        "sizes": [],
-                        "ages": [],
-                        "budgets": [],
-                        "weather": [],
-                        "behavioral": [],
-                        "brand": None
-                    }
-            
-            # Ensure all expected fields are present
-            default_criteria = {
-                "city": None,
-                "categories": [],
-                "events": [],
-                "genders": [],
-                "sizes": [],
-                "ages": [],
-                "budgets": [],
-                "weather": [],
-                "behavioral": [],
-                "brand": None
-            }
-            for key, default_val in default_criteria.items():
-                if key not in criteria:
-                    criteria[key] = default_val
-            
-            logger.info(f"Extracted criteria: {criteria}")
-            
+            # Return transcription directly (to be used as search query)
+            # The frontend will use this text in the criteria search field
             return {
                 "transcription": transcribed_text,
-                "criteria": criteria,
                 "success": True
             }
             
