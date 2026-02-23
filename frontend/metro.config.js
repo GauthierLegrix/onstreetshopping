@@ -9,6 +9,9 @@ const config = getDefaultConfig(__dirname);
 // Disables problematic package exports that force ESM (affects Zustand, etc.)
 config.resolver.unstable_enablePackageExports = false;
 
+// Add web-specific extensions for platform-specific imports
+config.resolver.sourceExts = ['web.tsx', 'web.ts', 'web.jsx', 'web.js', ...config.resolver.sourceExts];
+
 // Use a stable on-disk store (shared across web/android)
 const root = process.env.METRO_CACHE_ROOT || path.join(__dirname, '.metro-cache');
 config.cacheStores = [
