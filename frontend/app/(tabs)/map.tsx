@@ -1154,8 +1154,9 @@ export default function MapScreen() {
         <View style={styles.mapContainer}>
           {Platform.OS === 'web' ? (
             <WebMap 
-              key="stable-map-key"
-              html={mapHtml} 
+              markers={shopMarkers}
+              center={mapCenter}
+              userLocation={userLocation}
               onShopClick={handleShopClick} 
             />
           ) : (
