@@ -1778,7 +1778,7 @@ AVAILABLE_SIZES = [
 async def analyze_voice_search(file: UploadFile = File(...)):
     """Analyze voice input to extract search criteria"""
     try:
-        from emergentintegrations.llm.openai import OpenAISpeechToText, LlmChat, UserMessage
+        from emergentintegrations.llm.openai import OpenAISpeechToText
         
         if not EMERGENT_LLM_KEY:
             raise HTTPException(status_code=500, detail="API key not configured")
