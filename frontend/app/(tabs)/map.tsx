@@ -1133,13 +1133,13 @@ export default function MapScreen() {
           {filteredShops.length > 0 || userLocation ? (
             Platform.OS === 'web' ? (
               <WebMap 
-                html={generateMapHTML()} 
-                onShopClick={(shopId) => router.push(`/shop/${shopId}`)} 
+                html={mapHtml} 
+                onShopClick={handleShopClick} 
               />
             ) : (
               <WebView
                 ref={webViewRef}
-                source={{ html: generateMapHTML() }}
+                source={{ html: mapHtml }}
                 style={styles.map}
                 onMessage={handleMessage}
                 scrollEnabled={false}
