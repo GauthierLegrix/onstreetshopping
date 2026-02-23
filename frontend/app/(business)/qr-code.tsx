@@ -137,14 +137,14 @@ export default function DailyCodeScreen() {
           </View>
         )}
 
-        {/* QR Code Info */}
+        {/* Info Card */}
         <View style={styles.qrInfoCard}>
-          <Ionicons name="qr-code" size={32} color={COLORS.textSecondary} />
+          <Ionicons name="information-circle" size={32} color={COLORS.textSecondary} />
           <View style={styles.qrInfoContent}>
-            <Text style={styles.qrInfoTitle}>QR Code Universel</Text>
+            <Text style={styles.qrInfoTitle}>Comment ça marche ?</Text>
             <Text style={styles.qrInfoText}>
-              Un seul QR code pour tous les commerces.{'\n'}
-              Téléchargez-le sur onstreetshopping.com
+              Affichez ce code dans votre commerce.{'\n'}
+              Les visiteurs le saisissent dans l'app pour valider leur visite.
             </Text>
           </View>
         </View>
