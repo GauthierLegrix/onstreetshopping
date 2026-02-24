@@ -32,7 +32,10 @@ export const WebMap: React.FC<WebMapProps> = ({ markers, center, userLocation, o
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:100%;height:100%;overflow:hidden}
@@ -48,32 +51,50 @@ html,body{width:100%;height:100%;overflow:hidden}
 .popup-category{font-size:12px;color:#6B7280;margin-bottom:8px}
 .popup-reward{display:flex;align-items:center;gap:4px;color:#1E88E5;font-weight:600}
 .popup-button{background:#1E88E5;color:#FFF;border:none;padding:10px 16px;border-radius:8px;font-weight:600;width:100%;margin-top:12px;cursor:pointer;font-size:14px}
+.marker-cluster{background:rgba(30,136,229,0.3);border-radius:50%}
+.marker-cluster div{background:#1E88E5;color:#fff;border-radius:50%;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(30,136,229,0.4)}
+.marker-cluster-small{width:40px;height:40px}
+.marker-cluster-small div{width:32px;height:32px;margin:4px}
+.marker-cluster-medium{width:50px;height:50px}
+.marker-cluster-medium div{width:40px;height:40px;margin:5px}
+.marker-cluster-large{width:60px;height:60px}
+.marker-cluster-large div{width:48px;height:48px;margin:6px}
 </style>
 </head>
 <body>
 <div id="map"></div>
 <script>
-var map=null,markersLayer=null,userMarker=null;
+var map=null,markersCluster=null,userMarker=null;
 (function(){
 map=L.map('map',{zoomControl:false,attributionControl:false}).setView([${initCenter.lat},${initCenter.lng}],13);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map);
-markersLayer=L.layerGroup().addTo(map);
+markersCluster=L.markerClusterGroup({
+  chunkedLoading: true,
+  spiderfyOnMaxZoom: true,
+  showCoverageOnHover: false,
+  zoomToBoundsOnClick: true,
+  maxClusterRadius: 50,
+  disableClusteringAtZoom: 18
+});
+map.addLayer(markersCluster);
 window.parent.postMessage({type:'MAP_READY'},'*');
 })();
 function createIcon(){
 return L.divIcon({className:'custom-div-icon',html:'<div class="custom-marker"><svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg></div>',iconSize:[36,36],iconAnchor:[18,36],popupAnchor:[0,-36]});
 }
 function updateMarkers(m){
-if(!markersLayer)return;
-markersLayer.clearLayers();
-console.log('Updating markers, count:', m.length);
+if(!markersCluster)return;
+markersCluster.clearLayers();
+console.log('Clustering markers, count:', m.length);
+var markers = [];
 m.forEach(function(x){
 if(!x.lat || !x.lng) return;
 var mk=L.marker([x.lat,x.lng],{icon:createIcon()});
 mk.bindPopup('<div class="popup-content"><div class="popup-name">'+x.name+'</div><div class="popup-category">'+x.category+'</div><div class="popup-reward"><span>Récompense variable</span></div><button class="popup-button" onclick="handleShopClick(\\''+x.id+'\\')">Voir la boutique</button></div>');
-markersLayer.addLayer(mk);
+markers.push(mk);
 });
-console.log('Markers added to layer:', markersLayer.getLayers().length);
+markersCluster.addLayers(markers);
+console.log('Markers clustered:', markers.length);
 }
 function updateUserLocation(loc){
 if(!map)return;
