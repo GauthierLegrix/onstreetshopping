@@ -11,7 +11,7 @@ import requests
 import os
 import re
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://street-shop-preview.preview.emergentagent.com').rstrip('/')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://daily-code-map.preview.emergentagent.com').rstrip('/')
 
 # Test credentials from review request
 USER_CREDENTIALS = {"phone": "0699887766", "password": "test1234"}

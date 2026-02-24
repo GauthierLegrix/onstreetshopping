@@ -11,8 +11,8 @@
 - Créer un écosystème gagnant-gagnant entre commerces et consommateurs
 
 ### 1.3 URL de l'application
-- **Preview**: https://street-shop-preview.preview.emergentagent.com/
-- **API Backend**: https://street-shop-preview.preview.emergentagent.com/api/
+- **Preview**: https://daily-code-map.preview.emergentagent.com/
+- **API Backend**: https://daily-code-map.preview.emergentagent.com/api/
 
 ---
 
@@ -954,8 +954,8 @@ OPENAI_API_KEY=emergent-llm-key
 
 **Frontend (.env):**
 ```
-REACT_APP_BACKEND_URL=https://street-shop-preview.preview.emergentagent.com
-EXPO_PUBLIC_BACKEND_URL=https://street-shop-preview.preview.emergentagent.com
+REACT_APP_BACKEND_URL=https://daily-code-map.preview.emergentagent.com
+EXPO_PUBLIC_BACKEND_URL=https://daily-code-map.preview.emergentagent.com
 ```
 
 ### 13.2 Commandes utiles
@@ -972,7 +972,7 @@ tail -50 /var/log/supervisor/expo.out.log
 tail -50 /var/log/supervisor/backend.err.log
 
 # Tester l'API
-curl https://street-shop-preview.preview.emergentagent.com/api/health
+curl https://daily-code-map.preview.emergentagent.com/api/health
 ```
 
 ---

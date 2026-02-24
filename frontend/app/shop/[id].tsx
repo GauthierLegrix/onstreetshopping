@@ -17,7 +17,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { shopAPI } from '../../lib/api';
 import { COLORS, SHADOWS } from '../../lib/theme';
 
-const API_URL = process.env.EXPO_PUBLIC_BACKEND_URL || 'https://street-shop-preview.preview.emergentagent.com';
+const API_URL = process.env.EXPO_PUBLIC_BACKEND_URL || 'https://daily-code-map.preview.emergentagent.com';
 
 interface OpeningHoursDay {
   open: string;

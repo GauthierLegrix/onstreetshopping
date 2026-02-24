@@ -10,7 +10,7 @@ import sys
 from datetime import datetime
 
 # Configuration
-BACKEND_URL = "https://street-shop-preview.preview.emergentagent.com/api"
+BACKEND_URL = "https://daily-code-map.preview.emergentagent.com/api"
 TEST_USER = {
     "phone": "+33612345678",
     "first_name": "Marie",
