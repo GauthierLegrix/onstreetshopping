@@ -912,6 +912,9 @@ def generate_daily_code(shop_id: str, date: datetime = None) -> str:
 | Erreur user_criteria validation | 23/02/2026 | Dictionnaire vide par défaut |
 | Login commerces importés | 23/02/2026 | Support password + password_hash |
 | Tunnel ngrok saturé | 23/02/2026 | Mode web Expo (pas de tunnel) |
+| Coordonnées GPS non sauvegardées | 24/02/2026 | Priorisation frontend coords + fallback géocodage |
+| is_configured toujours false | 24/02/2026 | Vérification nom + adresse + coordonnées |
+| Commerces sans coordonnées sur la carte | 24/02/2026 | Endpoint admin/geocode-all + géocodage automatique |
 
 ---
 
@@ -935,6 +938,15 @@ def generate_daily_code(shop_id: str, date: datetime = None) -> str:
 - Correction validation visite (user_criteria)
 - Récompense minimum 0.08€
 - Tests complets (13/13 backend, 100% frontend)
+
+### Session 24 février 2026
+- **Bug géocodage résolu**: Les coordonnées GPS du frontend sont maintenant correctement sauvegardées
+- **Bug is_configured résolu**: Le flag est maintenant défini correctement (nom + adresse + coordonnées)
+- **Affichage coordonnées GPS**: La fiche commerce affiche maintenant latitude/longitude avec feedback visuel
+- **Endpoints admin ajoutés**:
+  - `POST /api/admin/geocode-all` - Géocode en masse les commerces sans coordonnées
+  - `POST /api/admin/fix-shop/{phone}` - Corrige un commerce spécifique
+- **Géocodage en cours**: ~170+ commerces sur 968 géocodés (processus en background)
 
 ---
 
