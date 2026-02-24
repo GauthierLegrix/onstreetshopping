@@ -145,6 +145,13 @@ export default function ShopConfigScreen() {
         if (data.opening_hours) {
           setOpeningHours(data.opening_hours);
         }
+        
+        // Debug log for coordinates
+        console.log('Shop loaded - Coordinates:', {
+          latitude: data.latitude,
+          longitude: data.longitude,
+          hasCoords: !!(data.latitude && data.longitude)
+        });
       } catch (error) {
         console.error('Error fetching shop:', error);
       } finally {
