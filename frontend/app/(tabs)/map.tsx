@@ -884,14 +884,18 @@ export default function MapScreen() {
 
   // Memoize shop markers for the map
   const shopMarkers = useMemo(() => {
-    return filteredShops.map(shop => ({
-      id: shop.id,
-      lat: shop.latitude,
-      lng: shop.longitude,
-      name: shop.name,
-      category: shop.categories?.[0] || 'Commerce',
-      reward: shop.reward_amount,
-    }));
+    const markers = filteredShops
+      .filter(shop => shop.latitude && shop.longitude) // Only include shops with valid coordinates
+      .map(shop => ({
+        id: shop.id,
+        lat: shop.latitude,
+        lng: shop.longitude,
+        name: shop.name,
+        category: shop.categories?.[0] || 'Commerce',
+        reward: shop.reward_amount,
+      }));
+    console.log(`Shop markers generated: ${markers.length} / ${filteredShops.length}`);
+    return markers;
   }, [filteredShops]);
 
   // Generate map HTML for native WebView only
