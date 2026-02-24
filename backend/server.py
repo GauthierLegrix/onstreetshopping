@@ -1007,21 +1007,45 @@ async def update_my_shop(shop_update: ShopUpdate, current_user: dict = Depends(g
     
     update_data = {k: v for k, v in shop_update.dict().items() if v is not None}
     
-    # Auto-geocode address if it changed
+    # Handle coordinates: prioritize frontend values, fallback to geocoding
+    frontend_lat = update_data.get("latitude")
+    frontend_lon = update_data.get("longitude")
     new_address = update_data.get("address")
-    if new_address and new_address != shop.get("address"):
+    
+    # Check if frontend provided valid coordinates (not default Paris values)
+    has_valid_frontend_coords = (
+        frontend_lat is not None and 
+        frontend_lon is not None and 
+        not (abs(frontend_lat - 48.8566) < 0.001 and abs(frontend_lon - 2.3522) < 0.001)
+    )
+    
+    if has_valid_frontend_coords:
+        # Use frontend coordinates directly
+        logging.info(f"Using frontend coordinates for shop {shop['id']}: ({frontend_lat}, {frontend_lon})")
+    elif new_address and new_address != shop.get("address"):
+        # Fallback: geocode the new address if no valid frontend coords
         coords = await geocode_address(new_address)
         if coords:
             update_data["latitude"] = coords[0]
             update_data["longitude"] = coords[1]
             logging.info(f"Auto-geocoded address for shop {shop['id']}: {coords}")
+    elif new_address and (not shop.get("latitude") or not shop.get("longitude")):
+        # Geocode if shop has no coordinates yet
+        coords = await geocode_address(new_address)
+        if coords:
+            update_data["latitude"] = coords[0]
+            update_data["longitude"] = coords[1]
+            logging.info(f"First-time geocoding for shop {shop['id']}: {coords}")
     
     # Check if shop should be marked as configured
     if update_data:
         # Mark as configured if essential fields are filled
         current_name = update_data.get("name", shop.get("name", ""))
         current_address = update_data.get("address", shop.get("address", ""))
-        if current_name and current_address:
+        final_lat = update_data.get("latitude", shop.get("latitude"))
+        final_lon = update_data.get("longitude", shop.get("longitude"))
+        
+        if current_name and current_address and final_lat and final_lon:
             update_data["is_configured"] = True
     
     if update_data:
