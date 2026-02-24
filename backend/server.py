@@ -1992,6 +1992,124 @@ async def seed_data():
     return {"message": "Les commerces sont maintenant créés par les utilisateurs business"}
 
 
+# ==================== ADMIN GEOCODING ====================
+
+@api_router.post("/admin/geocode-all")
+async def geocode_all_shops():
+    """
+    Admin endpoint to geocode all shops that don't have coordinates.
+    Rate-limited to 1 request per second to respect Nominatim's usage policy.
+    """
+    import asyncio
+    
+    # Find all shops without valid coordinates
+    shops_to_geocode = await db.shops.find({
+        "$or": [
+            {"latitude": None},
+            {"longitude": None},
+            {"latitude": {"$exists": False}},
+            {"longitude": {"$exists": False}}
+        ],
+        "address": {"$exists": True, "$ne": "", "$ne": None}
+    }).to_list(2000)
+    
+    results = {
+        "total": len(shops_to_geocode),
+        "success": 0,
+        "failed": 0,
+        "details": []
+    }
+    
+    for shop in shops_to_geocode:
+        address = shop.get("address", "")
+        if not address or len(address) < 5:
+            results["failed"] += 1
+            results["details"].append({
+                "shop_id": shop.get("id"),
+                "name": shop.get("name"),
+                "status": "skipped - no valid address"
+            })
+            continue
+        
+        # Geocode the address
+        coords = await geocode_address(address)
+        
+        if coords:
+            # Update the shop with coordinates and set is_configured
+            update_data = {
+                "latitude": coords[0],
+                "longitude": coords[1]
+            }
+            
+            # Also set is_configured if name and address exist
+            if shop.get("name"):
+                update_data["is_configured"] = True
+            
+            await db.shops.update_one(
+                {"id": shop["id"]},
+                {"$set": update_data}
+            )
+            results["success"] += 1
+            results["details"].append({
+                "shop_id": shop.get("id"),
+                "name": shop.get("name"),
+                "address": address,
+                "coordinates": coords,
+                "status": "success"
+            })
+        else:
+            results["failed"] += 1
+            results["details"].append({
+                "shop_id": shop.get("id"),
+                "name": shop.get("name"),
+                "address": address,
+                "status": "failed - could not geocode"
+            })
+        
+        # Rate limit: wait 1 second between requests (Nominatim policy)
+        await asyncio.sleep(1.1)
+    
+    return results
+
+
+@api_router.post("/admin/fix-shop/{phone}")
+async def fix_single_shop(phone: str):
+    """
+    Admin endpoint to fix a single shop's coordinates and is_configured flag.
+    """
+    shop = await db.shops.find_one({"phone": phone})
+    if not shop:
+        raise HTTPException(status_code=404, detail="Commerce non trouvé")
+    
+    address = shop.get("address", "")
+    if not address:
+        raise HTTPException(status_code=400, detail="Le commerce n'a pas d'adresse")
+    
+    # Geocode the address
+    coords = await geocode_address(address)
+    
+    if not coords:
+        raise HTTPException(status_code=400, detail=f"Impossible de géocoder l'adresse: {address}")
+    
+    # Update the shop
+    update_data = {
+        "latitude": coords[0],
+        "longitude": coords[1],
+        "is_configured": True if shop.get("name") else False
+    }
+    
+    await db.shops.update_one(
+        {"id": shop["id"]},
+        {"$set": update_data}
+    )
+    
+    updated_shop = await db.shops.find_one({"id": shop["id"]})
+    return {
+        "message": "Commerce mis à jour avec succès",
+        "shop": serialize_doc(updated_shop)
+    }
+
+
 # ==================== NOTIFICATIONS ====================
 
 class Notification(BaseModel):
