@@ -605,73 +605,134 @@ export default function ShopConfigScreen() {
             )}
           </View>
 
-          {/* Affichage des coordonnées GPS */}
+          {/* Carte interactive pour positionner le commerce */}
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Position sur la carte</Text>
+            <Text style={styles.hint}>Cliquez sur la carte pour positionner votre commerce ou ajustez les coordonnées ci-dessous</Text>
+            
+            <View style={styles.mapPickerContainer}>
+              {Platform.OS === 'web' ? (
+                <iframe
+                  id="location-picker-map"
+                  src={`data:text/html,${encodeURIComponent(`
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    body { margin: 0; padding: 0; }
+    #map { width: 100%; height: 250px; }
+    .info-box { 
+      position: absolute; 
+      bottom: 10px; 
+      left: 10px; 
+      background: white; 
+      padding: 8px 12px; 
+      border-radius: 8px; 
+      font-family: system-ui; 
+      font-size: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+      z-index: 1000;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <div class="info-box">📍 Cliquez pour déplacer le marqueur</div>
+  <script>
+    var lat = ${latitude || 48.5734};
+    var lng = ${longitude || 7.7521};
+    var map = L.map('map').setView([lat, lng], 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap'
+    }).addTo(map);
+    var marker = L.marker([lat, lng], {draggable: true}).addTo(map);
+    marker.on('dragend', function(e) {
+      var pos = marker.getLatLng();
+      window.parent.postMessage({type: 'location', lat: pos.lat, lng: pos.lng}, '*');
+    });
+    map.on('click', function(e) {
+      marker.setLatLng(e.latlng);
+      window.parent.postMessage({type: 'location', lat: e.latlng.lat, lng: e.latlng.lng}, '*');
+    });
+  </script>
+</body>
+</html>
+                  `)}`}
+                  style={{
+                    width: '100%',
+                    height: 250,
+                    border: 'none',
+                    borderRadius: 12,
+                  }}
+                  title="Sélecteur de position"
+                  onLoad={() => {
+                    // Listen for messages from the iframe
+                    const handleMessage = (event: MessageEvent) => {
+                      if (event.data && event.data.type === 'location') {
+                        setLatitude(event.data.lat);
+                        setLongitude(event.data.lng);
+                      }
+                    };
+                    window.addEventListener('message', handleMessage);
+                  }}
+                />
+              ) : (
+                <View style={styles.miniMapPlaceholder}>
+                  <Ionicons name="map" size={40} color={COLORS.primary} />
+                  <Text style={styles.miniMapText}>Carte disponible sur web</Text>
+                </View>
+              )}
+            </View>
+          </View>
+
+          {/* Coordonnées GPS éditables */}
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Coordonnées GPS</Text>
+            <View style={styles.coordsEditRow}>
+              <View style={styles.coordsEditField}>
+                <Text style={styles.coordsLabel}>Latitude</Text>
+                <TextInput
+                  style={styles.coordsInput}
+                  value={latitude ? latitude.toString() : ''}
+                  onChangeText={(text) => {
+                    const val = parseFloat(text);
+                    if (!isNaN(val)) setLatitude(val);
+                  }}
+                  keyboardType="decimal-pad"
+                  placeholder="48.5734"
+                  placeholderTextColor={COLORS.textLight}
+                />
+              </View>
+              <View style={styles.coordsEditField}>
+                <Text style={styles.coordsLabel}>Longitude</Text>
+                <TextInput
+                  style={styles.coordsInput}
+                  value={longitude ? longitude.toString() : ''}
+                  onChangeText={(text) => {
+                    const val = parseFloat(text);
+                    if (!isNaN(val)) setLongitude(val);
+                  }}
+                  keyboardType="decimal-pad"
+                  placeholder="7.7521"
+                  placeholderTextColor={COLORS.textLight}
+                />
+              </View>
+            </View>
             {(latitude && longitude && latitude !== 48.8566 && longitude !== 2.3522) ? (
-              <View style={styles.coordsContainer}>
-                <View style={styles.coordsSuccess}>
-                  <Ionicons name="checkmark-circle" size={20} color={COLORS.success} />
-                  <Text style={styles.coordsSuccessText}>Votre commerce apparaîtra sur la carte</Text>
-                </View>
-                <View style={styles.coordsRow}>
-                  <View style={styles.coordsField}>
-                    <Text style={styles.coordsLabel}>Latitude</Text>
-                    <Text style={styles.coordsValue}>{latitude.toFixed(6)}</Text>
-                  </View>
-                  <View style={styles.coordsField}>
-                    <Text style={styles.coordsLabel}>Longitude</Text>
-                    <Text style={styles.coordsValue}>{longitude.toFixed(6)}</Text>
-                  </View>
-                </View>
+              <View style={styles.coordsStatusSuccess}>
+                <Ionicons name="checkmark-circle" size={16} color={COLORS.success} />
+                <Text style={styles.coordsStatusText}>Votre commerce apparaîtra sur la carte</Text>
               </View>
             ) : (
-              <View style={styles.coordsWarning}>
-                <Ionicons name="warning" size={20} color={COLORS.warning} />
-                <Text style={styles.coordsWarningText}>
-                  Sélectionnez une adresse dans la liste pour que votre commerce apparaisse sur la carte
-                </Text>
+              <View style={styles.coordsStatusWarning}>
+                <Ionicons name="warning" size={16} color={COLORS.warning} />
+                <Text style={styles.coordsStatusTextWarning}>Définissez une position pour apparaître sur la carte</Text>
               </View>
             )}
           </View>
-
-          {/* Mini-carte de prévisualisation */}
-          {(latitude && longitude && latitude !== 48.8566 && longitude !== 2.3522) && (
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Prévisualisation sur la carte</Text>
-              <View style={styles.miniMapContainer}>
-                {Platform.OS === 'web' ? (
-                  <iframe
-                    src={`https://www.openstreetmap.org/export/embed.html?bbox=${longitude - 0.005},${latitude - 0.003},${longitude + 0.005},${latitude + 0.003}&layer=mapnik&marker=${latitude},${longitude}`}
-                    style={{
-                      width: '100%',
-                      height: 200,
-                      border: 'none',
-                      borderRadius: 12,
-                    }}
-                    title="Prévisualisation carte"
-                  />
-                ) : (
-                  <View style={styles.miniMapPlaceholder}>
-                    <Ionicons name="map" size={40} color={COLORS.primary} />
-                    <Text style={styles.miniMapText}>
-                      {name || 'Votre commerce'}
-                    </Text>
-                    <Text style={styles.miniMapCoords}>
-                      {latitude.toFixed(4)}, {longitude.toFixed(4)}
-                    </Text>
-                  </View>
-                )}
-                <View style={styles.miniMapOverlay}>
-                  <View style={styles.miniMapBadge}>
-                    <Ionicons name="location" size={14} color={COLORS.white} />
-                    <Text style={styles.miniMapBadgeText}>{name || 'Mon commerce'}</Text>
-                  </View>
-                </View>
-              </View>
-              <Text style={styles.hint}>Cette carte montre l'emplacement exact où votre commerce apparaîtra</Text>
-            </View>
-          )}
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Description</Text>
