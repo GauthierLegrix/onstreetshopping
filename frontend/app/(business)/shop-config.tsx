@@ -628,6 +628,44 @@ export default function ShopConfigScreen() {
             )}
           </View>
 
+          {/* Mini-carte de prévisualisation */}
+          {(latitude && longitude && !(Math.abs(latitude - 48.8566) < 0.001 && Math.abs(longitude - 2.3522) < 0.001)) && (
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Prévisualisation sur la carte</Text>
+              <View style={styles.miniMapContainer}>
+                {Platform.OS === 'web' ? (
+                  <iframe
+                    src={`https://www.openstreetmap.org/export/embed.html?bbox=${longitude - 0.005},${latitude - 0.003},${longitude + 0.005},${latitude + 0.003}&layer=mapnik&marker=${latitude},${longitude}`}
+                    style={{
+                      width: '100%',
+                      height: 200,
+                      border: 'none',
+                      borderRadius: 12,
+                    }}
+                    title="Prévisualisation carte"
+                  />
+                ) : (
+                  <View style={styles.miniMapPlaceholder}>
+                    <Ionicons name="map" size={40} color={COLORS.primary} />
+                    <Text style={styles.miniMapText}>
+                      {name || 'Votre commerce'}
+                    </Text>
+                    <Text style={styles.miniMapCoords}>
+                      {latitude.toFixed(4)}, {longitude.toFixed(4)}
+                    </Text>
+                  </View>
+                )}
+                <View style={styles.miniMapOverlay}>
+                  <View style={styles.miniMapBadge}>
+                    <Ionicons name="location" size={14} color={COLORS.white} />
+                    <Text style={styles.miniMapBadgeText}>{name || 'Mon commerce'}</Text>
+                  </View>
+                </View>
+              </View>
+              <Text style={styles.hint}>Cette carte montre l'emplacement exact où votre commerce apparaîtra</Text>
+            </View>
+          )}
+
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Description</Text>
             <TextInput style={[styles.input, styles.textArea]} value={description} onChangeText={setDescription} placeholder="Décrivez votre commerce..." placeholderTextColor={COLORS.textLight} multiline numberOfLines={4} />
