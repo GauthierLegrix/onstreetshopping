@@ -608,7 +608,7 @@ export default function ShopConfigScreen() {
           {/* Affichage des coordonnées GPS */}
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Coordonnées GPS</Text>
-            {(latitude && longitude && !(Math.abs(latitude - 48.8566) < 0.001 && Math.abs(longitude - 2.3522) < 0.001)) ? (
+            {(latitude && longitude && latitude !== 48.8566 && longitude !== 2.3522) ? (
               <View style={styles.coordsContainer}>
                 <View style={styles.coordsSuccess}>
                   <Ionicons name="checkmark-circle" size={20} color={COLORS.success} />
@@ -636,7 +636,7 @@ export default function ShopConfigScreen() {
           </View>
 
           {/* Mini-carte de prévisualisation */}
-          {(latitude && longitude && !(Math.abs(latitude - 48.8566) < 0.001 && Math.abs(longitude - 2.3522) < 0.001)) && (
+          {(latitude && longitude && latitude !== 48.8566 && longitude !== 2.3522) && (
             <View style={styles.inputGroup}>
               <Text style={styles.label}>Prévisualisation sur la carte</Text>
               <View style={styles.miniMapContainer}>
