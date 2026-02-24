@@ -241,12 +241,17 @@ export default function ShopDetailScreen() {
             const url = Platform.select({
               ios: `maps://app?daddr=${destination}&dirflg=w`,
               android: `google.navigation:q=${destination}&mode=w`,
+              default: `https://www.google.com/maps/dir/?api=1&destination=${destination}&travelmode=walking`,
             });
             if (url) {
-              Linking.openURL(url).catch(() => {
-                // Fallback to Google Maps web
-                Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${destination}&travelmode=walking`);
-              });
+              if (Platform.OS === 'web') {
+                window.open(url, '_blank');
+              } else {
+                Linking.openURL(url).catch(() => {
+                  // Fallback to Google Maps web
+                  Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${destination}&travelmode=walking`);
+                });
+              }
             }
           }}
         >
