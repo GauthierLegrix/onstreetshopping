@@ -161,6 +161,22 @@ export default function ShopConfigScreen() {
     fetchShop();
   }, []);
 
+  // Listen for map marker position updates from iframe
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    
+    const handleMessage = (event: MessageEvent) => {
+      if (event.data && event.data.type === 'location') {
+        setLatitude(event.data.lat);
+        setLongitude(event.data.lng);
+        console.log('Position updated from map:', event.data.lat, event.data.lng);
+      }
+    };
+    
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, []);
+
   // Address search with French government API
   const searchAddress = useCallback(async (query: string) => {
     if (query.length < 3) {
