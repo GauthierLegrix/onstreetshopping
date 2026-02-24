@@ -596,10 +596,34 @@ export default function ShopConfigScreen() {
                 ))}
               </View>
             )}
-            {latitude !== 48.8566 && (
-              <View style={styles.coordsInfo}>
-                <Ionicons name="checkmark-circle" size={16} color={COLORS.success} />
-                <Text style={styles.coordsText}>Adresse géolocalisée</Text>
+          </View>
+
+          {/* Affichage des coordonnées GPS */}
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Coordonnées GPS</Text>
+            {(latitude && longitude && !(Math.abs(latitude - 48.8566) < 0.001 && Math.abs(longitude - 2.3522) < 0.001)) ? (
+              <View style={styles.coordsContainer}>
+                <View style={styles.coordsSuccess}>
+                  <Ionicons name="checkmark-circle" size={20} color={COLORS.success} />
+                  <Text style={styles.coordsSuccessText}>Votre commerce apparaîtra sur la carte</Text>
+                </View>
+                <View style={styles.coordsRow}>
+                  <View style={styles.coordsField}>
+                    <Text style={styles.coordsLabel}>Latitude</Text>
+                    <Text style={styles.coordsValue}>{latitude.toFixed(6)}</Text>
+                  </View>
+                  <View style={styles.coordsField}>
+                    <Text style={styles.coordsLabel}>Longitude</Text>
+                    <Text style={styles.coordsValue}>{longitude.toFixed(6)}</Text>
+                  </View>
+                </View>
+              </View>
+            ) : (
+              <View style={styles.coordsWarning}>
+                <Ionicons name="warning" size={20} color={COLORS.warning} />
+                <Text style={styles.coordsWarningText}>
+                  Sélectionnez une adresse dans la liste pour que votre commerce apparaisse sur la carte
+                </Text>
               </View>
             )}
           </View>
