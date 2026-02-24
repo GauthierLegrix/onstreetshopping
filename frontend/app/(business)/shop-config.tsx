@@ -684,16 +684,6 @@ export default function ShopConfigScreen() {
                     borderRadius: 12,
                   }}
                   title="Sélecteur de position"
-                  onLoad={() => {
-                    // Listen for messages from the iframe
-                    const handleMessage = (event: MessageEvent) => {
-                      if (event.data && event.data.type === 'location') {
-                        setLatitude(event.data.lat);
-                        setLongitude(event.data.lng);
-                      }
-                    };
-                    window.addEventListener('message', handleMessage);
-                  }}
                 />
               ) : (
                 <View style={styles.miniMapPlaceholder}>
