@@ -66,11 +66,14 @@ return L.divIcon({className:'custom-div-icon',html:'<div class="custom-marker"><
 function updateMarkers(m){
 if(!markersLayer)return;
 markersLayer.clearLayers();
+console.log('Updating markers, count:', m.length);
 m.forEach(function(x){
+if(!x.lat || !x.lng) return;
 var mk=L.marker([x.lat,x.lng],{icon:createIcon()});
 mk.bindPopup('<div class="popup-content"><div class="popup-name">'+x.name+'</div><div class="popup-category">'+x.category+'</div><div class="popup-reward"><span>Récompense variable</span></div><button class="popup-button" onclick="handleShopClick(\\''+x.id+'\\')">Voir la boutique</button></div>');
 markersLayer.addLayer(mk);
 });
+console.log('Markers added to layer:', markersLayer.getLayers().length);
 }
 function updateUserLocation(loc){
 if(!map)return;
