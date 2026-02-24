@@ -943,10 +943,11 @@ def generate_daily_code(shop_id: str, date: datetime = None) -> str:
 - **Bug géocodage résolu**: Les coordonnées GPS du frontend sont maintenant correctement sauvegardées
 - **Bug is_configured résolu**: Le flag est maintenant défini correctement (nom + adresse + coordonnées)
 - **Affichage coordonnées GPS**: La fiche commerce affiche maintenant latitude/longitude avec feedback visuel
+- **Mini-carte de prévisualisation ajoutée**: Les commerçants voient exactement où leur commerce apparaîtra sur la carte (iframe OpenStreetMap)
 - **Endpoints admin ajoutés**:
   - `POST /api/admin/geocode-all` - Géocode en masse les commerces sans coordonnées
   - `POST /api/admin/fix-shop/{phone}` - Corrige un commerce spécifique
-- **Géocodage en cours**: ~170+ commerces sur 968 géocodés (processus en background)
+- **Géocodage en cours**: ~340/968 commerces géocodés (processus en background)
 
 ---
 
