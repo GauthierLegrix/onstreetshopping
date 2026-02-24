@@ -117,12 +117,16 @@ else if(d.type==='UPDATE_USER_LOCATION')updateUserLocation(d.location);
       if (event.data.type === 'SHOP_CLICK' && event.data.shopId) {
         onShopClick(event.data.shopId);
       } else if (event.data.type === 'MAP_READY') {
+        console.log('Map ready, sending markers:', markers.length);
         isMapReadyRef.current = true;
         pendingUpdatesRef.current.forEach(msg => {
           iframeRef.current?.contentWindow?.postMessage(msg, '*');
         });
         pendingUpdatesRef.current = [];
-        sendMessage({ type: 'UPDATE_MARKERS', markers });
+        // Send markers immediately when map is ready
+        if (iframeRef.current?.contentWindow) {
+          iframeRef.current.contentWindow.postMessage({ type: 'UPDATE_MARKERS', markers }, '*');
+        }
         if (userLocation) {
           sendMessage({ type: 'UPDATE_USER_LOCATION', location: userLocation });
         }
@@ -131,7 +135,7 @@ else if(d.type==='UPDATE_USER_LOCATION')updateUserLocation(d.location);
 
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [onShopClick, markers, userLocation, sendMessage]);
+  }, [onShopClick, userLocation, sendMessage]); // Removed markers from dependencies
 
   // Initialize iframe
   const iframeRefCallback = useCallback((node: HTMLIFrameElement | null) => {
@@ -144,10 +148,11 @@ else if(d.type==='UPDATE_USER_LOCATION')updateUserLocation(d.location);
     }
   }, [generateInitialHTML]);
 
-  // Update markers when they change
+  // Update markers when they change - this is the main update mechanism
   useEffect(() => {
-    if (!isMapReadyRef.current) return;
-    sendMessage({ type: 'UPDATE_MARKERS', markers });
+    if (!isMapReadyRef.current || !iframeRef.current?.contentWindow) return;
+    console.log('Updating markers in iframe:', markers.length);
+    iframeRef.current.contentWindow.postMessage({ type: 'UPDATE_MARKERS', markers }, '*');
   }, [markers, sendMessage]);
 
   // Update user location when it changes
