@@ -58,7 +58,7 @@ export default function ScanScreen() {
     const fullCode = code.join('');
     
     if (fullCode.length !== 4) {
-      showAlert('Code incomplet', 'Veuillez entrer les 4 caractères du code');
+      showAlert('Code incorrect', 'Veuillez entrer les 5 caractères du code');
       return;
     }
 
