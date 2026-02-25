@@ -1,13 +1,15 @@
-// Theme colors - Blue dominant, Light mode
+// Theme colors - Pink dominant, Light mode
 export const COLORS = {
-  // Primary colors
-  primary: '#1E88E5',
-  primaryDark: '#1565C0',
-  primaryLight: '#42A5F5',
+  // Primary colors - Pink theme
+  primary: '#f22a81',
+  primaryDark: '#fa0c6a',
+  primaryLight: '#ff4699',
+  primaryAccent: '#f42a7f',
+  primarySoft: '#ffafcc',
   
   // Background colors
   background: '#FFFFFF',
-  backgroundSecondary: '#F5F7FA',
+  backgroundSecondary: '#FFF5F8',
   card: '#FFFFFF',
   
   // Text colors
@@ -16,8 +18,8 @@ export const COLORS = {
   textLight: '#9CA3AF',
   
   // Border colors
-  border: '#E5E7EB',
-  borderLight: '#F3F4F6',
+  border: '#F9D5E5',
+  borderLight: '#FFF0F5',
   
   // Status colors
   success: '#10B981',
@@ -28,6 +30,14 @@ export const COLORS = {
   white: '#FFFFFF',
   black: '#000000',
   overlay: 'rgba(0, 0, 0, 0.5)',
+};
+
+// Font family
+export const FONTS = {
+  regular: 'Poppins_400Regular',
+  medium: 'Poppins_500Medium',
+  semiBold: 'Poppins_600SemiBold',
+  bold: 'Poppins_700Bold',
 };
 
 export const SHADOWS = {
