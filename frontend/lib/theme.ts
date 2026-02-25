@@ -32,12 +32,66 @@ export const COLORS = {
   overlay: 'rgba(0, 0, 0, 0.5)',
 };
 
-// Font family
+// Font family - Use web-safe fallback that CSS will override with Poppins
+import { Platform } from 'react-native';
+
+const fontFamily = Platform.select({
+  web: "'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+  ios: 'System',
+  android: 'Roboto',
+  default: 'System',
+});
+
 export const FONTS = {
-  regular: 'Poppins_400Regular',
-  medium: 'Poppins_500Medium',
-  semiBold: 'Poppins_600SemiBold',
-  bold: 'Poppins_700Bold',
+  regular: fontFamily,
+  medium: fontFamily,
+  semiBold: fontFamily,
+  bold: fontFamily,
+};
+
+// Typography presets with font family
+export const TYPOGRAPHY = {
+  h1: {
+    fontFamily: fontFamily,
+    fontSize: 32,
+    fontWeight: '700' as const,
+    color: COLORS.text,
+  },
+  h2: {
+    fontFamily: fontFamily,
+    fontSize: 24,
+    fontWeight: '600' as const,
+    color: COLORS.text,
+  },
+  h3: {
+    fontFamily: fontFamily,
+    fontSize: 20,
+    fontWeight: '600' as const,
+    color: COLORS.text,
+  },
+  body: {
+    fontFamily: fontFamily,
+    fontSize: 16,
+    fontWeight: '400' as const,
+    color: COLORS.text,
+  },
+  bodySmall: {
+    fontFamily: fontFamily,
+    fontSize: 14,
+    fontWeight: '400' as const,
+    color: COLORS.textSecondary,
+  },
+  button: {
+    fontFamily: fontFamily,
+    fontSize: 16,
+    fontWeight: '600' as const,
+  },
+  caption: {
+    fontFamily: fontFamily,
+    fontSize: 12,
+    fontWeight: '400' as const,
+    color: COLORS.textSecondary,
+  },
 };
 
 export const SHADOWS = {
