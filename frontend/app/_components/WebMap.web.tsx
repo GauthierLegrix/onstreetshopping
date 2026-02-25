@@ -40,19 +40,19 @@ export const WebMap: React.FC<WebMapProps> = ({ markers, center, userLocation, o
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:100%;height:100%;overflow:hidden}
 #map{width:100%;height:100%;background:#F5F7FA}
-.custom-marker{background:#1E88E5;border-radius:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:3px solid #FFF;box-shadow:0 2px 10px rgba(30,136,229,0.4)}
+.custom-marker{background:#f22a81;border-radius:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:3px solid #FFF;box-shadow:0 2px 10px rgba(242,42,129,0.4)}
 .user-marker{background:#10B981;border-radius:50%;width:20px;height:20px;border:4px solid #FFF;box-shadow:0 2px 10px rgba(16,185,129,0.5)}
 .custom-marker svg{width:20px;height:20px;fill:white}
 .leaflet-popup-content-wrapper{background:#FFF;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,0.15)}
 .leaflet-popup-content{margin:0;min-width:200px}
 .leaflet-popup-tip{background:#FFF}
-.popup-content{padding:12px;color:#1A1A2E}
+.popup-content{padding:12px;color:#1A1A2E;font-family:'Poppins',sans-serif}
 .popup-name{font-size:16px;font-weight:600;margin-bottom:4px;color:#1A1A2E}
 .popup-category{font-size:12px;color:#6B7280;margin-bottom:8px}
-.popup-reward{display:flex;align-items:center;gap:4px;color:#1E88E5;font-weight:600}
-.popup-button{background:#1E88E5;color:#FFF;border:none;padding:10px 16px;border-radius:8px;font-weight:600;width:100%;margin-top:12px;cursor:pointer;font-size:14px}
-.marker-cluster{background:rgba(30,136,229,0.3);border-radius:50%}
-.marker-cluster div{background:#1E88E5;color:#fff;border-radius:50%;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(30,136,229,0.4)}
+.popup-reward{display:flex;align-items:center;gap:4px;color:#f22a81;font-weight:600}
+.popup-button{background:#f22a81;color:#FFF;border:none;padding:10px 16px;border-radius:8px;font-weight:600;width:100%;margin-top:12px;cursor:pointer;font-size:14px;font-family:'Poppins',sans-serif}
+.marker-cluster{background:rgba(242,42,129,0.3);border-radius:50%}
+.marker-cluster div{background:#f22a81;color:#fff;border-radius:50%;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(242,42,129,0.4);font-family:'Poppins',sans-serif}
 .marker-cluster-small{width:40px;height:40px}
 .marker-cluster-small div{width:32px;height:32px;margin:4px}
 .marker-cluster-medium{width:50px;height:50px}
